@@ -23,14 +23,14 @@
    "minutes": 45,
    "objectives": {
     "id": [
-     "Memahami bahwa change detection OnPush melewati subtree yang tidak berubah",
-     "Memahami bahwa ekspresi track menjaga identitas DOM dalam loop",
-     "Memahami bahwa pure pipe mengingat hasil transform berdasarkan identitas input"
+     "Memakai OnPush supaya subtree yang tidak berubah dilewati",
+     "Menjaga identitas DOM di loop dengan ekspresi track",
+     "Memakai pure pipe yang mengingat hasil dari identitas input"
     ],
     "en": [
-     "Understand that onPush change detection skips unchanged subtrees",
-     "Understand that track expressions preserve DOM identity in loops",
-     "Understand that pure pipes memoize transforms by input identity"
+     "Use OnPush so unchanged subtrees are skipped",
+     "Keep DOM identity in loops with a track expression",
+     "Use pure pipes that memoize by input identity"
     ]
    },
    "lesson": {
@@ -146,14 +146,14 @@
    "minutes": 40,
    "objectives": {
     "id": [
-     "Memahami bahwa lazy route memecah kode berdasarkan batas fitur",
-     "Memahami bahwa budget bundle mengubah regresi ukuran menjadi kegagalan build",
-     "Memahami bahwa bundle awal hanya berisi shell layar pertama"
+     "Memecah kode per fitur dengan lazy route",
+     "Mengubah regresi ukuran bundle menjadi kegagalan build dengan budget",
+     "Menjaga bundle awal hanya berisi shell layar pertama"
     ],
     "en": [
-     "Understand that lazy routes split code by feature boundary",
-     "Understand that bundle budgets turn size regressions into build failures",
-     "Understand that initial bundle contains only the first-screen shell"
+     "Split code by feature with lazy routes",
+     "Turn bundle size regressions into build failures with budgets",
+     "Keep the initial bundle to the first-screen shell"
     ]
    },
    "lesson": {
@@ -278,14 +278,14 @@
    "minutes": 50,
    "objectives": {
     "id": [
-     "Memahami bahwa preload route mengambil layar berikutnya yang mungkin dibuka saat idle",
-     "Memahami bahwa @defer menunda blok template berat sampai trigger terjadi",
-     "Memahami bahwa blok placeholder, loading, dan error menjaga layout tetap stabil"
+     "Mengambil layar berikutnya saat idle dengan preload route",
+     "Menunda blok template berat dengan @defer sampai trigger terjadi",
+     "Menjaga layout stabil dengan blok placeholder, loading, dan error"
     ],
     "en": [
-     "Understand that route preloading fetches likely next screens during idle time",
-     "Understand that @defer delays heavy template blocks until a trigger fires",
-     "Understand that placeholder, loading and error blocks keep layout stable"
+     "Fetch likely next screens during idle time with route preloading",
+     "Delay heavy template blocks with @defer until a trigger fires",
+     "Keep layout stable with placeholder, loading, and error blocks"
     ]
    },
    "lesson": {
@@ -409,16 +409,16 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa server rendering menghasilkan HTML sebelum JavaScript berjalan",
-     "Memahami bahwa prerender cocok untuk route statis, SSR cocok untuk route personal",
-     "Memahami bahwa konfigurasi route server mendeklarasikan render mode per path",
+     "Menghasilkan HTML di server sebelum JavaScript berjalan",
+     "Memilih prerender untuk route statis dan SSR untuk route personal",
+     "Mengatur render mode per path di konfigurasi route server",
      "Memahami risiko keamanan SSR: data per pengguna, cache, secret, dan template server"
     ],
     "en": [
-     "Understand that server rendering produces HTML before JavaScript runs",
-     "Understand that prerendering suits static routes, SSR suits personalized routes",
-     "Understand that server route config declares a render mode per path",
-     "Understand SSR security risks: per-user data, caching, secrets, and server templates"
+     "Produce HTML on the server before JavaScript runs",
+     "Choose prerendering for static routes and SSR for personalized routes",
+     "Set a render mode per path in the server route config",
+     "Understand SSR security risks: per-user data, cache, secrets, and server templates"
     ]
    },
    "lesson": {
@@ -544,16 +544,16 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa hydration memakai ulang DOM server alih-alih me-render ulang",
-     "Memahami bahwa mismatch berasal dari nilai nondeterministik atau khusus browser",
-     "Memahami bahwa event replay menangkap klik sebelum hydration selesai",
+     "Memakai ulang DOM server lewat hydration, bukan render ulang",
+     "Mencari sumber mismatch dari nilai nondeterministik atau khusus browser",
+     "Menangkap klik sebelum hydration selesai dengan event replay",
      "Memahami risiko keamanan SSR: data per pengguna, cache, secret, dan template server"
     ],
     "en": [
-     "Understand that hydration reuses server DOM instead of re-rendering it",
-     "Understand that mismatches come from nondeterministic or browser-only values",
-     "Understand that event replay captures clicks before hydration finishes",
-     "Understand SSR security risks: per-user data, caching, secrets, and server templates"
+     "Reuse server DOM through hydration instead of re-rendering",
+     "Trace mismatches to nondeterministic or browser-only values",
+     "Capture clicks before hydration finishes with event replay",
+     "Understand SSR security risks: per-user data, cache, secrets, and server templates"
     ]
    },
    "lesson": {
@@ -672,14 +672,14 @@
    "minutes": 45,
    "objectives": {
     "id": [
-     "Memahami bahwa ngOptimizedImage mewajibkan dimensi dan srcset responsive",
-     "Memahami bahwa gambar priority menentukan Largest Contentful Paint",
-     "Memahami bahwa font-display swap menghindari teks tak terlihat saat font dimuat"
+     "Memasang ngOptimizedImage dengan dimensi dan srcset responsive",
+     "Menentukan gambar priority untuk Largest Contentful Paint",
+     "Menghindari teks tak terlihat saat font dimuat dengan font-display swap"
     ],
     "en": [
-     "Understand that ngOptimizedImage enforces dimensions and responsive srcset",
-     "Understand that priority images drive Largest Contentful Paint",
-     "Understand that font-display swap avoids invisible text while fonts load"
+     "Set up ngOptimizedImage with dimensions and responsive srcset",
+     "Pick the priority image for Largest Contentful Paint",
+     "Avoid invisible text while fonts load with font-display swap"
     ]
    },
    "lesson": {
@@ -804,16 +804,16 @@
    "minutes": 50,
    "objectives": {
     "id": [
-     "Memahami bahwa interpolation meng-escape HTML secara default",
-     "Memahami bahwa domSanitizer membersihkan markup tak tepercaya sebelum binding",
-     "Memahami bahwa melewati sanitasi hanya untuk konten yang sepenuhnya tepercaya",
+     "Memahami interpolation yang meng-escape HTML secara default",
+     "Membersihkan markup tak tepercaya dengan DomSanitizer sebelum binding",
+     "Melewati sanitasi hanya untuk konten yang sepenuhnya tepercaya",
      "Membedakan konteks HTML, style, URL, dan resource URL serta bahaya template injection"
     ],
     "en": [
-     "Understand that interpolation escapes HTML by default",
-     "Understand that domSanitizer cleans untrusted markup before binding",
-     "Understand that bypassing sanitization is only for fully trusted content",
-     "Distinguish HTML, style, URL, and resource URL contexts and template injection risk"
+     "Understand interpolation escaping HTML by default",
+     "Clean untrusted markup with DomSanitizer before binding",
+     "Bypass sanitization only for fully trusted content",
+     "Distinguish HTML, style, URL, and resource URL contexts and template injection risks"
     ]
    },
    "lesson": {
@@ -968,16 +968,16 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa Content Security Policy membatasi asal pemuatan script",
-     "Memahami bahwa Trusted Types memaksa sink DOM berbahaya melalui policy",
-     "Memahami bahwa mode report-only menemukan pelanggaran sebelum penegakan",
+     "Membatasi asal pemuatan script dengan Content Security Policy",
+     "Memaksa sink DOM berbahaya lewat policy Trusted Types",
+     "Menemukan pelanggaran lebih dulu dengan mode report-only",
      "Memahami policy Trusted Types Angular dan security header pendamping CSP"
     ],
     "en": [
-     "Understand that content Security Policy restricts where scripts may load from",
-     "Understand that trusted Types force dangerous DOM sinks through a policy",
-     "Understand that report-only mode finds violations before enforcement",
-     "Understand Angular Trusted Types policies and security headers alongside CSP"
+     "Restrict where scripts may load from with Content Security Policy",
+     "Force dangerous DOM sinks through Trusted Types policies",
+     "Find violations first with report-only mode",
+     "Understand Angular Trusted Types policies and CSP companion security headers"
     ]
    },
    "lesson": {
@@ -1132,15 +1132,15 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa token yang dapat dibaca JavaScript dapat dicuri melalui XSS",
-     "Memahami bahwa cookie httpOnly menyembunyikan refresh token dari script",
-     "Memahami bahwa access token berumur pendek membatasi dampak kebocoran",
+     "Memahami token yang bisa dibaca JavaScript bisa dicuri lewat XSS",
+     "Menyembunyikan refresh token dari script dengan cookie HttpOnly",
+     "Membatasi dampak kebocoran dengan access token berumur pendek",
      "Memahami CSRF/XSRF HttpClient dan batas cookie HttpOnly, Secure, SameSite"
     ],
     "en": [
-     "Understand that any token readable by JavaScript is stealable through XSS",
-     "Understand that httpOnly cookies hide refresh tokens from scripts",
-     "Understand that short-lived access tokens limit the blast radius",
+     "Understand how any token readable by JavaScript can be stolen through XSS",
+     "Hide refresh tokens from scripts with HttpOnly cookies",
+     "Limit the blast radius with short-lived access tokens",
      "Understand HttpClient CSRF/XSRF and HttpOnly, Secure, SameSite cookie limits"
     ]
    },
@@ -1296,15 +1296,15 @@
    "minutes": 90,
    "objectives": {
     "id": [
-     "Memahami bahwa temuan audit menggabungkan biaya rendering dan risiko injeksi",
-     "Memahami bahwa perbaikan harus menjaga perilaku sambil menghilangkan bahaya",
-     "Memahami bahwa verifikasi membuktikan setiap temuan tertutup",
+     "Menggabungkan biaya rendering dan risiko injeksi dalam satu temuan audit",
+     "Memperbaiki temuan tanpa mengubah perilaku yang benar",
+     "Membuktikan setiap temuan tertutup lewat verifikasi",
      "Menghubungkan XSS, CSP, token, authorization backend, dan dependency dalam satu audit"
     ],
     "en": [
-     "Understand that audit findings combine rendering cost and injection risk",
-     "Understand that fixes must preserve behavior while removing the hazards",
-     "Understand that verification proves each finding is closed",
+     "Combine rendering cost and injection risk in one audit finding",
+     "Fix findings without changing correct behavior",
+     "Prove each finding is closed through verification",
      "Connect XSS, CSP, tokens, backend authorization, and dependencies in one audit"
     ]
    },

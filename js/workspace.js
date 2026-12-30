@@ -11,6 +11,9 @@
   var VersionAdapt = global.AQVersionAdapt ||
     (typeof module !== 'undefined' && typeof require !== 'undefined'
       ? require('./version-adapt.js') : null);
+  var AIPractice = global.AQAIPractice ||
+    (typeof module !== 'undefined' && typeof require !== 'undefined'
+      ? require('./ai-practice.js') : null);
 
   function adaptedStage(stage, version) {
     if (!version || !VersionAdapt || stage._adaptedVersion === version) return stage;
@@ -348,7 +351,7 @@
   /* ---- progress export / import (API key never leaves the browser) ---- */
   var PROGRESS_KEYS = ['lang', 'version', 'current', 'lastStage', 'completed', 'drafts',
     'attempts', 'hintsUsed', 'capstones', 'labs', 'reviewed', 'solutionViewed', 'menu',
-    'aiChats', 'started', 'foundationQuiz',
+    'aiChats', 'aiPracticeHistory', 'started', 'foundationQuiz',
     'lastMainStage', 'lastFoundationStage'];
   var CHAT_MAX_MESSAGES = 40;
   var CHAT_MAX_CHARS = 6000;
@@ -367,7 +370,7 @@
       role: role,
       content: content.slice(0, CHAT_MAX_CHARS),
       at: typeof message.at === 'string' && message.at
-        ? message.at : new Date(0).toISOString()
+        ? message.at.slice(0, 64) : new Date(0).toISOString()
     };
     if (['ask', 'explain', 'hint', 'review', 'error', 'compare'].indexOf(message.mode) !== -1) {
       clean.mode = message.mode;
@@ -394,7 +397,8 @@
     if (!plainObject(chats)) return out;
     Object.keys(chats).forEach(function (id) {
       var stageId = parseInt(id, 10);
-      if (isNaN(stageId) || stageId < 1 || String(stageId) !== String(id)) return;
+      if (isNaN(stageId) || stageId < 1 || stageId > 1024 ||
+          String(stageId) !== String(id)) return;
       var history = sanitizeChatHistory(chats[id], secret);
       if (history.length) out[stageId] = history;
     });
@@ -406,14 +410,46 @@
     if (clean) next.push(clean);
     return next.slice(-CHAT_MAX_MESSAGES);
   }
+  function scrubSecretDeep(value, secret) {
+    if (!secret) return value;
+    if (typeof value === 'string') return scrubSecret(value, secret);
+    if (Array.isArray(value)) {
+      return value.map(function (v) { return scrubSecretDeep(v, secret); });
+    }
+    if (plainObject(value)) {
+      var out = {};
+      Object.keys(value).forEach(function (k) {
+        /* Key juga bisa bocor sebagai nama properti/nama file draft. */
+        out[scrubSecret(k, secret)] = scrubSecretDeep(value[k], secret);
+      });
+      return out;
+    }
+    return value;
+  }
   function exportState(state) {
-    var out = {};
-    PROGRESS_KEYS.forEach(function (k) { if (state[k] !== undefined) out[k] = state[k]; });
+    /* Lewat sanitizer yang sama dengan import, lalu sikat API key dari
+       SEMUA string (draft/catatan bisa saja memuat key yang ditempel user),
+       bukan hanya chat dan riwayat latihan. */
     var secret = state && state.ai && state.ai.key;
-    out.aiChats = sanitizeAiChats(out.aiChats, secret);
-    return JSON.parse(JSON.stringify(out));
+    var clean = sanitizeProgress(plainObject(state) ? state : {}).state;
+    clean.aiChats = sanitizeAiChats(clean.aiChats, secret);
+    clean.aiPracticeHistory = AIPractice
+      ? AIPractice.sanitizeHistory(clean.aiPracticeHistory, secret) : [];
+    return scrubSecretDeep(JSON.parse(JSON.stringify(clean)), secret);
   }
   function plainObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  var SECRET_KEY_RE =
+    /(api[_-]?key|secret|password|authorization|access[_-]?token|refresh[_-]?token|private[_-]?key|^token$|^auth$)/i;
+  function stripSecretKeys(value) {
+    if (Array.isArray(value)) return value.map(stripSecretKeys);
+    if (!plainObject(value)) return value;
+    var out = {};
+    Object.keys(value).forEach(function (k) {
+      if (k === 'ai' || SECRET_KEY_RE.test(k)) return;
+      out[k] = stripSecretKeys(value[k]);
+    });
+    return out;
+  }
   function sanitizeProgress(data) {
     var out = {}, recognized = [];
     if (!plainObject(data)) return { state: out, recognized: recognized };
@@ -431,9 +467,11 @@
     }
     ['current', 'lastStage', 'lastMainStage', 'lastFoundationStage'].forEach(function (k) {
       var n = parseInt(data[k], 10);
-      if (!isNaN(n)) out[k] = Math.max(1, n);
+      if (!isNaN(n)) out[k] = Math.min(1024, Math.max(1, n));
     });
-    if (typeof data.menu === 'string') out.menu = data.menu;
+    if (['learn', 'practice', 'ai-practice', 'review', 'reference',
+      'glossary', 'performance', 'library', 'capstone', 'progress',
+      'versions'].indexOf(data.menu) !== -1) out.menu = data.menu;
     /* Legacy progress may carry a learning-path choice. There is now one
        sequential path for everyone; the old choice only proves the learner
        had started, so completed/drafts/chats/quizzes survive untouched. */
@@ -444,7 +482,8 @@
     }
     if (plainObject(data.foundationQuiz)) {
       out.foundationQuiz = {};
-      Object.keys(data.foundationQuiz).forEach(function (id) {
+      Object.keys(data.foundationQuiz).slice(0, 64).forEach(function (id) {
+        if (!/^\d{1,4}$/.test(id)) return;
         if (!plainObject(data.foundationQuiz[id])) return;
         out.foundationQuiz[id] = {};
         Object.keys(data.foundationQuiz[id]).forEach(function (q) {
@@ -455,20 +494,28 @@
     }
     if (plainObject(data.completed)) {
       out.completed = {};
-      Object.keys(data.completed).forEach(function (id) {
+      Object.keys(data.completed).slice(0, 512).forEach(function (id) {
+        if (!/^\d{1,4}$/.test(id)) return;
         var v = data.completed[id];
-        if (v === true || typeof v === 'string') out.completed[id] = v === true ? 'done' : v;
+        if (v === true || typeof v === 'string') {
+          out.completed[id] = v === true ? 'done' : v.slice(0, 64);
+        }
       });
     }
     if (plainObject(data.drafts)) {
       out.drafts = {};
-      Object.keys(data.drafts).forEach(function (id) {
+      Object.keys(data.drafts).slice(0, 256).forEach(function (id) {
+        if (!/^\d{1,4}$/.test(id)) return;
         var draft = data.drafts[id];
-        if (typeof draft === 'string') { out.drafts[id] = draft; return; }
+        if (typeof draft === 'string') {
+          out.drafts[id] = draft.slice(0, 200000); return;
+        }
         if (!plainObject(draft) || !plainObject(draft.files)) return;
         var files = {};
         Object.keys(draft.files).forEach(function (name) {
-          if (typeof draft.files[name] === 'string') files[name] = draft.files[name];
+          if (typeof draft.files[name] === 'string') {
+            files[name] = draft.files[name].slice(0, 200000);
+          }
         });
         out.drafts[id] = { files: files,
           active: typeof draft.active === 'string' ? draft.active : '' };
@@ -479,7 +526,7 @@
           var backup = {};
           Object.keys(draft.backupFiles).forEach(function (name) {
             if (typeof draft.backupFiles[name] === 'string') {
-              backup[name] = draft.backupFiles[name];
+              backup[name] = draft.backupFiles[name].slice(0, 200000);
             }
           });
           out.drafts[id].backupFiles = backup;
@@ -488,7 +535,8 @@
     }
     if (plainObject(data.attempts)) {
       out.attempts = {};
-      Object.keys(data.attempts).forEach(function (id) {
+      Object.keys(data.attempts).slice(0, 256).forEach(function (id) {
+        if (!/^\d{1,4}$/.test(id)) return;
         if (!Array.isArray(data.attempts[id])) return;
         out.attempts[id] = data.attempts[id].filter(plainObject).slice(0, 20).map(function (a) {
           return {
@@ -503,22 +551,30 @@
             complete: !!a.complete,
             version: a.version == null ? null : parseInt(a.version, 10) || null,
             files: Array.isArray(a.files) ? a.files.filter(function (x) {
-              return typeof x === 'string'; }) : []
+              return typeof x === 'string';
+            }).slice(0, 16).map(function (x) { return x.slice(0, 200); }) : []
           };
         });
       });
     }
     if (plainObject(data.hintsUsed)) {
       out.hintsUsed = {};
-      Object.keys(data.hintsUsed).forEach(function (id) {
-        out.hintsUsed[id] = Math.max(0, parseInt(data.hintsUsed[id], 10) || 0);
+      Object.keys(data.hintsUsed).slice(0, 512).forEach(function (id) {
+        if (!/^\d{1,4}$/.test(id)) return;
+        out.hintsUsed[id] = Math.min(99,
+          Math.max(0, parseInt(data.hintsUsed[id], 10) || 0));
       });
     }
     ['capstones', 'labs', 'reviewed', 'solutionViewed'].forEach(function (k) {
       if (!plainObject(data[k])) return;
-      try { out[k] = JSON.parse(JSON.stringify(data[k])); } catch (e) { out[k] = {}; }
+      try {
+        out[k] = stripSecretKeys(JSON.parse(JSON.stringify(data[k])));
+      } catch (e) { out[k] = {}; }
     });
     if (plainObject(data.aiChats)) out.aiChats = sanitizeAiChats(data.aiChats);
+    if (Array.isArray(data.aiPracticeHistory) && AIPractice) {
+      out.aiPracticeHistory = AIPractice.sanitizeHistory(data.aiPracticeHistory);
+    }
     return { state: out, recognized: recognized };
   }
   function validateImport(data) {
@@ -544,6 +600,7 @@
       'solutionViewed', 'aiChats', 'foundationQuiz'].forEach(function (k) {
       if (!plainObject(next[k])) next[k] = {};
     });
+    if (!Array.isArray(next.aiPracticeHistory)) next.aiPracticeHistory = [];
     return next;
   }
 
@@ -577,14 +634,14 @@
   }
   var MAIN_LEARNING_ORDER = [
     1, 2, 3, 6, 5, 8, 9, 4, 10,
-    11, 12, 13, 14, 16, 15, 18, 17, 19, 20, 71,
-    21, 22, 23, 72,
+    11, 12, 13, 14, 16, 15, 17, 18, 19, 20, 71,
+    21, 53, 22, 23, 72, 51, 52, 54,
     31, 32,
     24, 25, 26, 28, 73,
     41, 42, 61, 62, 27, 29, 30,
     35, 36, 37, 38, 39, 33, 34, 40,
     43, 44, 45, 46, 47, 48, 7, 49, 50,
-    51, 52, 53, 54, 58, 59, 55, 56, 57, 60,
+    58, 59, 55, 56, 57, 60,
     63, 64, 65, 66, 67, 68, 69, 70, 107,
     74, 75, 76, 77, 78, 79, 80,
     102, 103, 104, 105,
@@ -619,16 +676,16 @@
     11: [1014, 1015], 12: [1014, 1016], 13: [11, 12], 14: [13],
     16: [11], 15: [13], 18: [11, 12, 1017], 17: [11, 13],
     19: [15, 16], 20: [11, 12, 14, 16, 18], 71: [11, 12],
-    21: [1017], 22: [21], 23: [21, 22], 72: [21],
-    31: [1018], 32: [31], 33: [31, 21, 29, 41, 61], 34: [31, 33, 24, 42],
+    21: [1017], 22: [21, 53], 23: [21, 22], 72: [21],
+    31: [1018], 32: [31], 33: [31, 54, 29, 41, 61], 34: [31, 33, 24, 42],
     35: [1019, 2], 36: [35, 8, 41], 37: [36, 41], 38: [36, 37], 39: [36, 8],
     40: [33, 34, 36, 39, 24, 25, 26],
-    24: [21, 1020], 25: [24], 26: [24], 27: [24, 42], 28: [22, 24],
+    24: [21, 52, 1020], 25: [24, 54], 26: [24], 27: [24, 42], 28: [22, 24],
     29: [24, 25, 42, 61, 62], 30: [24, 25, 26, 27, 29, 61, 62], 73: [24, 72],
     41: [24], 42: [41], 43: [42, 35], 44: [42], 45: [42, 21],
     46: [41, 14], 47: [41, 26], 48: [42, 35], 7: [41, 47],
     49: [45, 42], 50: [43, 45, 46, 48],
-    51: [11, 12], 52: [51, 21], 53: [21, 51], 54: [33, 25, 53],
+    51: [11, 12], 52: [51, 21], 53: [21], 54: [53, 1018, 1020],
     58: [3, 51], 59: [58], 55: [11, 51], 56: [51], 57: [51, 32],
     60: [51, 52, 58],
     61: [1010], 62: [61], 63: [61, 62], 64: [11, 61], 65: [64, 12],
@@ -733,9 +790,12 @@
     if (id === 71 || id === 72 || id === 73) return en
       ? 'A small test habit is introduced right after the feature it protects, instead of saving all testing for the end.'
       : 'Kebiasaan test kecil dikenalkan tepat setelah fitur yang dilindunginya, bukan semua testing disimpan di akhir.';
-    if (id >= 51 && id <= 60) return en
-      ? 'Standalone and modern control flow come after the NgModule pattern is understood, so you can see exactly what changed and why.'
-      : 'Standalone (Angular 14+) dan control flow @if/@for (Angular 17+) datang setelah pola NgModule dipahami, jadi kamu bisa melihat persis apa yang berubah dan kenapa.';
+    if (id >= 51 && id <= 54) return en
+      ? 'Standalone, bootstrap providers, inject(), and functional guards/interceptors come right after services, before routing and HTTP use them.'
+      : 'Standalone, provider bootstrap, inject(), dan guard/interceptor fungsional masuk tepat setelah service, sebelum routing dan HTTP memakainya.';
+    if (id >= 55 && id <= 60) return en
+      ? 'Modern template features come after the classic patterns, so you can see exactly what changed and why.'
+      : 'Fitur template modern masuk setelah pola klasik, jadi kamu bisa melihat persis apa yang berubah dan kenapa.';
     if (id >= 61 && id <= 66) return en
       ? 'Signal basics come after component communication and state are familiar; advanced signal topics return later.'
       : 'Dasar signal datang setelah komunikasi component dan state dikenal; topik signal lanjutan kembali nanti.';

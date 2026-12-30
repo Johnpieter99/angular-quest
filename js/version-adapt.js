@@ -431,7 +431,7 @@
         var providers = providersMatch ? splitTopLevel(providersMatch[1]) : [];
         var imports = [], keptProviders = [];
         providers.forEach(function (p) {
-          if (/^provideHttpClient\s*\(/.test(p)) imports.push('HttpClientModule');
+          if (/^provideHttpClient\s*\(/.test(p) || p === 'HttpClientModule') imports.push('HttpClientModule');
           else if (/^provideRouter\s*\(/.test(p)) {
             var arg = p.match(/^provideRouter\s*\(([\s\S]*)\)$/);
             imports.push('RouterModule.forRoot(' + (arg ? arg[1].trim() : 'routes') + ')');
@@ -458,6 +458,44 @@
     code = removeImportNames(code, ['ApplicationConfig', 'provideHttpClient',
       'provideRouter', 'withInterceptors', 'withComponentInputBinding',
       'provideAnimations', 'provideAnimationsAsync']);
+    /* bootstrapApplication with providers -> NgModule bootstrap that keeps
+       RouterModule/HttpClientModule in imports, never in providers. */
+    var boot = code.match(/bootstrapApplication\s*\(\s*([A-Za-z_$][\w$]*)\s*,\s*\{\s*providers\s*:\s*\[([\s\S]*?)\]\s*\}\s*\)\s*;/);
+    if (boot && !/class\s+AppModule/.test(code)) {
+      var bootImports = [], bootProviders = [];
+      splitTopLevel(boot[2]).forEach(function (p) {
+        if (/^provideHttpClient\s*\(/.test(p) || p === 'HttpClientModule') {
+          bootImports.push('HttpClientModule');
+        } else if (/^provideRouter\s*\(/.test(p)) {
+          var arg = p.match(/^provideRouter\s*\(([\s\S]*)\)$/);
+          bootImports.push('RouterModule.forRoot(' + (arg ? arg[1].trim() : 'routes') + ')');
+        } else if (/^provideAnimations/.test(p)) bootImports.push('BrowserAnimationsModule');
+        else if (/^provideZoneless|provideExperimentalZoneless/.test(p)) { /* Zone.js era */ }
+        else bootProviders.push(p);
+      });
+      var mod = ['@NgModule({',
+        '  declarations: [' + boot[1] + ']' +
+          (bootImports.length || bootProviders.length ? ',' : '')];
+      if (bootImports.length) mod.push('  imports: [' + bootImports.join(', ') + '],');
+      if (bootProviders.length) mod.push('  providers: [' + bootProviders.join(', ') + '],');
+      mod.push('  bootstrap: [' + boot[1] + ']', '})', 'export class AppModule {}', '');
+      code = code.replace(boot[0], mod.join('\n') +
+        'platformBrowserDynamic().bootstrapModule(AppModule);');
+      code = addImportNames(code, ['NgModule'], '@angular/core');
+      if (bootImports.indexOf('HttpClientModule') !== -1) {
+        code = addImportNames(code, ['HttpClientModule'], '@angular/common/http');
+      }
+      if (bootImports.some(function (x) { return x.indexOf('RouterModule') === 0; })) {
+        code = addImportNames(code, ['RouterModule'], '@angular/router');
+      }
+      code = code.replace(/import\s*\{[^}]*bootstrapApplication[^}]*\}\s*from\s*['"]@angular\/platform-browser['"];?/,
+        "import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';");
+      if (!/import\s*\{[^}]*platformBrowserDynamic/.test(code)) {
+        code = "import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';\n" + code;
+      }
+      code = removeImportNames(code, ['provideRouter', 'provideHttpClient',
+        'bootstrapApplication']);
+    }
     /* standalone bootstrap -> NgModule bootstrap */
     if (/bootstrapApplication\s*\(/.test(code)) {
       code = code.replace(/import\s*\{[^}]*bootstrapApplication[^}]*\}\s*from\s*['"]@angular\/platform-browser['"];?/,
@@ -490,6 +528,73 @@
     return code;
   }
 
+
+  /* Angular 14-18: a decorator with imports must also say standalone:true
+     (standalone only became the default in Angular 19). Curriculum source
+     sometimes writes imports alone; make the era code valid instead of
+     showing a component Angular would reject. */
+  function ensureStandaloneImports(code, version) {
+    if (version < 14 || version >= 19) return code;
+    var re = /@(Component|Directive|Pipe)\s*\(/g, m, out = '', last = 0;
+    while ((m = re.exec(code)) !== null) {
+      var open = re.lastIndex - 1;
+      var close = matchBracket(code, open);
+      if (close === -1) break;
+      var inner = code.slice(open + 1, close);
+      var brace = inner.indexOf('{');
+      if (brace !== -1) {
+        var objClose = matchBracket(inner, brace);
+        if (objClose !== -1) {
+          var obj = inner.slice(brace + 1, objClose);
+          var parts = splitTopLevel(obj);
+          var hasImports = parts.some(function (part) { return /^imports\s*:/.test(part); });
+          var hasStandalone = parts.some(function (part) { return /^standalone\s*:/.test(part); });
+          if (hasImports && !hasStandalone) {
+            parts.unshift('standalone: true');
+            inner = inner.slice(0, brace + 1) + ' ' + parts.join(', ') + ' ' +
+              inner.slice(objClose);
+          } else if (hasImports) {
+            parts = parts.map(function (part) {
+              return /^standalone\s*:\s*false/.test(part) ? 'standalone: true' : part;
+            });
+            inner = inner.slice(0, brace + 1) + ' ' + parts.join(', ') + ' ' +
+              inner.slice(objClose);
+          }
+        }
+      }
+      out += code.slice(last, open + 1) + inner + ')';
+      last = close + 1;
+      re.lastIndex = last;
+    }
+    out += code.slice(last);
+    return out;
+  }
+
+  /* HttpClientModule is an NgModule: it belongs in imports, never in a
+     providers array. Angular 14 has bootstrapApplication/ApplicationConfig
+     but not provideHttpClient (15+), so the bridge is
+     importProvidersFrom(HttpClientModule). */
+  function fixHttpClientProviders(code, version) {
+    if (version === 14) {
+      if (/\bprovideHttpClient\s*\(\s*\)/.test(code)) {
+        code = code.replace(/\bprovideHttpClient\s*\(\s*\)/g,
+          'importProvidersFrom(HttpClientModule)');
+        code = addImportNames(code, ['importProvidersFrom'], '@angular/core');
+        code = addImportNames(code, ['HttpClientModule'], '@angular/common/http');
+        code = removeImportNames(code, ['provideHttpClient']);
+      }
+      return code;
+    }
+    if (version < 14) {
+      /* appConfig conversion in convertProviders moves it to NgModule
+         imports; any remaining exact providers:[HttpClientModule] is a
+         TestBed/component-style object where imports is the valid slot. */
+      code = code.replace(/providers\s*:\s*\[\s*HttpClientModule\s*\]/g,
+        'imports: [HttpClientModule]');
+    }
+    return code;
+  }
+
   function adaptCode(code, version) {
     version = clampVersion(version);
     var out = String(code == null ? '' : code);
@@ -512,6 +617,9 @@
     if (version < 17) {
       out = convertControlFlow(out);
       out = convertSignalIo(out);
+      out = removeImportNames(out, ['input', 'output', 'model',
+        'viewChild', 'viewChildren', 'contentChild', 'contentChildren',
+        'afterNextRender', 'afterRender', 'outputFromObservable']);
       out = out.replace(/@angular-devkit\/build-angular:application/g,
         version >= 16 ? '@angular-devkit/build-angular:browser-esbuild'
                       : '@angular-devkit/build-angular:browser');
@@ -520,16 +628,24 @@
       out = convertSignals(out);
       out = out.replace(/@Input\s*\(\s*\{\s*required\s*:\s*true\s*\}\s*\)/g, '@Input()');
       out = out.replace(/\btakeUntilDestroyed\s*\(\s*\)/g, 'takeUntil(this.destroy$)');
-      out = removeImportNames(out, ['takeUntilDestroyed', 'DestroyRef', 'effect']);
+      out = removeImportNames(out, ['takeUntilDestroyed', 'DestroyRef', 'effect',
+        'signal', 'computed', 'toSignal', 'toObservable',
+        'runInInjectionContext']);
+    }
+    if (version < 14) {
+      out = removeImportNames(out, ['inject', 'ApplicationConfig',
+        'provideRouter', 'bootstrapApplication']);
     }
     if (version < 15) {
       out = out.replace(/\[ngSrc\]/g, '[src]')
         .replace(/\bngSrc=/g, 'src=')
         .replace(/\s+priority(?=[\s>])/g, '');
       out = removeImportNames(out, ['NgOptimizedImage']);
-      out = out.replace(/\bprovideHttpClient\s*\([^)]*\)/g, 'HttpClientModule');
-      out = out.replace(/\bwithInterceptors\s*\([^)]*\)/g, '');
-      out = out.replace(/\bwithComponentInputBinding\s*\(\s*\)/g, '');
+      if (version < 14) {
+        out = out.replace(/\bprovideHttpClient\s*\([^)]*\)/g, 'HttpClientModule');
+        out = out.replace(/\bwithInterceptors\s*\([^)]*\)/g, '');
+        out = out.replace(/\bwithComponentInputBinding\s*\(\s*\)/g, '');
+      }
     }
     if (version < 14) {
       out = convertStandalone(out);
@@ -539,6 +655,8 @@
       out = out.replace(/\bNonNullableFormBuilder\b/g, 'FormBuilder');
       out = removeImportNames(out, ['standalone']);
     }
+    out = fixHttpClientProviders(out, version);
+    out = ensureStandaloneImports(out, version);
     return cleanup(out);
   }
 
@@ -562,7 +680,8 @@
       out = out.replace(/ApplicationConfig/g, 'AppModule');
       out = out.replace(/appConfig/g, 'AppModule');
     } else if (version < 15) {
-      out = out.replace(/provideHttpClient\(\)/g, 'HttpClientModule');
+      out = out.replace(/provideHttpClient\(\)/g,
+        'importProvidersFrom(HttpClientModule)');
     }
     if (version < 17) {
       out = out.replace(/\binput<([\s\S]*?)>\(([^)]*)\)/g, ': $1 = $2');
@@ -607,7 +726,8 @@
       out = out.replace(/\bappConfig\b/g, 'AppModule');
       out = out.replace(/\bApplicationConfig\b/g, 'NgModule');
     } else if (version < 15) {
-      out = out.replace(/provideHttpClient\(\)/g, 'HttpClientModule');
+      out = out.replace(/provideHttpClient\(\)/g,
+        'importProvidersFrom(HttpClientModule)');
     }
     if (version < 16) {
       out = out.replace(/\bsignal\(\)/g, 'property biasa');

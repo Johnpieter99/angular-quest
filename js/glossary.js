@@ -1388,15 +1388,32 @@
     return ENTRIES.filter(function (entry) { return entry.id === id; })[0] || null;
   }
   function search(query, categoryId) {
-    var q = normalize(query);
-    return ENTRIES.filter(function (entry) {
-      if (categoryId && categoryId !== 'all' && entry.category !== categoryId) return false;
-      if (!q) return true;
-      var haystack = normalize([entry.term, entry.aliases.join(' '),
-        entry.meaning.id, entry.meaning.en, entry.purpose.id, entry.purpose.en,
-        categoryLabel(entry.category, 'id'), categoryLabel(entry.category, 'en')].join(' '));
-      return q.split(/\s+/).every(function (word) { return haystack.indexOf(word) !== -1; });
-    }).slice().sort(function (a, b) { return a.term.localeCompare(b.term); });
+    var q = normalize(query).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
+    var scored = [];
+    ENTRIES.forEach(function (entry) {
+      if (categoryId && categoryId !== 'all' && entry.category !== categoryId) return;
+      if (!q) { scored.push([0, entry]); return; }
+      var term = normalize(entry.term).replace(/[-_]+/g, ' ');
+      var aliases = entry.aliases.map(function (a) {
+        return normalize(a).replace(/[-_]+/g, ' ');
+      });
+      var score = -1;
+      if (term === q || aliases.indexOf(q) !== -1) score = 100;
+      else if (q.length > 2 && (term.indexOf(q) === 0 || aliases.some(function (a) {
+        return a.indexOf(q) === 0; }))) score = 60;
+      else if (q.length > 2) {
+        var haystack = normalize([entry.term, entry.aliases.join(' '),
+          entry.meaning.id, entry.meaning.en, entry.purpose.id,
+          entry.purpose.en].join(' ')).replace(/[-_]+/g, ' ');
+        if (q.split(' ').every(function (word) {
+          return word.length > 2 && haystack.indexOf(word) !== -1;
+        })) score = 10;
+      }
+      if (score >= 0) scored.push([score, entry]);
+    });
+    return scored.sort(function (a, b) {
+      return b[0] - a[0] || a[1].term.localeCompare(b[1].term);
+    }).map(function (x) { return x[1]; });
   }
   function shortText(entry, lang) {
     return entry.meaning[lang] || entry.meaning.id;
@@ -1428,10 +1445,32 @@
   function isAcronym(alias) { return alias.length <= 3; }
   function insideTagOrUrl(text, idx) {
     var beforeText = text.slice(0, idx);
-    if (beforeText.lastIndexOf('<') > beforeText.lastIndexOf('>')) return true;
+    /* Hanya tag sungguhan (<div title="...">) yang menekan link; tanda
+       perbandingan "a < b lalu component" bukan tag. */
+    var tagAt = beforeText.lastIndexOf('<');
+    if (tagAt !== -1 && /^<\/?[A-Za-z][^>]*$/.test(beforeText.slice(tagAt))) {
+      return true;
+    }
+    if (tagAt !== -1 && /^<!--[^>]*$/.test(beforeText.slice(tagAt))) {
+      return true;
+    }
     var urlAt = beforeText.lastIndexOf('://');
     if (urlAt !== -1 && !/\s/.test(beforeText.slice(urlAt))) return true;
+    /* URL markdown: [teks](https://.../component) */
+    var mdAt = beforeText.lastIndexOf('](');
+    if (mdAt !== -1 && beforeText.indexOf(')', mdAt) === -1) return true;
     return false;
+  }
+  /* Alias yang sama bisa dimiliki dua entri (@if, HttpClient, ngModel):
+     pilih entri yang memang terkait stage yang sedang dibuka. */
+  function entryRank(entry, context) {
+    var stageId = context && context.stageId;
+    if (stageId && entry.stageIds && entry.stageIds.indexOf(stageId) !== -1) {
+      return 0;
+    }
+    if (stageId >= 1001 && entry.stageIds &&
+        entry.stageIds.some(function (id) { return id >= 1001; })) return 1;
+    return 2;
   }
   function linkifyPlain(text, escapeHtml, context) {
     var lower = text.toLowerCase();
@@ -1463,7 +1502,10 @@
         }
         if (idx === -1) return;
         if (!best || idx < best.index ||
-            (idx === best.index && item.alias.length > best.item.alias.length)) {
+            (idx === best.index && item.alias.length > best.item.alias.length) ||
+            (idx === best.index && item.alias.length === best.item.alias.length &&
+              entryRank(item.entry, context) <
+                entryRank(best.item.entry, context))) {
           best = { index: idx, item: item };
         }
       });

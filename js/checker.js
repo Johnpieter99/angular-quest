@@ -46,6 +46,31 @@
         comments.push({ start: hstart, end: i, content: code.slice(hstart, i) });
         continue;
       }
+      if ((c === "'" || c === '"') && /[A-Za-z0-9]/.test(code[i - 1] || '') &&
+          /[A-Za-z]/.test(n)) {
+        i++; continue; /* apostrof teks HTML: Don't */
+      }
+      if (c === '/' && n && n !== '/' && n !== '*' &&
+          /(?:^|[(,=:[!&|?{};]|\breturn\s*)$/.test(code.slice(Math.max(0, i - 12), i))) {
+        /* regex literal: /'/ atau /\{/ bukan awal string/kurung */
+        var rstart = i; i++;
+        var inClass = false, rclosed = false;
+        while (i < code.length && code[i] !== '\n') {
+          if (code[i] === '\\') { i += 2; continue; }
+          if (code[i] === '[') inClass = true;
+          else if (code[i] === ']') inClass = false;
+          else if (code[i] === '/' && !inClass) { rclosed = true; i++; break; }
+          i++;
+        }
+        if (rclosed) {
+          while (i < code.length && /[a-z]/.test(code[i])) i++;
+          strings.push({ start: rstart, end: i, quote: '/',
+            content: code.slice(rstart, i) });
+          continue;
+        }
+        i = rstart + 1;
+        continue;
+      }
       if (c === "'" || c === '"' || c === '`') {
         var q = c, sstart = i; i++;
         var closed = false;
@@ -120,10 +145,59 @@
 
   function bracketBalance(code) { return bracketProblem(code) === null; }
 
+  /* Kode untuk menilai kriteria: komentar dibuang, string yang memuat
+     kode disembunyikan, tetapi template/styles/selector dan nilai literal
+     pendek ('Online', 'root') tetap dinilai karena itu jawaban sungguhan. */
+  function blankCodeStrings(code) {
+    var src = code || '';
+    var scan = scanCode(src);
+    var chars = src.split('');
+    function blank(range) {
+      for (var i = range.start; i < range.end && i < chars.length; i++) {
+        if (chars[i] !== '\n') chars[i] = ' ';
+      }
+    }
+    scan.comments.forEach(blank);
+    scan.strings.forEach(function (str) {
+      if (str.quote === '/') return; /* regex literal adalah kode */
+      var before = src.slice(Math.max(0, str.start - 64), str.start);
+      if (/(template|styles|selector|providedIn|path|name|title|label|placeholder|alt|aria-label|hostSelector)\s*[:=]\s*\[?\s*$/.test(before)) return;
+      var content = str.content.trim();
+      /* Template literal dengan ${...} adalah ekspresi kode sungguhan. */
+      if (str.quote === '`' && content.indexOf('${') !== -1) return;
+      /* Markup HTML/CSS di string adalah konten template sungguhan. */
+      if (/^\s*</.test(content) || /^@(if|for|defer|switch|let|placeholder|loading|error)\b/.test(content) || /[.#][\w-]+\s*\{[^}]*:/.test(content) || /^@(font-face|media|keyframes)\b/.test(content)) return;
+      /* Glob route/file adalah nilai konfigurasi. */
+      if (/^\*\*\//.test(content)) return;
+      var shortLiteral = content.length <= 200 &&
+        !/[;*]/.test(content) &&
+        !/\b(export|class|function|return|signal|computed)\s*\(/.test(content) &&
+        content.indexOf('{{') === -1 &&
+        !/\?\s*'[^']*'\s*:/.test(content);
+      if (!shortLiteral) blank(str);
+    });
+    return chars.join('');
+  }
+
+  /* contains tidak boleh gagal hanya karena quote/spasi berbeda. */
+  function normalizeContains(text) {
+    return String(text || '')
+      .replace(/"/g, "'")
+      .replace(/\s+/g, ' ')
+      .replace(/\s*([=:;,()\[\]{}<>+\-*\/|&!?])\s*/g, '$1')
+      .trim();
+  }
+
   var DANGEROUS = [
     { re: /\beval\s*\(/, name: 'eval()' },
-    { re: /\bnew\s+Function\s*\(/, name: 'new Function()' },
-    { re: /\bdocument\.write\s*\(/, name: 'document.write()' },
+    { re: /\b(?:new\s+)?Function\s*\(\s*['"`]/, name: 'Function()' },
+    { re: /\bset(?:Timeout|Interval)\s*\(\s*['"`]/,
+      name: 'setTimeout/setInterval dengan string' },
+    { re: /\bdocument\.write(?:ln)?\s*\(/, name: 'document.write()' },
+    { re: /\[\s*['"`](?:innerHTML|outerHTML)['"`]\s*\]\s*=/,
+      name: "['innerHTML'] langsung" },
+    { re: /\.(?:innerHTML|outerHTML)\s*\+?=/,
+      name: 'innerHTML/outerHTML langsung' },
     { re: /\bdebugger\b/, name: 'debugger' },
     { re: /bypassSecurityTrust\w*\s*\(/, name: 'bypassSecurityTrust*()' },
     { re: /\.nativeElement\s*\.\s*(innerHTML|outerHTML)\s*=/, name: 'nativeElement.innerHTML/outerHTML' },
@@ -142,11 +216,34 @@
     /* Kunci storage berada di string, jadi pola ini diperiksa pada kode
        tanpa komentar tetapi string tetap utuh. */
     var storage = stripComments(code || '').match(
-      /\b(localStorage|sessionStorage)\s*\.\s*setItem\s*\(\s*['"][^'"]*(token|password|secret)/i);
+      /\b(localStorage|sessionStorage)\s*\.\s*setItem\s*\(\s*['"][^'"]*(token|password|secret)/i) ||
+      stripComments(code || '').match(
+      /\b(localStorage|sessionStorage)\s*\.\s*setItem\s*\([^)]*\b(token|password|secret)\b/i);
     if (storage && !hits.some(function (h) { return h.index === storage.index; })) {
       hits.push({ name: 'token/password/secret di web storage',
         index: storage.index, text: storage[0] });
     }
+    /* Pola yang kuncinya ada di string literal: periksa posisi string dari
+       scanner, supaya "eval(" di dalam teks biasa tidak ikut tertangkap. */
+    var src = code || '';
+    scanCode(src).strings.forEach(function (str) {
+      var before = src.slice(Math.max(0, str.start - 40), str.start);
+      var after = src.slice(str.end, str.end + 12);
+      if (/\bset(?:Timeout|Interval)\s*\(\s*$/.test(before)) {
+        hits.push({ name: 'setTimeout/setInterval dengan string',
+          index: str.start, text: before.trim() });
+      }
+      if (/\b(?:new\s+)?Function\s*\(\s*$/.test(before)) {
+        hits.push({ name: 'Function()', index: str.start,
+          text: before.trim() });
+      }
+      if (/\[\s*$/.test(before) &&
+          /^(?:innerHTML|outerHTML)$/.test(str.content) &&
+          /^\s*\]\s*\+?=/.test(after)) {
+        hits.push({ name: "['innerHTML'] langsung", index: str.start,
+          text: str.content });
+      }
+    });
     return hits;
   }
 
@@ -188,8 +285,14 @@
 
   function runCheck(check, code, stripped) {
     try {
-      if (check.kind === 'contains') return stripped.indexOf(check.pattern) !== -1;
-      if (check.kind === 'notContains') return stripped.indexOf(check.pattern) === -1;
+      if (check.kind === 'contains') {
+        return normalizeContains(stripped)
+          .indexOf(normalizeContains(check.pattern)) !== -1;
+      }
+      if (check.kind === 'notContains') {
+        return normalizeContains(stripped)
+          .indexOf(normalizeContains(check.pattern)) === -1;
+      }
       if (check.kind === 'regex') return new RegExp(check.pattern, check.flags || '').test(stripped);
       if (check.kind === 'count') {
         var m = stripped.match(new RegExp(check.pattern, 'g'));
@@ -230,15 +333,27 @@
       return typeof f === 'string' ? { name: 'challenge.ts', code: f } : f;
     });
     var joined = files.map(function (f) { return f.code || ''; }).join('\n');
-    var strippedJoined = stripComments(joined);
+    /* File .ts dinilai dari kode sungguhan; .html/.css adalah konten. */
+    var strippedJoined = files.map(function (f) {
+      return /\.ts$/.test(f.name) ? blankCodeStrings(f.code || '')
+        : stripComments(f.code || '');
+    }).join('\n');
     var results = structuralResults(stage, files, lang);
     (stage.checks || []).forEach(function (check, idx) {
       var pass;
       var scoped = check.file ? [check.file] : (check.files || null);
       if (scoped) {
-        var scopedCode = files.filter(function (f) { return scoped.indexOf(f.name) !== -1; })
-          .map(function (f) { return f.code || ''; }).join('\n');
-        pass = runCheck(check, scopedCode, stripComments(scopedCode));
+        var scopedFiles = files.filter(function (f) {
+          return scoped.indexOf(f.name) !== -1;
+        });
+        var scopedCode = scopedFiles.map(function (f) {
+          return f.code || '';
+        }).join('\n');
+        var scopedStripped = scopedFiles.map(function (f) {
+          return /\.ts$/.test(f.name) ? blankCodeStrings(f.code || '')
+            : stripComments(f.code || '');
+        }).join('\n');
+        pass = runCheck(check, scopedCode, scopedStripped);
       } else {
         pass = runCheck(check, joined, strippedJoined);
       }
@@ -256,13 +371,19 @@
   }
 
   function evaluate(stage, code, lang) {
-    return evaluateFiles(stage, [{ name: 'challenge.ts', code: code || '' }], lang);
+    /* Kode tunggal lama bisa berupa HTML/CSS murni, bukan selalu .ts. */
+    var text = code || '';
+    var isTs = /\b(import|export|class|function|const|let|var)\b/.test(text) ||
+      /@(Component|Injectable|NgModule|Directive|Pipe)\b/.test(text);
+    return evaluateFiles(stage,
+      [{ name: isTs ? 'challenge.ts' : 'challenge.html', code: text }], lang);
   }
 
   var api = { evaluate: evaluate, evaluateFiles: evaluateFiles,
     stripComments: stripComments, bracketBalance: bracketBalance,
     bracketProblem: bracketProblem, scanCode: scanCode,
-    blankNonCode: blankNonCode, dangerousHits: dangerousHits,
+    blankNonCode: blankNonCode, blankCodeStrings: blankCodeStrings,
+    normalizeContains: normalizeContains, dangerousHits: dangerousHits,
     cheatStrings: cheatStrings };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AQChecker = api;

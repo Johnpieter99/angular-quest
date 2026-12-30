@@ -25,62 +25,62 @@
     "id": [
      "Memahami arti providedIn: 'root' dan kapan instance dibuat",
      "Memperbaiki service yang terdaftar ganda di providers component",
-     "Memakai inject() dan constructor injection dengan benar"
+     "Mengambil service lewat constructor injection"
     ],
     "en": [
      "Understand what providedIn: 'root' means and when the instance is created",
      "Fix a service registered twice in component providers",
-     "Use inject() and constructor injection correctly"
+     "Receive the service through constructor injection"
     ]
    },
    "lesson": {
     "id": [
      "Bayangkan aplikasi toko: badge keranjang di header menunjukkan 0, tetapi halaman keranjang berisi tiga barang. Pengguna tidak salah klik; yang salah adalah jumlah instance CartService. Header dan halaman ternyata memegang object berbeda, sehingga perubahan pada satu object tidak terlihat oleh object lain. Inilah masalah nyata yang diselesaikan dependency injection (DI), yaitu pola di mana Angular yang membuat dan menyerahkan object yang dibutuhkan class, bukan class itu membuat sendiri dengan new. Dengan DI, kita bisa mengatur siapa membuat instance, berapa banyak, dan berapa lama instance itu hidup.",
      "Decorator @Injectable({ providedIn: 'root' }) mendaftarkan class sebagai provider di root injector. Injector adalah wadah yang menyimpan resep pembuatan object dan instance yang sudah dibuat. Kata 'root' berarti resep itu ditaruh di injector paling atas aplikasi. Saat component pertama meminta CartService, Angular membuat satu instance, menyimpannya, lalu permintaan berikutnya dari component mana pun menerima instance yang sama. Pola satu instance bersama ini disebut singleton. Perhatikan urutannya: instance dibuat malas (lazy) pada injeksi pertama, bukan otomatis saat bootstrap. Jadi service yang belum pernah dipakai belum menjalankan constructor-nya, dan biaya pembuatannya tidak membebani layar awal.",
-     "Contoh CartService memperlihatkan kenapa singleton terasa manfaatnya. Field items adalah signal<string[]> yang menyimpan daftar barang. Method add memakai items.update(...) dan membuat array baru dengan spread, bukan mendorong isi array lama, supaya perubahan state mudah dilacak dan pembaca signal mendapat nilai baru. Karena header dan halaman keranjang menginjeksi instance yang sama, keduanya membaca signal yang sama persis. Header bisa menampilkan items().length sebagai badge, halaman keranjang menampilkan daftarnya, dan keduanya sinkron tanpa event bus, tanpa variabel global, dan tanpa component saling mengenal. Service menjadi pemilik state bersama; component cukup menampilkan dan meminta perubahan lewat method.",
+     "Contoh CartService memperlihatkan kenapa singleton terasa manfaatnya. Field items adalah array string yang menyimpan daftar barang. Method add membuat array baru dengan spread, bukan mendorong isi array lama, supaya perubahan state mudah dilacak. Karena header dan halaman keranjang menerima instance yang sama, keduanya membaca daftar yang sama persis. Header bisa menampilkan items.length sebagai badge, halaman keranjang menampilkan daftarnya, dan keduanya sinkron tanpa event bus, tanpa variabel global, dan tanpa component saling mengenal. Service menjadi pemilik state bersama; component cukup menampilkan dan meminta perubahan lewat method.",
      "providedIn: 'root' juga membuat service tree-shakeable. Artinya, bila tidak ada kode yang menginjeksi service itu, bundler boleh membuangnya dari bundle akhir karena tidak ada pendaftaran manual yang memaksanya ikut. Ini berbeda dengan mendaftarkan service di providers pada module atau component secara membabi buta: pendaftaran seperti itu mudah membuat class tetap terbawa dan, yang lebih berbahaya, mengubah cakupan instance. Aturan praktisnya, service yang memang dipakai bersama aplikasi — sesi login, keranjang, cache kategori, klien API — cukup didaftarkan sekali lewat providedIn root dan tidak perlu disebut lagi di providers mana pun.",
      "Kesalahan klasik justru menambahkan service yang sama ke array providers milik component. Angular memakai injector bertingkat: injector component adalah anak dari injector di atasnya. Bila component mendaftarkan CartService sendiri, injector anak itu membuat instance baru khusus untuk component tersebut dan anak-anaknya, menutupi (shadowing) instance root. Akibatnya state terpecah: satu bagian aplikasi menulis ke keranjang A, bagian lain membaca keranjang B. Bug seperti ini tampak acak karena kode terlihat benar di setiap file. Providers lokal bukan selalu salah; ia tepat bila kamu memang sengaja ingin state terpisah per component, misalnya wizard beberapa langkah, editor yang bisa dibuka berkali-kali, atau state form yang harus mati bersama komponennya. Instance lokal juga dibersihkan saat component dihancurkan, sedangkan singleton root hidup selama aplikasi hidup — alasan lain untuk tidak menaruh state sementara yang besar di root.",
-     "Cara mengambil service ada dua gaya. Constructor injection adalah cara klasik: constructor(private cart: CartService) {} dan Angular membaca tipe parameter sebagai token yang dicari. Cara ini bekerja di semua versi Angular yang dibahas di quest ini. Fungsi inject() yang tersedia sejak Angular 14 menulis hal yang sama sebagai field: private readonly cart = inject(CartService);. inject() hanya boleh dipanggil dalam injection context, yaitu saat Angular sedang membangun object — field initializer, constructor, factory provider, atau guard fungsional. Memanggil inject() di dalam event handler atau method biasa akan gagal karena konteks itu sudah lewat; simpan hasil injeksi di field sejak awal. Keduanya mengambil instance yang sama dari injector yang sama, jadi pilih gaya yang konsisten dalam satu file atau satu tim.",
+     "Cara mengambil service ada dua gaya. Constructor injection adalah cara klasik: constructor(private cart: CartService) {} dan Angular membaca tipe parameter sebagai token yang dicari. Cara ini bekerja di semua versi Angular yang dibahas di quest ini. Cara field dengan fungsi inject() dibahas pada stage berikutnya.. constructor injection hanya boleh dipanggil dalam injection context, yaitu saat Angular sedang membangun object — field initializer, constructor, factory provider, atau guard fungsional. Memanggil constructor injection di dalam event handler atau method biasa akan gagal karena konteks itu sudah lewat; simpan hasil injeksi di field sejak awal. Keduanya mengambil instance yang sama dari injector yang sama, jadi pilih gaya yang konsisten dalam satu file atau satu tim.",
      "Singleton juga memudahkan pengujian. Karena component tidak membuat service sendiri, test dapat mengganti provider dengan versi palsu (mock) lewat TestBed.configureTestingModule({ providers: [{ provide: CartService, useValue: fakeCart }] }). Component tidak berubah sama sekali, tetapi perilakunya bisa diuji tanpa state asli. Ini hubungan penting antara DI dan desain yang sehat: ketergantungan dinyatakan terang-terangan, bukan disembunyikan lewat new atau variabel global. Sebaliknya, singleton bukan tempat sampah global; jangan menaruh semua hal di satu service raksasa. Pisahkan tanggung jawab — SessionService mengurus token, CartService mengurus keranjang — supaya tiap singleton punya alasan hidup yang jelas.",
-     "ProvidedIn: 'root' bukan sekadar hiasan decorator: ia menentukan di injector mana resep ditaruh, dan dari situlah jumlah instance ditentukan. Satu pendaftaran di root berarti satu instance bersama yang dibuat saat pertama dibutuhkan dan bisa dibuang bundler bila tak terpakai. Latihan berikutnya mempraktikkan persis diagnosis ini: SessionService harus menjadi singleton root, pendaftaran ganda di providers component dihapus, dan component mengambilnya dengan inject(). Saat mengerjakan, tanyakan pada tiap baris providers: apakah aku sengaja ingin instance terpisah, atau ini sisa kebiasaan yang memecah state?"
+     "ProvidedIn: 'root' bukan sekadar hiasan decorator: ia menentukan di injector mana resep ditaruh, dan dari situlah jumlah instance ditentukan. Satu pendaftaran di root berarti satu instance bersama yang dibuat saat pertama dibutuhkan dan bisa dibuang bundler bila tak terpakai. Latihan berikutnya mempraktikkan persis diagnosis ini: SessionService harus menjadi singleton root, pendaftaran ganda di providers component dihapus, dan component mengambilnya dengan constructor injection. Saat mengerjakan, tanyakan pada tiap baris providers: apakah aku sengaja ingin instance terpisah, atau ini sisa kebiasaan yang memecah state?"
     ],
     "en": [
      "Picture a shop app where the cart badge in the header shows 0 while the cart page lists three items. The user did nothing wrong; the number of CartService instances is wrong. Header and page hold different objects, so a change written to one object is invisible to the other. Dependency injection (DI) solves exactly this: Angular creates and hands over the objects a class needs instead of the class constructing them itself with new. DI lets us control who creates an instance, how many exist, and how long each one lives.",
      "The decorator @Injectable({ providedIn: 'root' }) registers the class as a provider in the root injector. An injector stores recipes for building objects plus the instances it has already built. The word 'root' places that recipe in the application's top injector. When the first component asks for CartService, Angular builds one instance, caches it, and every later request from any component receives that same instance — a singleton. Creation is lazy: it happens on first injection, not automatically at bootstrap, so an unused service never runs its constructor and does not tax the first screen.",
-     "The CartService example shows why that matters. Its items field is a signal<string[]> holding the cart contents, and add uses items.update(...) with a spread to produce a new array instead of mutating the old one, so state changes stay traceable and signal readers see fresh values. Because header and cart page inject the same instance, they read the very same signal. The header can render items().length as a badge while the cart page renders the list, and both stay in sync with no event bus, no global variable, and no components knowing about each other. The service owns shared state; components display it and request changes through methods.",
+     "The CartService example shows why that matters. Its items field is a property biasa<string[]> holding the cart contents, and add uses items.update(...) with a spread to produce a new array instead of mutating the old one, so state changes stay traceable and property biasa readers see fresh values. Because header and cart page inject the same instance, they read the very same property biasa. The header can render items().length as a badge while the cart page renders the list, and both stay in sync with no event bus, no global variable, and no components knowing about each other. The service owns shared state; components display it and request changes through methods.",
      "providedIn: 'root' also keeps the service tree-shakeable: if nothing injects it, the bundler may drop it from the final bundle because no manual registration forces it in. Registering services in component or module providers by habit is worse twice over — the class is dragged along, and the instance scope silently changes. As a rule, anything genuinely shared across the app — login session, cart, category cache, API client — is registered once through providedIn root and never repeated in any providers array.",
      "The classic bug is adding that same service to a component's providers array. Injectors form a tree, and a component injector is a child of the one above it. Registering CartService there makes the child injector build a fresh instance for that component and its children, shadowing the root instance. State splits: one part of the app writes to cart A while another reads cart B, and the failure looks random because every file reads correctly in isolation. Local providers are not always wrong; they fit when separate per-component state is deliberate, such as a multi-step wizard, an editor opened several times, or form state that should die with its component. A local instance is cleaned up when the component is destroyed, while a root singleton lives as long as the app — another reason not to park large temporary state in root.",
-     "There are two ways to obtain the service. Constructor injection is the classic form, constructor(private cart: CartService) {}, where Angular reads the parameter type as the token to look up; it works across every Angular version in this quest. The inject() function, available since Angular 14, writes the same thing as a field: private readonly cart = inject(CartService);. inject() only works inside an injection context — while Angular is constructing an object, meaning field initializers, constructors, provider factories, or functional guards. Calling it inside an event handler fails because that context has passed; store the injected value in a field up front. Both styles fetch the same instance from the same injector, so pick one consistently per file or team.",
+     "There are two ways to obtain the service. Constructor injection is the classic form, constructor(private cart: CartService) {}, where Angular reads the parameter type as the token to look up; it works across every Angular version in this quest. The field style with the inject() function comes in a later stage.. constructor injection only works inside an injection context — while Angular is constructing an object, meaning field initializers, constructors, provider factories, or functional guards. Calling it inside an event handler fails because that context has passed; store the injected value in a field up front. Both styles fetch the same instance from the same injector, so pick one consistently per file or team.",
      "Singletons also make testing easier. Because components never construct their own services, a test can swap the provider for a fake through TestBed.configureTestingModule({ providers: [{ provide: CartService, useValue: fakeCart }] }). The component stays untouched while its behavior is exercised without real state. That is the deeper link between DI and healthy design: dependencies are declared openly instead of hidden behind new or globals. A singleton is still not a global junk drawer, though. Keep responsibilities separate — SessionService owns the token, CartService owns the cart — so each singleton has a clear reason to exist.",
-     "So providedIn: 'root' is not decorator decoration; it decides which injector holds the recipe, and that decision fixes how many instances exist. One root registration means one shared instance, created on first need and removable by the bundler when unused. The exercise applies this diagnosis directly: SessionService must become a root singleton, the duplicate component registration must go, and the component must obtain it with inject(). While working, ask of every providers entry: do I deliberately want a separate instance, or is this leftover habit splitting my state?"
+     "So providedIn: 'root' is not decorator decoration; it decides which injector holds the recipe, and that decision fixes how many instances exist. One root registration means one shared instance, created on first need and removable by the bundler when unused. The exercise applies this diagnosis directly: SessionService must become a root singleton, the duplicate component registration must go, and the component must obtain it with constructor injection. While working, ask of every providers entry: do I deliberately want a separate instance, or is this leftover habit splitting my state?"
     ]
    },
    "example": {
     "title": "CartService singleton",
-    "code": "import { Injectable, signal } from '@angular/core';\n\n@Injectable({ providedIn: 'root' })\nexport class CartService {\n  readonly items = signal<string[]>([]);\n  add(item: string): void {\n    this.items.update(list => [...list, item]);\n  }\n}",
+    "code": "import { Injectable } from '@angular/core';\n\n@Injectable({ providedIn: 'root' })\nexport class CartService {\n  items: string[] = [];\n  add(item: string): void {\n    this.items = [...this.items, item];\n  }\n}",
     "explain": {
-     "id": "providedIn root membuat CartService singleton; signal items dibaca semua component yang menginjeksinya, jadi badge header dan halaman keranjang selalu sinkron.",
-     "en": "providedIn root makes CartService a singleton; every injecting component reads the same items signal, so the header badge and cart page always stay in sync."
+     "id": "providedIn root membuat CartService singleton; semua component yang mengambilnya membaca daftar items yang sama, jadi badge header dan halaman keranjang selalu sinkron.",
+     "en": "providedIn root makes CartService a singleton; every component that receives it reads the same items list, so the header badge and cart page always stay in sync."
     }
    },
    "pitfalls": {
     "id": [
      "Menambah service root ke providers component sehingga state terpecah dua instance",
      "Menganggap constructor service jalan saat bootstrap, padahal lazy saat injeksi pertama",
-     "Memanggil inject() di dalam method event handler, bukan konteks injeksi"
+     "Memanggil constructor injection di dalam method event handler, bukan konteks injeksi"
     ],
     "en": [
      "Adding a root service to component providers so state splits into two instances",
      "Assuming the service constructor runs at bootstrap, when it is lazy on first injection",
-     "Calling inject() inside an event handler method instead of an injection context"
+     "Calling constructor injection inside an event handler method instead of an injection context"
     ]
    },
    "task": {
-    "id": "Perbaiki kode: SessionService harus singleton root (providedIn: 'root'), hapus pendaftaran ganda di providers component, dan component mengambilnya dengan inject(). Service menyimpan token lewat signal dan method setToken/clearToken.",
-    "en": "Fix the code: SessionService must be a root singleton (providedIn: 'root'), remove the duplicate registration in component providers, and let the component obtain it with inject(). The service stores the token in a signal with setToken/clearToken methods."
+    "id": "Perbaiki kode: SessionService harus singleton root (providedIn: 'root'), hapus pendaftaran ganda di providers component, dan component mengambilnya lewat constructor. Service menyimpan token sebagai property biasa dan method setToken/clearToken.",
+    "en": "Fix the code: SessionService must be a root singleton (providedIn: 'root'), remove the duplicate registration in component providers, and let the component receive it through the constructor. The service stores the token in a plain property with setToken/clearToken methods."
    },
-   "starter": "import { Component, Injectable, signal } from '@angular/core';\n\n@Injectable()\nexport class SessionService {\n  readonly token = signal<string | null>(null);\n  // TODO: setToken and clearToken\n}\n\n@Component({\n  selector: 'app-header',\n  standalone: true,\n  providers: [SessionService],\n  template: '<p>Header</p>'\n})\nexport class HeaderComponent {\n  // TODO: inject SessionService\n}",
-   "solution": "import { Component, Injectable, inject, signal } from '@angular/core';\n\n@Injectable({ providedIn: 'root' })\nexport class SessionService {\n  readonly token = signal<string | null>(null);\n\n  setToken(value: string): void {\n    this.token.set(value);\n  }\n\n  clearToken(): void {\n    this.token.set(null);\n  }\n}\n\n@Component({\n  selector: 'app-header',\n  standalone: true,\n  template: '<p>{{ session.token() ? \"Signed in\" : \"Guest\" }}</p>'\n})\nexport class HeaderComponent {\n  readonly session = inject(SessionService);\n}",
+   "starter": "import { Component, Injectable } from '@angular/core';\n\n@Injectable()\nexport class SessionService {\n  token: string | null = null;\n  // TODO: setToken and clearToken\n}\n\n@Component({\n  selector: 'app-header',\n  standalone: true,\n  providers: [SessionService],\n  template: '<p>Header</p>'\n})\nexport class HeaderComponent {\n  // TODO: receive SessionService in the constructor\n}",
+   "solution": "import { Component, Injectable } from '@angular/core';\n\n@Injectable({ providedIn: 'root' })\nexport class SessionService {\n  token: string | null = null;\n\n  setToken(value: string): void {\n    this.token = value;\n  }\n\n  clearToken(): void {\n    this.token = null;\n  }\n}\n\n@Component({\n  selector: 'app-header',\n  standalone: true,\n  template: '<p>{{ session.token ? \"Signed in\" : \"Guest\" }}</p>'\n})\nexport class HeaderComponent {\n  constructor(public session: SessionService) {}\n}",
    "checks": [
     {
      "label": {
@@ -92,19 +92,19 @@
     },
     {
      "label": {
-      "id": "token signal dan setToken",
-      "en": "token signal and setToken"
+      "id": "token property dan setToken",
+      "en": "token property and setToken"
      },
      "kind": "regex",
-     "pattern": "signal<string \\| null>\\(null\\);[\\s\\S]*setToken\\(value: string\\)"
+     "pattern": "token: string \\| null = null;[\\s\\S]*setToken\\(value: string\\)"
     },
     {
      "label": {
-      "id": "setToken mengeset signal",
-      "en": "setToken sets the signal"
+      "id": "token property dan setToken",
+      "en": "token property and setToken"
      },
-     "kind": "contains",
-     "pattern": "this.token.set(value)"
+     "kind": "regex",
+     "pattern": "token: string \\| null = null;[\\s\\S]*setToken\\(value: string\\)"
     },
     {
      "label": {
@@ -112,32 +112,32 @@
       "en": "clearToken clears it"
      },
      "kind": "contains",
-     "pattern": "this.token.set(null)"
+     "pattern": "this.token = null"
     },
     {
      "label": {
-      "id": "component memakai inject()",
-      "en": "component uses inject()"
+      "id": "component mengambil service lewat constructor",
+      "en": "component receives the service through the constructor"
      },
      "kind": "contains",
-     "pattern": "inject(SessionService)"
+     "pattern": "constructor(public session: SessionService)"
     }
    ],
    "hints": {
     "id": [
      "Ubah @Injectable() kosong menjadi @Injectable({ providedIn: 'root' }).",
      "Hapus providers: [SessionService] dari component agar tidak ada instance kedua.",
-     "Field component: readonly session = inject(SessionService);"
+     "Constructor component: constructor(public session: SessionService) {}"
     ],
     "en": [
      "Change the empty @Injectable() to @Injectable({ providedIn: 'root' }).",
      "Remove providers: [SessionService] from the component so no second instance exists.",
-     "Component field: readonly session = inject(SessionService);"
+     "Component constructor: constructor(public session: SessionService) {}"
     ]
    },
    "versionNote": {
-    "id": "providedIn root ada sejak Angular 6; inject() sejak Angular 14, constructor injection bekerja di Angular 7-21.",
-    "en": "providedIn root exists since Angular 6; inject() since Angular 14, constructor injection works in Angular 7-21."
+    "id": "providedIn root ada sejak Angular 6; constructor injection sejak Angular 14, constructor injection bekerja di Angular 7-21.",
+    "en": "providedIn root exists since Angular 6; constructor injection since Angular 14, constructor injection works in Angular 7-21."
    }
   },
   {
@@ -417,7 +417,7 @@
      "Method get menerima generic yang menyatakan bentuk respons: this.http.get<Product[]>('/api/products', { params }). Generic itu memberi tahu TypeScript bahwa Observable yang kembali mengalirkan array Product, sehingga editor menawarkan autocomplete field id, name, dan price, dan salah ketik seperti product.prce langsung ditandai merah saat menulis kode. Perlu diingat batasnya: generic adalah janji compile-time, bukan pemeriksaan runtime. Angular tidak memvalidasi isi JSON dari server; bila server mengirim bentuk berbeda, tipe tetap percaya. Untuk data kritis, validasi bentuk di perbatasan API tetap tanggung jawabmu, tetapi untuk pemakaian sehari-hari generic menghilangkan kelas bug terbesar, yaitu any yang menyebar ke mana-mana.",
      "Query string dibangun dengan HttpParams, object immutable untuk parameter URL. Contoh stage ini: const params = new HttpParams().set('q', term).set('limit', 20);. Setiap set mengembalikan HttpParams baru, bukan mengubah yang lama — jadi menulis params.set('page', 2) tanpa menampung hasilnya adalah kesalahan klasik yang membuat parameter hilang diam-diam; tulis params = params.set('page', 2). Sebagai imbalannya, HttpParams meng-encode nilai dengan benar, sehingga kata pencarian berisi & atau spasi tetap menjadi satu parameter q yang utuh. Method append dipakai bila satu kunci memang boleh muncul berkali-kali, misalnya tag=a&tag=b, sedangkan set menimpa nilai kunci yang sama.",
      "Headers dinyatakan lewat HttpHeaders dengan pola immutable yang sama, misalnya new HttpHeaders().set('Accept', 'application/json'). Dalam praktiknya, header yang sama untuk semua permintaan — terutama Authorization — tidak ditulis berulang di tiap service, melainkan ditambahkan interceptor, topik stage berikutnya. Yang ditulis di service biasanya hanya header khusus satu endpoint. Perhatikan juga opsi observe dan responseType untuk kebutuhan lanjutan: secara bawaan get mengembalikan body saja, tetapi observe: 'response' memberi akses ke status dan header respons, berguna misalnya membaca header pagination. Untuk unduhan berkas, responseType: 'blob' mengubah cara body ditafsirkan. Mengetahui opsi ini ada membuatmu tidak perlu turun ke fetch mentah hanya karena butuh header respons.",
-     "Sifat terpenting HttpClient yang sering mengejutkan pemula: Observable-nya cold, artinya permintaan belum dikirim sampai ada yang subscribe. Menulis this.http.get(...) lalu membuang hasilnya berarti tidak ada request sama sekali — bukan request yang gagal, melainkan request yang tidak pernah berangkat. Di template, async pipe melakukan subscribe sekaligus unsubscribe otomatis. Di kode, subscribe manual mewajibkanmu mengurus unsubscribe, atau lebih baik memakai toSignal dan pola deklaratif. Setiap subscribe baru pada Observable HTTP yang sama mengirim request baru pula; fakta ini menjadi alasan stage caching nanti memakai shareReplay agar banyak pembaca berbagi satu request.",
+     "Sifat terpenting HttpClient yang sering mengejutkan pemula: Observable-nya cold, artinya permintaan belum dikirim sampai ada yang subscribe. Menulis this.http.get(...) lalu membuang hasilnya berarti tidak ada request sama sekali — bukan request yang gagal, melainkan request yang tidak pernah berangkat. Di template, async pipe melakukan subscribe sekaligus unsubscribe otomatis. Di kode, subscribe manual mewajibkanmu mengurus unsubscribe, atau lebih baik memakai pola deklaratif dan pola deklaratif. Setiap subscribe baru pada Observable HTTP yang sama mengirim request baru pula; fakta ini menjadi alasan stage caching nanti memakai operator berbagi hasil agar banyak pembaca berbagi satu request.",
      "Kapan HttpClient bukan pilihan tepat? Untuk unggahan berkas besar dengan progres, HttpClient tetap bisa lewat reportProgress, jadi jarang ada alasan meninggalkannya. Fetch mentah kadang dipakai di luar konteks Angular, misalnya di dalam service worker. Yang jelas tidak tepat adalah memanggil HTTP dari component dengan URL rakitan string dan tipe any: tiga masalah sekaligus. Hubungannya dengan stage DI juga langsung — HttpClient sendiri adalah service yang disediakan provider, dan interceptor serta konfigurasi API_URL dari stage sebelumnya menempel pada rantai yang sama. Get<Product[]> bukan sekadar sintaks manis: generic, HttpParams, dan sifat cold Observable adalah tiga kontrak yang membuat data layer bisa diprediksi.",
      "Latihan stage ini memintamu memperbaiki tiga hal yang persis dibahas: mengaktifkan provideHttpClient() di appConfig, mengganti get<any> menjadi get<Product[]>, dan membangun parameter category serta page dengan HttpParams menggantikan template string. Kerjakan dengan urutan berpikir yang sama seperti membaca error di produksi: apakah provider-nya ada, apakah tipenya jujur, dan apakah URL dibangun oleh alat yang meng-encode dengan benar. Bila tiga pertanyaan itu beres, sebagian besar bug HTTP pemula hilang sebelum sempat terjadi."
     ],
@@ -427,7 +427,7 @@
      "The get method takes a generic describing the response shape: this.http.get<Product[]>('/api/products', { params }). That generic tells TypeScript the returned Observable emits an array of Product, so the editor autocompletes id, name, and price, and a typo like product.prce is flagged while you type. Remember its limit, though: the generic is a compile-time promise, not a runtime check. Angular does not validate the JSON the server sends; if the server returns a different shape, the type still believes. For critical data, validating shape at the API boundary remains your job, but day to day the generic removes the biggest bug class, any spreading everywhere.",
      "Query strings are built with HttpParams, an immutable object for URL parameters. This stage's example: const params = new HttpParams().set('q', term).set('limit', 20);. Each set returns a new HttpParams instead of mutating the old one — so writing params.set('page', 2) without keeping the result is the classic mistake that silently drops the parameter; write params = params.set('page', 2). In return, HttpParams encodes values correctly, so a search term containing & or spaces stays one intact q parameter. Use append when a key may legitimately repeat, such as tag=a&tag=b, while set replaces the existing value for that key.",
      "Headers are declared through HttpHeaders with the same immutable pattern, for example new HttpHeaders().set('Accept', 'application/json'). In practice, headers shared by every request — above all Authorization — are not repeated in each service but added by an interceptor, the next stage's topic. What a service writes itself is usually only a header specific to one endpoint. Note also the observe and responseType options for advanced needs: by default get returns just the body, but observe: 'response' exposes status and response headers, handy for reading pagination headers, and responseType: 'blob' changes how the body is interpreted for file downloads. Knowing these exist means you rarely need raw fetch just to read a response header.",
-     "The HttpClient property that surprises beginners most: its Observable is cold, meaning no request is sent until someone subscribes. Writing this.http.get(...) and discarding the result means no request at all — not a failed request, but one that never left. In templates, the async pipe subscribes and unsubscribes automatically. In code, a manual subscribe obliges you to unsubscribe, or better, use toSignal and declarative patterns. Each new subscription to the same HTTP Observable also sends a fresh request; that fact is exactly why the caching stage later uses shareReplay so many readers share one request.",
+     "The HttpClient property that surprises beginners most: its Observable is cold, meaning no request is sent until someone subscribes. Writing this.http.get(...) and discarding the result means no request at all — not a failed request, but one that never left. In templates, the async pipe subscribes and unsubscribes automatically. In code, a manual subscribe obliges you to unsubscribe, or better, use pola deklaratif and declarative patterns. Each new subscription to the same HTTP Observable also sends a fresh request; that fact is exactly why the caching stage later uses operator berbagi hasil so many readers share one request.",
      "When is HttpClient the wrong tool? For large uploads with progress it still works through reportProgress, so there is rarely a reason to abandon it. Raw fetch appears outside Angular's context, for example inside a service worker. What is clearly wrong is calling HTTP from a component with a string-built URL and any typing: three problems at once. The link to the DI stages is direct, too — HttpClient itself is a provided service, and interceptors plus the API_URL configuration from earlier attach to the same chain. So get<Product[]> is not just pretty syntax: the generic, HttpParams, and the cold Observable are three contracts that make a data layer predictable.",
      "The exercise asks you to fix exactly the three things discussed: enable provideHttpClient() in appConfig, replace get<any> with get<Product[]>, and build category and page parameters with HttpParams instead of a template string. Work in the same order you would read a production error: is the provider registered, is the type honest, and is the URL built by a tool that encodes correctly? When those three answers are yes, most beginner HTTP bugs disappear before they can happen."
     ]
@@ -565,7 +565,7 @@
    },
    "example": {
     "title": "Interceptor auth fungsional",
-    "code": "import { HttpInterceptorFn } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { SessionService } from './session.service';\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(SessionService).token();\n  if (!token || req.url.includes('/auth/login')) {\n    return next(req);\n  }\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${token}` }\n  }));\n};",
+    "code": "import { HttpInterceptorFn } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { SessionService } from './session.service';\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(SessionService).token;\n  if (!token || req.url.includes('/auth/login')) {\n    return next(req);\n  }\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${token}` }\n  }));\n};",
     "explain": {
      "id": "Login dilewati agar token lama tidak ikut; request lain di-clone dengan header Bearer tanpa mengubah request asli.",
      "en": "Login is skipped so an old token is not attached; other requests are cloned with the Bearer header without mutating the original."
@@ -588,7 +588,7 @@
     "en": "Complete the code: authInterceptor adds the Bearer Authorization header only for your own API origin (https://api.example.com or relative /api/ requests) and skips /auth/login; loggingInterceptor records method, pathname without the query string, and duration with tap; then register both with withInterceptors."
    },
    "starter": "import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { tap } from 'rxjs';\nimport { SessionService } from './session.service';\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  // TODO: attach Bearer token except login\n  return next(req);\n};\n\nexport const loggingInterceptor: HttpInterceptorFn = (req, next) => {\n  // TODO: log method and url\n  return next(req);\n};\n\nexport const httpProviders = [\n  // TODO: provideHttpClient with both interceptors\n];\n",
-   "solution": "import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { tap } from 'rxjs';\nimport { SessionService } from './session.service';\n\nconst API_ORIGIN = 'https://api.example.com';\n\nfunction isOwnApiRequest(url: string): boolean {\n  if (url.startsWith('/api/')) return true;\n  try {\n    return new URL(url).origin === API_ORIGIN;\n  } catch {\n    return false;\n  }\n}\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(SessionService).token();\n  if (!token || !isOwnApiRequest(req.url) || req.url.includes('/auth/login')) {\n    return next(req);\n  }\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${token}` }\n  }));\n};\n\nexport const loggingInterceptor: HttpInterceptorFn = (req, next) => {\n  const started = Date.now();\n  const safePath = req.url.split('?')[0];\n  return next(req).pipe(\n    tap(() => console.log(req.method, safePath, Date.now() - started, 'ms'))\n  );\n};\n\nexport const httpProviders = [\n  provideHttpClient(withInterceptors([authInterceptor, loggingInterceptor]))\n];\n",
+   "solution": "import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { tap } from 'rxjs';\nimport { SessionService } from './session.service';\n\nconst API_ORIGIN = 'https://api.example.com';\n\nfunction isOwnApiRequest(url: string): boolean {\n  if (url.startsWith('/api/')) return true;\n  try {\n    return new URL(url).origin === API_ORIGIN;\n  } catch {\n    return false;\n  }\n}\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(SessionService).token;\n  if (!token || !isOwnApiRequest(req.url) || req.url.includes('/auth/login')) {\n    return next(req);\n  }\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${token}` }\n  }));\n};\n\nexport const loggingInterceptor: HttpInterceptorFn = (req, next) => {\n  const started = Date.now();\n  const safePath = req.url.split('?')[0];\n  return next(req).pipe(\n    tap(() => console.log(req.method, safePath, Date.now() - started, 'ms'))\n  );\n};\n\nexport const httpProviders = [\n  provideHttpClient(withInterceptors([authInterceptor, loggingInterceptor]))\n];\n",
    "checks": [
     {
      "label": {
@@ -596,7 +596,7 @@
       "en": "token read from session"
      },
      "kind": "contains",
-     "pattern": "inject(SessionService).token()"
+     "pattern": "inject(SessionService).token"
     },
     {
      "label": {

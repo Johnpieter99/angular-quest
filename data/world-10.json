@@ -23,14 +23,14 @@
    "minutes": 50,
    "objectives": {
     "id": [
-     "Memahami bahwa fitur memiliki UI, state, dan akses datanya sendiri",
-     "Memahami bahwa barrel public API menentukan apa yang boleh diimpor fitur lain",
-     "Memahami bahwa aturan lint menegakkan batas secara otomatis"
+     "Memberi tiap fitur UI, state, dan akses datanya sendiri",
+     "Menentukan isi barrel public API yang boleh diimpor fitur lain",
+     "Menegakkan batas fitur otomatis dengan aturan lint"
     ],
     "en": [
-     "Understand that features own their UI, state and data access",
-     "Understand that public API barrels define what other features may import",
-     "Understand that lint rules enforce boundaries automatically"
+     "Give each feature its own UI, state, and data access",
+     "Define the public API barrel other features may import",
+     "Enforce feature boundaries automatically with lint rules"
     ]
    },
    "lesson": {
@@ -155,14 +155,14 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa library Nx memecah aplikasi menjadi unit yang dapat dibangun dan diuji",
-     "Memahami bahwa tag mengklasifikasikan library berdasarkan scope dan type",
-     "Memahami bahwa aturan batas modul memblokir dependency ilegal"
+     "Memecah aplikasi menjadi library Nx yang bisa dibangun dan diuji",
+     "Mengklasifikasikan library dengan tag scope dan type",
+     "Memblokir dependency ilegal dengan aturan batas modul"
     ],
     "en": [
-     "Understand that nx libraries split apps into buildable, testable units",
-     "Understand that tags classify libraries by scope and type",
-     "Understand that module boundary rules block illegal dependencies"
+     "Split the app into buildable, testable Nx libraries",
+     "Classify libraries with scope and type tags",
+     "Block illegal dependencies with module boundary rules"
     ]
    },
    "lesson": {
@@ -287,14 +287,14 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa API component mengekspos varian, bukan style mentah",
-     "Memahami bahwa content projection menjaga komposisi tetap fleksibel",
-     "Memahami bahwa accessibility adalah bagian dari kontrak API"
+     "Mengekspos varian component, bukan style mentah",
+     "Menjaga komposisi fleksibel dengan content projection",
+     "Memasukkan accessibility ke kontrak API component"
     ],
     "en": [
-     "Understand that a component API exposes variants, not raw styles",
-     "Understand that content projection keeps composition flexible",
-     "Understand that accessibility is part of the API contract"
+     "Expose component variants, not raw styles",
+     "Keep composition flexible with content projection",
+     "Make accessibility part of the component API contract"
     ]
    },
    "lesson": {
@@ -418,14 +418,14 @@
    "minutes": 60,
    "objectives": {
     "id": [
-     "Memahami bahwa state lokal milik component atau service signal",
-     "Memahami bahwa state global kompleks dapat membenarkan NgRx",
-     "Memahami bahwa kriteria keputusan lebih penting daripada tren"
+     "Menyimpan state lokal di component atau service signal",
+     "Memakai NgRx hanya saat state global memang kompleks",
+     "Memilih arsitektur state dari kriteria, bukan tren"
     ],
     "en": [
-     "Understand that local state belongs in components or signal services",
-     "Understand that global complex state may justify NgRx",
-     "Understand that decision criteria matter more than fashion"
+     "Keep local state in components or signal services",
+     "Use NgRx only when global state is truly complex",
+     "Choose state architecture by criteria, not fashion"
     ]
    },
    "lesson": {
@@ -549,14 +549,14 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa DTO mencerminkan format wire, model domain melayani UI",
-     "Memahami bahwa mapper mengisolasi aplikasi dari perubahan backend",
-     "Memahami bahwa header versi membuat client lama dan baru hidup berdampingan"
+     "Membedakan DTO format wire dari model domain untuk UI",
+     "Mengisolasi aplikasi dari perubahan backend dengan mapper",
+     "Membuat client lama dan baru hidup berdampingan dengan header versi"
     ],
     "en": [
-     "Understand that dTOs mirror the wire format, domain models serve the UI",
-     "Understand that mappers isolate the app from backend changes",
-     "Understand that version headers let old and new clients coexist"
+     "Distinguish wire-format DTOs from domain models for the UI",
+     "Isolate the app from backend changes with mappers",
+     "Let old and new clients coexist with version headers"
     ]
    },
    "lesson": {
@@ -681,15 +681,15 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa handler global menangkap yang dilupakan fitur",
-     "Memahami bahwa correlation id menghubungkan error client ke log server",
-     "Memahami bahwa telemetri tidak boleh membocorkan rahasia atau data pribadi",
+     "Menangkap error yang dilupakan fitur dengan handler global",
+     "Menghubungkan error client ke log server dengan correlation id",
+     "Menjaga telemetri bebas rahasia dan data pribadi",
      "Menyanitasi error dan log dari token, password, query string, dan data pribadi"
     ],
     "en": [
-     "Understand that global handlers catch what features forget",
-     "Understand that correlation ids connect client errors to server logs",
-     "Understand that telemetry must never leak secrets or personal data",
+     "Catch errors features forget with a global handler",
+     "Connect client errors to server logs with correlation ids",
+     "Keep telemetry free of secrets and personal data",
      "Sanitize errors and logs of tokens, passwords, query strings, and personal data"
     ]
    },
@@ -833,14 +833,14 @@
    "minutes": 50,
    "objectives": {
     "id": [
-     "Memahami bahwa $localize menandai string untuk ekstraksi terjemahan",
-     "Memahami bahwa property CSS logis berbalik otomatis untuk RTL",
-     "Memahami bahwa arah diatur per locale, bukan hard-code"
+     "Menandai string untuk ekstraksi terjemahan dengan $localize",
+     "Memakai property CSS logis yang berbalik otomatis untuk RTL",
+     "Mengatur arah tampilan per locale, bukan hard-code"
     ],
     "en": [
-     "Understand that $localize marks strings for translation extraction",
-     "Understand that logical CSS properties flip automatically for RTL",
-     "Understand that direction is set per locale, not hard-coded"
+     "Mark strings for translation extraction with $localize",
+     "Use logical CSS properties that flip automatically for RTL",
+     "Set direction per locale, not hard-coded"
     ]
    },
    "lesson": {
@@ -965,14 +965,14 @@
    "minutes": 55,
    "objectives": {
     "id": [
-     "Memahami bahwa flag memisahkan deployment dari release",
-     "Memahami bahwa remote config mengubah perilaku tanpa redeploy",
-     "Memahami bahwa setiap flag membutuhkan fallback dan pemilik"
+     "Memisahkan deployment dari release dengan feature flag",
+     "Mengubah perilaku tanpa redeploy lewat remote config",
+     "Memberi tiap flag fallback dan pemilik"
     ],
     "en": [
-     "Understand that flags decouple deployment from release",
-     "Understand that remote config changes behavior without a redeploy",
-     "Understand that every flag needs a fallback and an owner"
+     "Decouple deployment from release with feature flags",
+     "Change behavior without a redeploy through remote config",
+     "Give every flag a fallback and an owner"
     ]
    },
    "lesson": {
@@ -1096,14 +1096,14 @@
    "minutes": 65,
    "objectives": {
     "id": [
-     "Memahami bahwa host memuat remote saat runtime, bukan build time",
-     "Memahami bahwa singleton bersama mencegah salinan Angular ganda",
-     "Memahami bahwa kegagalan remote membutuhkan route fallback yang anggun"
+     "Memuat remote saat runtime dari host, bukan build time",
+     "Mencegah salinan Angular ganda dengan singleton bersama",
+     "Menyiapkan route fallback saat remote gagal dimuat"
     ],
     "en": [
-     "Understand that hosts load remotes at runtime, not build time",
-     "Understand that shared singletons prevent duplicate Angular copies",
-     "Understand that remote failures need a graceful fallback route"
+     "Load remotes at runtime from the host, not at build time",
+     "Prevent duplicate Angular copies with shared singletons",
+     "Prepare a fallback route when a remote fails to load"
     ]
    },
    "lesson": {
@@ -1228,14 +1228,14 @@
    "minutes": 120,
    "objectives": {
     "id": [
-     "Memahami bahwa keputusan arsitektur menyusun satu sistem yang koheren",
-     "Memahami bahwa fitur lazy, flag, telemetri, dan mapping DTO bergabung",
-     "Memahami bahwa capstone membuktikan kesiapan produksi ujung ke ujung"
+     "Menyusun keputusan arsitektur menjadi satu sistem yang koheren",
+     "Menggabungkan fitur lazy, flag, telemetri, dan mapping DTO",
+     "Membuktikan kesiapan produksi ujung ke ujung lewat capstone"
     ],
     "en": [
-     "Understand that architecture decisions compose into one coherent system",
-     "Understand that lazy features, flags, telemetry and DTO mapping combine",
-     "Understand that the capstone proves production readiness end to end"
+     "Compose architecture decisions into one coherent system",
+     "Combine lazy features, flags, telemetry, and DTO mapping",
+     "Prove production readiness end to end through the capstone"
     ]
    },
    "lesson": {

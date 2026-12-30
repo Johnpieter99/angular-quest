@@ -68,6 +68,16 @@
     { re: /@let\b/, min: 19, name: '@let',
       alternative: { id: 'Alternatif lama: hitung nilai di class/computed atau ng-container dengan alias lama.',
                      en: 'Older alternative: compute in the class/computed or use older template aliasing.' } },
+    { re: /import\s*\{[^}]*\b(signal|computed|effect)\b[^}]*\}\s*from\s*['"]@angular\/core['"]/, min: 16, name: 'Signals' },
+    { re: /import\s*\{[^}]*\b(input|model|output)\b[^}]*\}\s*from\s*['"]@angular\/core['"]/, min: 17, name: 'Signal inputs/outputs' },
+    { re: /import\s*\{[^}]*\binject\b[^}]*\}\s*from\s*['"]@angular\/core['"]/, min: 14, name: 'inject()' },
+    { re: /\b(FormControl|FormArray|FormRecord)\s*</, min: 14, name: 'Typed forms' },
+    { re: /\b(afterNextRender|afterRender)\s*\(/, min: 17, name: 'afterNextRender/afterRender' },
+    { re: /\bhostDirectives\s*:/, min: 15, name: 'hostDirectives' },
+    { re: /\bprovideClientHydration\s*\(/, min: 16, name: 'provideClientHydration()' },
+    { re: /\b(outputFromObservable|outputToObservable)\s*\(/, min: 17, name: 'outputFromObservable' },
+    { re: /\brunInInjectionContext\s*\(/, min: 16, name: 'runInInjectionContext()' },
+    { re: /@(placeholder|loading|error)\b/, min: 17, name: '@defer placeholder/loading/error' },
     { re: /\bFormGroup\s*</, min: 14, name: 'Typed forms (FormGroup<...>)',
       alternative: { id: 'Alternatif lama: FormGroup tanpa generic (typed forms mulai Angular 14).',
                      en: 'Older alternative: FormGroup without generics (typed forms start in Angular 14).' } }
@@ -364,8 +374,11 @@
   function versionProblems(stage, files, lang, selectedVersion, problems) {
     if (!selectedVersion) return;
     files.forEach(function (file) {
+      var clean = Checker && /\.ts$/.test(file.name)
+        ? Checker.blankCodeStrings(file.code)
+        : (Checker ? Checker.stripComments(file.code) : file.code);
       FEATURE_VERSIONS.forEach(function (f) {
-        var m = file.code.match(f.re);
+        var m = clean.match(f.re);
         if (!m) return;
         var range = rangeAt(file.code, m.index, m.index + m[0].length);
         if (selectedVersion < f.min) {
@@ -387,6 +400,27 @@
             message: f.note[lang] || f.note.id });
         }
       });
+      var httpInProviders = file.code.match(/providers\s*:\s*\[(?![^\]]*importProvidersFrom\s*\()[^\]]*\bHttpClientModule\b[^\]]*\]/);
+      if (httpInProviders) {
+        problems.push({ severity: 'error', source: 'version', file: file.name,
+          range: rangeAt(file.code, httpInProviders.index,
+            httpInProviders.index + httpInProviders[0].length),
+          message: msg(lang,
+            'HttpClientModule adalah NgModule, jadi tempatnya di imports, bukan providers. Di Angular 14 pakai providers: [importProvidersFrom(HttpClientModule)]; sejak Angular 15 pakai provideHttpClient().',
+            'HttpClientModule is an NgModule, so it belongs in imports, not providers. On Angular 14 use providers: [importProvidersFrom(HttpClientModule)]; from Angular 15 use provideHttpClient().') });
+      }
+      if (selectedVersion >= 14 && selectedVersion < 19) {
+        var decRe = /@(Component|Directive|Pipe)\s*\(\{([\s\S]*?)\}\)\s*export\s+class/g, dm;
+        while ((dm = decRe.exec(file.code)) !== null) {
+          if (/\bimports\s*:/.test(dm[2]) && !/\bstandalone\s*:\s*true/.test(dm[2])) {
+            problems.push({ severity: 'error', source: 'version', file: file.name,
+              range: rangeAt(file.code, dm.index, dm.index + dm[0].length),
+              message: msg(lang,
+                'Di Angular ' + selectedVersion + ', component/directive/pipe dengan imports wajib menulis standalone: true (standalone baru jadi default di Angular 19).',
+                'On Angular ' + selectedVersion + ', a component/directive/pipe with imports must write standalone: true (standalone only became the default in Angular 19).') });
+          }
+        }
+      }
       var dynamicLazy = file.code.match(/loadChildren\s*:\s*\(\s*\)\s*=>\s*import\s*\(/);
       if (dynamicLazy && selectedVersion < 8) {
         problems.push({ severity: 'error', source: 'version', file: file.name,
