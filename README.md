@@ -1,8 +1,8 @@
 # Angular Quest
 
-Angular Quest adalah aplikasi belajar Angular yang berjalan lokal di Windows. Aplikasi ini dibuat untuk orang yang pernah memakai Angular, lalu berhenti cukup lama, dan sekarang ingin mengingat kembali dasarnya sebelum naik ke cara penulisan Angular modern.
+Angular Quest adalah aplikasi belajar Angular yang berjalan lokal di Windows. Aplikasi ini dibuat untuk dua kebutuhan yang berbeda: pemula absolut yang belum pernah belajar Angular, dan pengembang yang pernah memakai Angular lalu ingin refresh secara berurutan sebelum naik ke cara penulisan modern.
 
-Masalah yang ingin diselesaikan sederhana: membaca dokumentasi dari awal sering terasa berat, sedangkan latihan tanpa penjelasan membuat orang hanya menebak. Angular Quest menggabungkan keduanya dalam urutan yang berulang: **belajar satu konsep, langsung latihan, terima feedback, lalu lanjut ke konsep berikutnya**.
+Masalah yang ingin diselesaikan sederhana: membaca dokumentasi dari awal sering terasa berat, sedangkan latihan tanpa penjelasan membuat orang hanya menebak. Angular Quest memakai tangga belajar yang ketat: **satu masalah, satu konsep, satu contoh kecil, satu latihan kecil, cek paham, lalu lanjut**. Pemahaman stage berikutnya tidak boleh bergantung pada stage yang belum diajarkan.
 
 Semua materi, editor, checker, akun, dan progress berjalan di komputer sendiri. Koneksi internet hanya diperlukan bila pengguna memakai Chat AI TokenHarbor atau membuka tautan sumber resmi dari menu catatan versi.
 
@@ -10,10 +10,13 @@ Semua materi, editor, checker, akun, dan progress berjalan di komputer sendiri. 
 
 Angular Quest cocok untuk:
 
+- **Pemula absolut** yang belum pernah belajar Angular, bahkan bila HTML, CSS, JavaScript, atau TypeScript masih lemah.
 - Pengembang yang terakhir memakai Angular lama, misalnya Angular 7, dan ingin memahami perubahan sampai Angular 22.
 - Pengembang yang masih ingat konsep dasar seperti component dan service, tetapi lupa detailnya.
 - Orang yang ingin berlatih dengan bahasa penjelasan Indonesia, sambil tetap memakai istilah Angular dalam bahasa Inggris seperti di pekerjaan.
 - Orang yang ingin belajar mandiri tanpa membuat akun cloud dan tanpa memasang proyek Angular baru untuk setiap latihan.
+
+Aplikasi tidak menjanjikan seseorang pasti bisa Angular tanpa latihan. Fondasi membuat titik mulai masuk akal; kemampuan tetap dibangun dengan mengerjakan latihan, membaca feedback, mengulang stage yang belum kuat, dan membuat proyek sendiri.
 
 Aplikasi ini bukan pengganti dokumentasi resmi Angular dan bukan lingkungan pengembangan lengkap. Batasnya dijelaskan secara terbuka di bagian [Batas aplikasi](#batas-aplikasi).
 
@@ -21,17 +24,35 @@ Aplikasi ini bukan pengganti dokumentasi resmi Angular dan bukan lingkungan peng
 
 | Bagian | Isi |
 | --- | ---: |
-| Kurikulum | 107 stage dalam 11 world |
+| Kurikulum | 24 micro-stage fondasi pemula + 107 stage utama dalam 11 world |
 | Jenis latihan | 40 melengkapi kode, 31 memperbaiki kode, 25 menulis dari awal, 11 boss stage |
 | Pilihan versi latihan | Angular 7 sampai 22 |
 | Catatan perubahan versi | 15 transisi berurutan, dari 7→8 sampai 21→22 |
-| Kamus Istilah | 106 entri yang dapat dicari dan difilter |
+| Kamus Istilah | 122 entri yang dapat dicari dan difilter |
 | Lab praktik | 4 Performance Lab dan 4 Library Lab |
 | Proyek akhir | 6 capstone dengan checklist dan catatan |
 | Bahasa antarmuka dan materi | Indonesia dan English |
 | Penyimpanan | Akun lokal, progress, draft, dan riwayat chat di komputer pengguna |
 
 Angka di tabel adalah isi paket saat ini, bukan target atau janji pengembangan berikutnya.
+
+## Tampilan aplikasi
+
+![Pilihan jalur pemula absolut dan refresh Angular Quest](docs/assets/path-choice.png)
+
+*Pilihan jalur di awal: pemula mulai dari fondasi, refresh memilih era Angular target.*
+
+![Micro-stage fondasi pemula dengan analogi dan alur konsep](docs/assets/foundation-stage.png)
+
+*Micro-stage fondasi: satu konsep, analogi, alur, contoh baris demi baris, lalu latihan kecil.*
+
+![Editor multi-file Angular Quest dengan panel Problems](docs/assets/editor-problems.png)
+
+*Editor multi-file dan Problems menunjukkan lokasi error agar perbaikan tidak menebak.*
+
+![Detail Kamus Istilah Angular Quest](docs/assets/glossary-detail.png)
+
+*Kamus Istilah menjelaskan arti, fungsi, waktu pemakaian, contoh, jebakan, dan stage terkait.*
 
 ## Mulai belajar di Windows
 
@@ -51,7 +72,7 @@ Tidak perlu menjalankan `npm install` untuk belajar. Node.js hanya diperlukan bi
 3. Jendela hitam server lokal akan terbuka.
 4. Browser membuka `http://localhost:5173` secara otomatis.
 5. Buat akun lokal atau masuk dengan akun yang sudah dibuat.
-6. Pilih bahasa dan versi Angular yang ingin dilatih, lalu mulai dari stage yang disarankan atau cari stage tertentu.
+6. Pilih jalur belajar: **Saya belum pernah belajar Angular** untuk fondasi dari nol, atau **Saya sudah pernah / ingin refresh** untuk stage utama. Jalur refresh juga memilih era target Angular lama, transisi, atau modern. Tes penempatan 6 soal tersedia sebagai rekomendasi opsional.
 
 Biarkan jendela hitam tetap terbuka selama belajar. Jendela itu adalah server lokal yang menyajikan aplikasi, menyimpan akun/progress, dan meneruskan permintaan TokenHarbor. Jendela boleh diminimalkan. Bila ditutup, aplikasi berhenti sampai `start-windows.bat` dijalankan lagi.
 
@@ -85,6 +106,49 @@ Setiap stage mengikuti pola yang sama:
 
 Pengguna dapat membuka stage lain melalui navigasi atau pencarian. Urutan world disarankan untuk belajar bertahap, tetapi aplikasi tidak mengunci stage hanya karena stage sebelumnya belum selesai. Ini berguna bila pengguna hanya ingin mengulang topik tertentu, misalnya routing atau signals.
 
+### Dua jalur belajar
+
+**Jalur pemula absolut** dimulai dari 24 micro-stage fondasi F1–F24, lalu masuk 107 stage utama. Urutannya membangun mental model sebelum sintaks rumit:
+
+1. Website dan browser: HTML struktur, CSS tampilan, JavaScript perilaku.
+2. SPA dan peran Angular tanpa hype.
+3. TypeScript secukupnya: variable, type, function, object, array, class, import/export, decorator.
+4. Peta proyek dan anatomi component baris demi baris.
+5. Interpolation, property binding, event binding, dan two-way binding dipisah satu per satu sesuai arah data.
+6. Kondisi sebelum daftar, lalu component anak, `@Input`, `@Output`, service, routing, form, HTTP, loading/error, dan membaca error.
+7. Dua mini project menggabungkan hanya konsep yang sudah dilatih, lalu jembatan masuk stage utama.
+
+Setiap micro-stage memiliki hasil “Kamu akan bisa…”, analogi sehari-hari, diagram/alur, contoh yang dibedah baris demi baris, “Coba ubah satu hal”, latihan satu konsep, hint bertahap, cek pemahaman 2–4 soal, ringkasan “yang harus kamu ingat”, dan jembatan ke langkah berikutnya.
+
+**Jalur refresh** langsung masuk 107 stage utama, tetapi urutan navigasinya mengikuti prasyarat, bukan sekadar nomor ID lama. ID stage tetap stabil agar progress lama tidak bergeser; posisi tangga belajar ditampilkan terpisah. Refresh boleh lebih ringkas, tetapi tidak melompati prasyarat.
+
+Era refresh dipilih dari target pekerjaan:
+
+- **Angular lama (7–13):** pola NgModule, `*ngIf`/`*ngFor`, constructor injection, dan RxJS dipelajari sebelum standalone/signals/migrasi.
+- **Transisi (14–16):** standalone, control flow, required input, dan NgOptimizedImage dimasukkan lebih awal setelah fondasi template/component cukup.
+- **Modern (17–22):** standalone, control flow, required input, NgOptimizedImage, dan signal dasar dimasukkan lebih awal; signal lanjutan tetap menunggu HTTP/RxJS.
+
+Pilihan jalur, era refresh, hasil tes penempatan, dan jawaban kuis fondasi tersimpan per akun atau mode tamu. Mengganti jalur di menu **Progress** tidak menghapus stage selesai, draft, percobaan, chat, atau jawaban kuis.
+
+### Filosofi urutan: tidak ada lompatan konsep
+
+Urutan lama secara makro masuk akal: template, component, service/HTTP, routing/forms, RxJS, standalone, signals, testing, performa/security, lalu arsitektur. Namun urutan mikronya belum cukup matang. Binding tiga arah terlalu padat, kondisi/daftar/`trackBy` digabung, pipe kustom muncul sebelum TypeScript/class/decorator cukup, async pipe muncul sebelum Observable, TypeScript datang terlambat, HTTP memakai subscribe sebelum RxJS, testing menumpuk di belakang, dan posisi Angular 22/library/responsive kurang jelas.
+
+Urutan sekarang diperbaiki menjadi tangga prasyarat:
+
+1. Tampilkan data, ubah lewat event, kondisi, daftar, class/style/template reference.
+2. TypeScript cukup, baru pipe kustom dan boss fondasi template.
+3. Komunikasi component, lalu test component kecil.
+4. Service/DI, lalu test service kecil.
+5. Routing dasar, HTTP, lalu test HTTP kecil.
+6. RxJS dasar dan signal dasar, caching/auth/data-layer boss, forms reactive/async validator, guard/resolver setelah auth dan Observable dikenal, boss checkout, lalu async pipe dan store/boss RxJS.
+7. Standalone/control flow/modern sesuai era target.
+8. Signals, lalu Angular 22 setelah signals/forms.
+9. Testing mendalam, responsive/aksesibilitas/performa web praktis.
+10. Performa/SSR/security, arsitektur, dan library terakhir karena membutuhkan component, build, testing, dan public API yang matang.
+
+Setiap stage menampilkan panel **Kenapa stage ini sekarang?**, prasyarat yang sudah/belum dikuasai, sub-langkah untuk stage padat, dan jembatan ke stage berikutnya. Test otomatis memeriksa urutan topologis jalur pemula dan tiga jalur refresh: prasyarat harus muncul sebelum stage yang membutuhkannya dan tidak boleh ada siklus.
+
 ### Jenis latihan
 
 - **Melengkapi kode:** sebagian struktur sudah tersedia dan pengguna mengisi bagian yang menjadi fokus stage.
@@ -96,7 +160,7 @@ Setiap stage memiliki tujuan, materi, contoh, jebakan umum, tugas, hint bertahap
 
 ## Kurikulum
 
-Kurikulum disusun dari fondasi template menuju arsitektur aplikasi besar dan pembuatan library. Setiap world berisi sepuluh stage, kecuali world bonus terakhir yang berisi tujuh stage.
+Kurikulum utama disusun dari fondasi template menuju arsitektur aplikasi besar dan pembuatan library. Setiap world berisi sepuluh stage, kecuali world bonus terakhir yang berisi tujuh stage. Tabel world adalah pengelompokan topik; urutan belajar aktif mengikuti tangga prasyarat dan era refresh yang dipilih, sehingga nomor stage dapat tidak berurutan saat berpindah langkah.
 
 | World | Stage | Fokus |
 | --- | ---: | --- |
@@ -210,7 +274,7 @@ Editor juga belum menyediakan IntelliSense atau autocomplete.
 
 Menu **Kamus Istilah** membantu ketika pengguna lupa arti istilah seperti `lazy loading`, `loadChildren`, `loadComponent`, `signal`, atau `interceptor`.
 
-Kamus berisi 106 entri dalam lima kategori:
+Kamus berisi 122 entri dalam lima kategori:
 
 - Fondasi Angular.
 - Data, HTTP & Reaktivitas.
@@ -258,7 +322,7 @@ Pilihan cepat yang tersedia:
 
 Chat memiliki indikator AI mengetik, tombol batal, tombol coba lagi untuk pesan yang gagal atau dibatalkan, pesan error yang jelas, dan tombol hapus riwayat dengan konfirmasi.
 
-Chat AI adalah tutor tambahan. AI bukan hakim utama dan tidak menentukan kelulusan. Tanpa API key, materi, editor, checker lokal, hint, dan perbandingan referensi tetap dapat digunakan.
+Chat AI adalah tutor tambahan. AI bukan hakim utama dan tidak menentukan kelulusan. Konteks chat mencakup jalur pemula/refresh, era target, prasyarat, alasan urutan, dan panduan fondasi bila stage fondasi aktif. Pada jalur pemula, AI diarahkan memakai bahasa nol-jargon, menjelaskan istilah teknis saat pertama muncul, memberi satu langkah kecil, dan tidak melompat ke konsep lanjutan. Tanpa API key, materi, editor, checker lokal, hint, dan perbandingan referensi tetap dapat digunakan.
 
 ## TokenHarbor: API key, model, dan kuota
 
@@ -318,6 +382,7 @@ Akun Angular Quest adalah akun lokal, bukan akun cloud. Data akun dan progress d
 
 Progress yang disimpan meliputi:
 
+- Jalur belajar, era refresh, hasil tes penempatan, dan jawaban kuis fondasi.
 - Stage terakhir dan stage yang sudah selesai.
 - XP, level, dan badge.
 - Draft kode per file.
@@ -352,7 +417,7 @@ Riwayat Chat AI termasuk dalam progress yang diekspor setelah API key disaring. 
 | **Performance Lab** | Mengerjakan checklist pengukuran, bundle, change detection, gambar, font, dan SSR | Menyimpan checklist, menampilkan materi lab, dan menautkan stage terkait | Mengubah pengetahuan performa menjadi langkah pemeriksaan yang konkret |
 | **Library Lab** | Mengerjakan checklist public API, paket, demo, dan kualitas library | Menyimpan checklist, menampilkan materi lab, dan menautkan stage terkait | Membantu menyiapkan component agar layak dipakai ulang |
 | **Proyek / Capstone** | Memilih proyek, mencentang checklist, dan menulis catatan | Menyimpan progres checklist dan catatan; menandai capstone selesai bila semua item tercentang | Menggabungkan banyak stage menjadi proyek yang lebih utuh |
-| **Progress** | Melihat capaian, melanjutkan stage terakhir, mengekspor, atau mengimpor progress | Menampilkan jumlah stage selesai, persentase, XP, level, percobaan, hint, skor terbaik, dan progress per world | Membuat kemajuan terlihat dan memudahkan backup |
+| **Progress** | Melihat capaian, mengganti jalur/era, melanjutkan stage terakhir, mengekspor, atau mengimpor progress | Menampilkan fondasi dan stage utama terpisah, peta urutan belajar, persentase, XP, level, percobaan, hint, skor terbaik, dan progress per world | Membuat kemajuan terlihat, jalur dapat diganti tanpa menghapus progress, dan backup lebih mudah |
 | **Catatan Perubahan Versi** | Memilih rentang Angular awal dan akhir | Menampilkan transisi berurutan, contoh kode, stage terkait, dan sumber resmi | Memahami perubahan Angular tanpa membaca seluruh riwayat rilis |
 
 Pencarian stage di navigasi dapat mencari judul, nomor, world, jenis latihan, dan versi minimum stage. Bila tidak ada hasil, aplikasi menampilkan keadaan kosong dan tombol untuk menghapus pencarian.
@@ -381,13 +446,15 @@ angular-quest-pro/
 ├── start-windows.bat
 ├── server.py
 ├── index.html
-├── index.template.txt
 ├── package.json
+├── package-lock.json
+├── THIRD_PARTY_NOTICES.md
 ├── css/
 │   └── app.css
 ├── data/
+│   ├── foundation.json
 │   ├── world-01.json ... world-11.json
-│   └── curriculum.bundle.js
+│   └── curriculum.bundle.js  (generated, tidak masuk repo)
 ├── js/
 │   ├── app.js
 │   ├── workspace.js
@@ -400,31 +467,32 @@ angular-quest-pro/
 │   ├── reference.js
 │   └── version-mode.js
 ├── vendor/
-│   ├── typescript.js
-│   └── typescript-LICENSE.txt
+│   ├── typescript.js          (generated, tidak masuk repo)
+│   └── typescript-LICENSE.txt (generated, tidak masuk repo)
 ├── docs/
+│   ├── assets/                 (screenshot README)
 │   ├── COVERAGE.md
-│   ├── RESEARCH.md
-│   ├── RESEARCH-DEEPENING.md
+│   ├── SOURCES.md
 │   └── WRITING-STANDARD.md
 ├── tests/
 │   ├── audit.test.mjs
+│   ├── beginner.test.mjs
 │   ├── app.test.mjs
 │   ├── feedback.test.mjs
 │   ├── quality.test.mjs
 │   ├── test_proxy.py
 │   └── server_e2e.py
 └── tools/
-    └── build_data.mjs
+    └── build.mjs
 ```
 
 Fungsi file penting:
 
 - `start-windows.bat` memulai server lokal di Windows dan membuka browser.
 - `server.py` menyajikan aplikasi, mengelola akun/progress SQLite, dan menjalankan proxy TokenHarbor dengan endpoint tetap.
-- `index.html` adalah halaman aplikasi. `index.template.txt` adalah salinan template yang harus tetap konsisten dengan `index.html`.
-- `data/world-*.json` adalah sumber kurikulum per world.
-- `data/curriculum.bundle.js` adalah bundle kurikulum hasil generate untuk pemakaian offline.
+- `index.html` adalah halaman aplikasi dan file source utama; tidak ada template duplikat.
+- `data/foundation.json` adalah sumber 24 micro-stage fondasi. `data/world-*.json` adalah sumber kurikulum utama per world.
+- `data/curriculum.bundle.js` adalah bundle kurikulum hasil generate untuk pemakaian offline. File ini masuk zip Windows, tetapi tidak masuk repo.
 - `js/app.js` mengatur antarmuka, menu, stage, editor, akun, dan Chat AI.
 - `js/workspace.js` mengatur file latihan, draft, preview, ekspor/impor, review queue, dan statistik progress.
 - `js/checker.js` memeriksa kriteria stage serta pola cheat atau berbahaya.
@@ -435,11 +503,24 @@ Fungsi file penting:
 - `js/glossary.js` berisi Kamus Istilah, pencarian, dan penanda istilah di materi.
 - `js/reference.js` berisi timeline versi, transisi versi, cheat sheet, lab, dan capstone.
 - `js/version-mode.js` berisi profil serta contoh adaptasi untuk versi Angular terpilih.
-- `vendor/typescript.js` adalah TypeScript compiler yang dibundel agar pemeriksaan dapat berjalan lokal.
-- `docs/COVERAGE.md` mencatat cakupan kurikulum dan celah yang diketahui.
+- `vendor/typescript.js` dan `vendor/typescript-LICENSE.txt` disalin dari dependency TypeScript saat build agar pemeriksaan dapat berjalan lokal. Keduanya masuk zip Windows, tetapi tidak masuk repo.
+- `docs/COVERAGE.md` mencatat cakupan kurikulum dan celah yang diketahui. `docs/SOURCES.md` mencatat sumber resmi dan keputusan kurikulum secara bersih. `docs/assets/` berisi screenshot README dari aplikasi yang berjalan.
 - `PROGRESS.md` adalah catatan pengembangan internal dan tidak diperlukan untuk belajar.
 
 File `angular-quest.db` dibuat di folder aplikasi setelah server berjalan. File itu berisi akun dan progress pengguna, jadi tidak termasuk dalam zip distribusi dan tidak boleh dibagikan sebagai bagian dari paket aplikasi.
+
+## Build untuk pengembang dan repo
+
+Repo hanya menyimpan source, script build, konfigurasi, test, dokumentasi, dan screenshot README. Hasil build tidak dipush; `.gitignore` mengabaikan `data/curriculum.bundle.js`, `vendor/typescript.js`, `vendor/typescript-LICENSE.txt`, zip, `node_modules`, cache, database, log, secret, dan catatan internal.
+
+Untuk membangun artifact runtime dari source:
+
+```bat
+npm ci
+npm run build
+```
+
+`npm run build` membaca `data/foundation.json` dan `data/world-*.json`, membuat `data/curriculum.bundle.js`, lalu menyalin TypeScript compiler versi terkunci dari dependency ke `vendor/`. Zip Windows tetap membawa artifact generated tersebut agar pengguna dapat belajar offline tanpa `npm install`. Screenshot di `docs/assets/` bukan hasil build aplikasi dan memang disimpan di repo sebagai asset dokumentasi.
 
 ## Menjalankan test pengembang
 
@@ -458,7 +539,7 @@ py -3 -m unittest discover -s tests -p "test_*.py" -v
 py -3 tests\server_e2e.py
 ```
 
-`npm test` membangun ulang `data/curriculum.bundle.js`, lalu menjalankan test audit, aplikasi, feedback, dan kualitas. Test mencakup kurikulum, solusi dan starter setiap stage, compiler, diagnostik versi, glossary, mode versi, dropdown, inventaris kontrol, layout, Chat AI, scan model, label kemampuan, persistensi API key setelah logout-login, ekspor/impor, dan dokumentasi README.
+`npm test` membangun ulang artifact generated, lalu menjalankan test audit, pemula/dependency, aplikasi, feedback, dan kualitas. Test mencakup fondasi 24 micro-stage, urutan topologis pemula/refresh, tidak ada prasyarat dari masa depan, pilihan/ganti jalur tanpa hapus progress, solusi dan starter setiap stage, compiler, diagnostik versi, glossary, mode versi, dropdown, inventaris kontrol, layout, Chat AI, scan model, label kemampuan, persistensi API key setelah logout-login, ekspor/impor, repo hygiene, screenshot README, dan dokumentasi.
 
 Test proxy Python memakai upstream mock, sehingga tidak memerlukan API key TokenHarbor asli. Server E2E memeriksa register, penyimpanan progress, restart server, login, pemulihan draft, isolasi akun, dan password yang tidak tersimpan sebagai teks biasa.
 
@@ -471,7 +552,7 @@ Test proxy Python memakai upstream mock, sehingga tidak memerlukan API key Token
 - Proxy lokal menyelesaikan masalah CORS pada jalur server Windows, tetapi tidak dapat memperbaiki key salah, model tidak tersedia, kuota habis, rate limit, atau internet mati.
 - Label kemampuan model bergantung pada metadata yang benar-benar dikembalikan API. Aplikasi tidak menebak kemampuan dari nama model.
 - Akun bersifat lokal. Tidak ada sinkronisasi cloud, pemulihan password melalui email, atau berbagi progress antarperangkat secara otomatis.
-- Kurikulum mencakup banyak topik Angular, tetapi bukan dokumentasi resmi dan tidak mengklaim membahas seluruh Angular sampai detail terakhir.
+- Kurikulum mencakup banyak topik Angular, tetapi bukan dokumentasi resmi dan tidak mengklaim membahas seluruh Angular sampai detail terakhir. Jalur pemula dirancang agar dapat diikuti dari nol, tetapi tetap membutuhkan latihan dan pengulangan; aplikasi tidak menjanjikan hasil tanpa usaha pengguna.
 - Capstone dan lab adalah panduan proyek serta checklist di dalam aplikasi. Pengguna tetap membuat proyek Angular sungguhannya di editor dan perkakas pengembangan pilihannya.
 
 ## Troubleshooting
@@ -537,7 +618,7 @@ Tidak. Jawaban tidak harus sama persis. Checker menilai compiler/diagnostik, kri
 
 ### Bolehkah langsung membuka stage tertentu?
 
-Boleh. Navigasi dan pencarian stage dapat dipakai untuk membuka topik yang dibutuhkan. Urutan world tetap disarankan bila pengguna ingin membangun pemahaman dari dasar.
+Boleh. Navigasi dan pencarian stage dapat dipakai untuk membuka topik yang dibutuhkan. Namun panel prasyarat akan menunjukkan konsep yang belum dikuasai. Untuk pemula absolut, ikuti tangga fondasi dan urutan belajar; melompat langsung ke topik lanjutan dapat membuat materi terasa tidak nyambung.
 
 ### Di mana data saya disimpan?
 
