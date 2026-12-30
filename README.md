@@ -114,9 +114,9 @@ Setiap stage mengikuti pola yang sama:
 
 Pengguna dapat membuka stage lain melalui navigasi atau pencarian. Urutan world disarankan untuk belajar bertahap, tetapi aplikasi tidak mengunci stage hanya karena stage sebelumnya belum selesai. Ini berguna bila pengguna hanya ingin mengulang topik tertentu, misalnya routing atau signals.
 
-### Satu urutan belajar untuk semua
+### Urutan belajar
 
-Tidak ada pilihan jalur. Semua orang mulai dari 24 langkah fondasi F1–F24, lalu lanjut ke 107 stage utama dalam urutan prasyarat sampai selesai. Materi lanjutan tetap bagian dari urutan yang sama, bukan jalur terpisah. Stage mana pun boleh dibuka untuk melihat atau mengulang, tetapi urutan belajarnya tetap satu.
+Mulai dari 24 langkah fondasi F1–F24, lalu lanjut ke 107 stage utama dalam urutan prasyarat. Stage mana pun boleh dibuka untuk melihat atau mengulang.
 
 Urutan fondasi membangun gambaran dasar cara kerja aplikasi sebelum sintaks rumit:
 
@@ -128,7 +128,7 @@ Urutan fondasi membangun gambaran dasar cara kerja aplikasi sebelum sintaks rumi
 6. Kondisi sebelum daftar, lalu child component, `@Input`, `@Output`, service, routing, form, HTTP, loading/error, dan membaca error.
 7. Dua mini project menggabungkan hanya konsep yang sudah dilatih, lalu lanjut ke stage utama.
 
-Setiap langkah fondasi menampilkan **Kamu akan bisa:** dalam bullet konkret, analogi sehari-hari, alur, contoh yang dibedah baris demi baris, “Coba ubah satu hal”, latihan satu konsep, hint bertahap, cek pemahaman 2–4 soal, ringkasan “Yang perlu diingat”, dan langkah berikutnya.
+Setiap langkah fondasi dan stage utama menampilkan **Kamu akan bisa:** dalam bullet konkret dan analogi sehari-hari. Langkah fondasi juga menampilkan alur, contoh yang dibedah baris demi baris, “Coba ubah satu hal”, latihan satu konsep, hint bertahap, cek pemahaman 2–4 soal, ringkasan “Yang perlu diingat”, dan langkah berikutnya.
 
 ID stage tetap stabil agar progress lama tidak bergeser. Progress lama dari versi aplikasi sebelumnya tetap dipakai: stage selesai, draft, percobaan, chat, dan jawaban kuis tidak dihapus.
 
