@@ -1,10 +1,13 @@
 {
-  "name": "angular-quest-pro",
-  "private": true,
-  "description": "Local Angular learning quest for Windows: Angular 7-22, ID/EN, multi-file editor, local compiler/feedback, TokenHarbor AI tutor with your own key.",
-  "scripts": {
-    "build": "node tools/build_data.mjs",
-    "test": "node tools/build_data.mjs && node --test tests/audit.test.mjs tests/app.test.mjs tests/feedback.test.mjs tests/quality.test.mjs",
-    "start": "python server.py"
-  }
+    "description": "Local Angular learning app for Windows: absolute-beginner foundation, 107 main stages, Angular 7-22, local checker, glossary, and TokenHarbor AI tutor with your own key.",
+    "devDependencies": {
+        "typescript": "5.6.3"
+    },
+    "name": "angular-quest",
+    "private": true,
+    "scripts": {
+        "build": "node tools/build.mjs",
+        "start": "python server.py",
+        "test": "node tools/build.mjs && node --test tests/audit.test.mjs tests/app.test.mjs tests/feedback.test.mjs tests/quality.test.mjs tests/beginner.test.mjs"
+    }
 }

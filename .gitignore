@@ -1,25 +1,69 @@
-# Local account and progress data
+# Generated build/runtime artifacts — rebuild with `npm ci && npm run build`.
+# The Windows zip may contain these files, but Git must not.
+data/curriculum.bundle.js
+vendor/typescript.js
+vendor/typescript-LICENSE.txt
+dist/
+build/
+out/
+coverage/
+test-results/
+playwright-report/
+screenshots/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Dependencies and caches
+node_modules/
+.cache/
+.npm/
+__pycache__/
+*.pyc
+*.pyo
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Local account, progress, and personal data
 angular-quest.db
 *.db
 *.sqlite
 *.sqlite3
+angular-quest-progress.json
 
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Local environment and secrets
+# Secrets and local environment
 .env
 .env.*
 !.env.example
+*.key
+*.pem
 
-# Generated packages and temporary files
-*.zip
-*.tmp
+# Logs and temporary files
 *.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.swp
+*~
+
+# Internal process notes and agent sync metadata
+PROGRESS.md
+.muse-github-snapshot-sync.json
+.muse/
+.agents/
 
 # Editor and operating-system files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+Desktop.ini
+
+# Documentation screenshots are source assets and must stay tracked.
+!docs/assets/
+!docs/assets/*.png
+!docs/assets/*.webp
