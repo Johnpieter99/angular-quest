@@ -1,9 +1,10 @@
 /* Angular Quest — Latihan bareng AI.
    Pure logic for the AI practice menu: exercise types, the structured
    prompt, strict JSON validation, local scoring, and history sanitation.
-   The model only writes questions; scoring stays local and deterministic
-   (structured answer key for choice questions, regex criteria plus the
-   existing diagnostics for code answers). One 9Router key, no rotation. */
+   The model writes questions. Choice/code scoring stays local and
+   deterministic; code-review answers are scored semantically by the model
+   against structured key findings, with a local gate that rejects empty or
+   generic reviews before any AI call. One 9Router key, no rotation. */
 (function (global) {
   'use strict';
   var Checker = global.AQChecker ||
@@ -45,8 +46,13 @@
     { id: 'case-study', kind: 'code',
       label: { id: 'Studi kasus kecil', en: 'Small case study' },
       hint: { id: 'Selesaikan masalah kecil seperti di aplikasi nyata.',
-        en: 'Solve a small problem like in a real app.' } }
+        en: 'Solve a small problem like in a real app.' } },
+    { id: 'code-review', kind: 'review',
+      label: { id: 'Code review', en: 'Code review' },
+      hint: { id: 'Baca code seperti reviewer: temukan masalah, dampaknya, dan saran perbaikannya.',
+        en: 'Read code like a reviewer: find the problem, its impact, and a fix.' } }
   ];
+  var SEVERITIES = ['critical', 'major', 'minor', 'nit'];
   var DIFFICULTIES = ['easy', 'medium', 'hard'];
   var COUNTS = [1, 3, 5, 10];
   var HISTORY_MAX = 50;
@@ -86,6 +92,14 @@
       ? '{"title":"...","questions":[{"prompt":"...","code":{"language":"html","content":"..."} or null,' +
         '"options":["...","...","...","..."],"correctIndex":0,' +
         '"hints":["hint 1","hint 2"],"explanation":"..."}]}'
+      : type.kind === 'review'
+      ? '{"title":"...","questions":[{"prompt":"...","context":"short PR/task context",' +
+        '"code":{"language":"typescript","fileName":"profile.component.ts","content":"..."},' +
+        '"findings":[{"id":"f1","severity":"major","location":"save()","lineStart":12,"lineEnd":14,' +
+        '"issue":"...","impact":"...","suggestion":"..."}],' +
+        '"safeAreas":[{"location":"...","whySafe":"..."}],' +
+        '"criteria":[{"label":"...","weight":40}],' +
+        '"hints":["hint 1","hint 2"],"explanation":"..."}]}'
       : '{"title":"...","questions":[{"prompt":"...","language":"typescript",' +
         '"starterCode":"...","checks":[{"label":"...","pattern":"regex"}],' +
         '"hints":["hint 1","hint 2"],"explanation":"...","solution":"..."}]}';
@@ -97,7 +111,8 @@
       'predict-output': 'Each question shows code in the code field and exactly 4 options for what it displays or does. Only one option is correct.',
       'find-bug': 'Each question shows buggy code in the code field and exactly 4 options naming the cause or location of the bug. Only one option is correct.',
       'write-code': 'starterCode is only a minimal scaffold (imports/class shell or empty template comment) with a TODO. The learner writes the real code. checks must pass on a correct solution and fail on the scaffold.',
-      'case-study': 'Each question is a small realistic app problem. starterCode is a minimal scaffold with a TODO. checks cover the required behaviour, not exact formatting.'
+      'case-study': 'Each question is a small realistic app problem. starterCode is a minimal scaffold with a TODO. checks cover the required behaviour, not exact formatting.',
+      'code-review': 'Each question is one small pull-request style code review. context states what the change is supposed to do in 1-3 sentences. code.content is one realistic file (8-60 lines) the learner must review, with fileName and language. findings: 2-5 real problems that are discoverable from the code plus context alone, never a guess about unseen code. Mix severities honestly: critical only for data loss, security, or a crash; major for wrong behaviour; minor for maintainability; nit only for small clarity. Each finding names the exact location and line range, the issue, the concrete impact, and a specific fix suggestion. safeAreas: 1-3 parts that look suspicious but are actually correct for this material and Angular version, with whySafe, so the learner must not falsely accuse them. criteria: 3-6 scoring criteria with integer weights summing to exactly 100, covering finding the key issues, correct locations, impact, fix quality, and not flagging safe code. The code must contain a mix of real bugs/risks and correct parts. Do not reveal findings, safeAreas, or criteria in prompt or context.'
     }[type.id];
     return [
       'You write practice exercises for a local Angular learning app.',
@@ -122,7 +137,9 @@
       ctx.focus ? 'Learner focus request (only if it fits the boundary above): ' +
         truncate(ctx.focus, 300) : '',
       typeRules,
-      type.kind === 'code'
+      type.kind === 'review'
+        ? 'hints: exactly 2, progressive. Hint 1 points at where to look without naming the bug. Hint 2 narrows the kind of problem. Never list the findings. explanation summarises what a good review catches and which parts are safe.'
+        : type.kind === 'code'
         ? 'checks: 2-5 items. pattern is a JavaScript regular expression source (no slashes, no flags) tested against the learner code with comments removed. Patterns must accept valid alternative implementations, not one exact formatting. Escape backslashes for JSON. language is one of typescript, html, css. solution is one correct complete answer that passes every check. hints: exactly 2, progressive, never the full answer. explanation explains why the solution works.'
         : 'hints: exactly 2, progressive, never naming the correct option directly. explanation explains why the correct option is right and why the others are wrong.',
       'Questions must be self-contained: the learner needs nothing beyond the prompt, the code shown, and the allowed material.',
@@ -273,6 +290,103 @@
               future.min + '+) but selected version is Angular ' + version);
           }
         }
+      } else if (type.kind === 'review') {
+        if (!isText(q.context, 20, 1200)) {
+          return fail(at + 'context missing/too short/too long');
+        }
+        if (!q.code || typeof q.code !== 'object' || Array.isArray(q.code) ||
+            !isText(q.code.content, 40, 9000) ||
+            ['typescript', 'html', 'css', 'javascript'].indexOf(q.code.language) === -1 ||
+            !isText(q.code.fileName, 3, 120) ||
+            /[\\/]/.test(q.code.fileName) ||
+            !/\.(ts|html|css|js)$/.test(q.code.fileName.trim())) {
+          return fail(at + 'code needs language, fileName, and content');
+        }
+        var lineCount = q.code.content.split('\n').length;
+        if (lineCount < 5 || lineCount > 80) {
+          return fail(at + 'review code must be 5-80 lines');
+        }
+        var futureReview = futureSyntax(q.code.content, version);
+        if (futureReview) {
+          return fail(at + 'uses ' + futureReview.name + ' (Angular ' +
+            futureReview.min + '+) but selected version is Angular ' + version);
+        }
+        if (!Array.isArray(q.findings) || q.findings.length < 2 ||
+            q.findings.length > 5) {
+          return fail(at + 'needs 2-5 key findings');
+        }
+        clean.context = q.context.trim();
+        clean.code = { language: q.code.language,
+          fileName: q.code.fileName.trim(), content: q.code.content };
+        clean.findings = [];
+        var findingIds = {}, findingKeys = {};
+        for (var f = 0; f < q.findings.length; f++) {
+          var finding = q.findings[f];
+          if (!finding || typeof finding !== 'object' ||
+              Array.isArray(finding) ||
+              !isText(finding.id, 1, 24) ||
+              !/^[a-z0-9_-]+$/i.test(finding.id.trim()) ||
+              SEVERITIES.indexOf(finding.severity) === -1 ||
+              !isText(finding.location, 2, 160) ||
+              !Number.isInteger(finding.lineStart) ||
+              !Number.isInteger(finding.lineEnd) ||
+              finding.lineStart < 1 || finding.lineEnd < finding.lineStart ||
+              finding.lineEnd > lineCount ||
+              !isText(finding.issue, 15, 700) ||
+              !isText(finding.impact, 10, 700) ||
+              !isText(finding.suggestion, 10, 900)) {
+            return fail(at + 'finding ' + (f + 1) +
+              ' needs id, severity, location, valid lines, issue, impact, suggestion');
+          }
+          var fid = finding.id.trim();
+          var fkey = (finding.location + '|' + finding.issue)
+            .trim().toLowerCase().replace(/\s+/g, ' ');
+          if (findingIds[fid] || findingKeys[fkey]) {
+            return fail(at + 'duplicate finding');
+          }
+          findingIds[fid] = 1; findingKeys[fkey] = 1;
+          clean.findings.push({ id: fid, severity: finding.severity,
+            location: finding.location.trim(), lineStart: finding.lineStart,
+            lineEnd: finding.lineEnd, issue: finding.issue.trim(),
+            impact: finding.impact.trim(),
+            suggestion: finding.suggestion.trim() });
+        }
+        if (!Array.isArray(q.safeAreas) || q.safeAreas.length < 1 ||
+            q.safeAreas.length > 3 ||
+            !q.safeAreas.every(function (area) {
+              return area && typeof area === 'object' &&
+                !Array.isArray(area) && isText(area.location, 2, 160) &&
+                isText(area.whySafe, 15, 700);
+            })) {
+          return fail(at + 'needs 1-3 safeAreas with location and whySafe');
+        }
+        clean.safeAreas = q.safeAreas.map(function (area) {
+          return { location: area.location.trim(),
+            whySafe: area.whySafe.trim() };
+        });
+        if (!Array.isArray(q.criteria) || q.criteria.length < 3 ||
+            q.criteria.length > 6) {
+          return fail(at + 'needs 3-6 scoring criteria');
+        }
+        var weightTotal = 0;
+        clean.criteria = [];
+        for (var cr = 0; cr < q.criteria.length; cr++) {
+          var criterion = q.criteria[cr];
+          if (!criterion || typeof criterion !== 'object' ||
+              !isText(criterion.label, 5, 220) ||
+              !Number.isInteger(criterion.weight) ||
+              criterion.weight < 1 || criterion.weight > 90) {
+            return fail(at + 'criterion ' + (cr + 1) +
+              ' needs label and integer weight');
+          }
+          weightTotal += criterion.weight;
+          clean.criteria.push({ label: criterion.label.trim(),
+            weight: criterion.weight });
+        }
+        if (weightTotal !== 100) {
+          return fail(at + 'criteria weights must sum to 100, got ' +
+            weightTotal);
+        }
       } else {
         if (['typescript', 'html', 'css'].indexOf(q.language) === -1) {
           return fail(at + 'language must be typescript, html, or css');
@@ -352,8 +466,167 @@
 
   /* Score one answer. Choice: exact key. Code: every regex check must pass
      on comment-stripped code; partial credit per check. */
+  var REVIEW_TEMPLATE = [
+    'Temuan 1',
+    'Lokasi/baris: ',
+    'Masalah: ',
+    'Dampak: ',
+    'Saran perbaikan: ',
+    '',
+    'Temuan 2',
+    'Lokasi/baris: ',
+    'Masalah: ',
+    'Dampak: ',
+    'Saran perbaikan: '
+  ].join('\n');
+
+  /* Local gate: an empty, template-only, or generic review never reaches
+     the AI scorer and can never pass. Semantic quality is judged by AI. */
+  function reviewGate(answer) {
+    var raw = String(answer == null ? '' : answer);
+    var withoutTemplate = raw
+      .replace(/Temuan\s+\d+/gi, ' ')
+      .replace(/Lokasi\/baris\s*:/gi, ' ')
+      .replace(/Masalah\s*:/gi, ' ')
+      .replace(/Dampak\s*:/gi, ' ')
+      .replace(/Saran perbaikan\s*:/gi, ' ')
+      .replace(/\s+/g, ' ').trim();
+    var generic = /^(code(nya)? (sudah )?(bagus|baik|aman|benar)|tidak ada (bug|masalah)|aman|bagus|oke|ok|mantap|lgtm|looks good( to me)?)[.!\s]*$/i;
+    if (withoutTemplate.length < 80 || generic.test(withoutTemplate)) {
+      return { ok: false, reason: 'too-short-or-generic',
+        text: raw.slice(0, 12000) };
+    }
+    var hasLocation = /(baris|line)\s*\d+|\b\w+\s*\(\s*\)|\[[^\]]+\]|\b[a-zA-Z_$][\w$]*\b\s*[:=]/i
+      .test(raw);
+    var hasProblem = /(masalah|bug|error|salah|risiko|gagal|tidak|belum|bisa|akan|menyebabkan|dampak)/i
+      .test(raw);
+    var hasSuggestion = /(saran|perbaik|ganti|ubah|tambah|hapus|pakai|gunakan|sebaiknya|harusnya)/i
+      .test(raw);
+    if (!hasLocation || !hasProblem || !hasSuggestion) {
+      return { ok: false, reason: 'missing-location-problem-or-suggestion',
+        text: raw.slice(0, 12000) };
+    }
+    return { ok: true, reason: '', text: raw.slice(0, 12000) };
+  }
+
+  function buildReviewScorePrompt(ctx) {
+    var en = ctx.lang === 'en';
+    var q = ctx.question;
+    return [
+      'You score one learner code review in a local Angular learning app.',
+      'Reply with ONE JSON object only. No markdown fence, no text before or after the JSON.',
+      'JSON shape: {"score":0,"verdict":"...","caughtFindingIds":["f1"],' +
+        '"missedFindingIds":["f2"],"incorrectComments":["..."],' +
+        '"suggestionQuality":{"score":0,"feedback":"..."},' +
+        '"summary":"...","nextStep":"..."}',
+      'Language: ' + (en ? 'clear English.'
+        : 'natural simple Indonesian, like a human teacher. Keep Angular technical terms in English and explain them in Indonesian.'),
+      'Angular version: ' + ctx.version + '. Judge syntax only by Angular ' +
+        ctx.version + '; never flag code as wrong for not using newer syntax.',
+      'Material: ' + ctx.stageLabel + ' — ' + ctx.stageTitle + '.',
+      'Score semantically, not by keywords. A finding counts as caught only when the learner identifies the same real problem at the right location, in their own words. Vague, generic, copied-template, or keyword-stuffed comments catch nothing.',
+      'Penalise incorrect accusations, especially flagging a safe area as a bug. Reward concrete impact and a fix that would actually work.',
+      'score is an integer 0-100 using the criteria weights. suggestionQuality.score is an integer 0-100. caughtFindingIds and missedFindingIds must together list every key finding id exactly once. incorrectComments lists learner claims that are wrong or irrelevant (empty array when none). verdict is one short sentence. summary explains the result in 2-4 sentences. nextStep is one concrete thing to practise.',
+      'Task context: ' + q.context,
+      'Code file: ' + q.code.fileName + ' (' + q.code.language + ')\n' +
+        q.code.content,
+      'Key findings (ground truth): ' + JSON.stringify(q.findings),
+      'Safe areas that must not be flagged as bugs: ' +
+        JSON.stringify(q.safeAreas),
+      'Scoring criteria: ' + JSON.stringify(q.criteria),
+      'Learner review:\n' + truncate(ctx.review, 12000)
+    ].join('\n');
+  }
+
+  function validateReviewScore(data, question) {
+    function fail(error) { return { ok: false, error: error, result: null }; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return fail('review score is not a JSON object');
+    }
+    if (!Number.isInteger(data.score) || data.score < 0 || data.score > 100) {
+      return fail('review score must be an integer 0-100');
+    }
+    if (!isText(data.verdict, 5, 400) || !isText(data.summary, 15, 1600) ||
+        !isText(data.nextStep, 5, 600)) {
+      return fail('review verdict, summary, and nextStep are required');
+    }
+    var ids = (question.findings || []).map(function (f) { return f.id; });
+    function idList(value, name) {
+      if (!Array.isArray(value) ||
+          !value.every(function (id) { return ids.indexOf(id) !== -1; }) ||
+          new Set(value).size !== value.length) {
+        return null;
+      }
+      return value.slice();
+    }
+    var caught = idList(data.caughtFindingIds, 'caught');
+    var missed = idList(data.missedFindingIds, 'missed');
+    if (!caught || !missed) {
+      return fail('caught/missed finding ids must be known and unique');
+    }
+    var listed = caught.concat(missed);
+    if (listed.length !== ids.length ||
+        !ids.every(function (id) { return listed.indexOf(id) !== -1; })) {
+      return fail('caught and missed must list every finding exactly once');
+    }
+    if (!Array.isArray(data.incorrectComments) ||
+        data.incorrectComments.length > 8 ||
+        !data.incorrectComments.every(function (item) {
+          return isText(item, 3, 600);
+        })) {
+      return fail('incorrectComments must be an array of short texts');
+    }
+    if (!data.suggestionQuality ||
+        typeof data.suggestionQuality !== 'object' ||
+        !Number.isInteger(data.suggestionQuality.score) ||
+        data.suggestionQuality.score < 0 ||
+        data.suggestionQuality.score > 100 ||
+        !isText(data.suggestionQuality.feedback, 10, 1000)) {
+      return fail('suggestionQuality needs score 0-100 and feedback');
+    }
+    var byId = {};
+    (question.findings || []).forEach(function (f) { byId[f.id] = f; });
+    return { ok: true, error: '', result: {
+      correct: data.score >= 70 && missed.length === 0,
+      score: data.score,
+      verdict: data.verdict.trim(),
+      caught: caught.map(function (id) { return byId[id]; }),
+      missed: missed.map(function (id) { return byId[id]; }),
+      incorrectComments: data.incorrectComments.map(function (item) {
+        return item.trim();
+      }),
+      suggestionQuality: { score: data.suggestionQuality.score,
+        feedback: data.suggestionQuality.feedback.trim() },
+      summary: data.summary.trim(), nextStep: data.nextStep.trim(),
+      results: (question.findings || []).map(function (f) {
+        return { label: f.location + ': ' + f.issue,
+          pass: caught.indexOf(f.id) !== -1 };
+      })
+    } };
+  }
+
+  function parseReviewScore(text, question) {
+    var data = extractJson(text);
+    if (!data) {
+      return { ok: false, error: 'review score is not valid JSON',
+        result: null };
+    }
+    return validateReviewScore(data, question);
+  }
+
   function scoreQuestion(typeId, question, answer) {
     var type = typeById(typeId) || TYPES[0];
+    if (type.kind === 'review') {
+      var gate = reviewGate(answer);
+      return { correct: false, score: 0, needsAi: gate.ok,
+        gateReason: gate.reason,
+        caught: [], missed: question.findings || [],
+        incorrectComments: [], suggestionQuality: null,
+        summary: '', nextStep: '', verdict: '',
+        results: (question.findings || []).map(function (f) {
+          return { label: f.location + ': ' + f.issue, pass: false };
+        }) };
+    }
     if (type.kind === 'choice') {
       var picked = Number.isInteger(answer) ? answer : -1;
       var correct = picked === question.correctIndex;
@@ -417,6 +690,10 @@
     repairPrompt: repairPrompt, extractJson: extractJson,
     validateSet: validateSet, parseSet: parseSet,
     stripComments: stripComments, scoreQuestion: scoreQuestion,
+    REVIEW_TEMPLATE: REVIEW_TEMPLATE, SEVERITIES: SEVERITIES,
+    reviewGate: reviewGate, buildReviewScorePrompt: buildReviewScorePrompt,
+    validateReviewScore: validateReviewScore,
+    parseReviewScore: parseReviewScore,
     sanitizeHistory: sanitizeHistory, unsafePattern: unsafePattern };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AQAIPractice = api;
