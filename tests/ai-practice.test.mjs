@@ -58,13 +58,182 @@ const codeSet = {
   }]
 };
 
-test('ai practice: eight exercise types including tes choices', () => {
+test('ai practice: nine exercise types including Code review', () => {
   assert.deepEqual(practice.TYPES.map(t => t.id), [
     'multiple-choice', 'code-snippet', 'fix-code', 'complete-code',
-    'predict-output', 'find-bug', 'write-code', 'case-study']);
+    'predict-output', 'find-bug', 'write-code', 'case-study',
+    'code-review']);
   assert.equal(practice.typeById('multiple-choice').label.id, 'Soal pilihan ganda');
   assert.equal(practice.typeById('code-snippet').label.id, 'Potongan code');
   assert.equal(practice.typeById('fix-code').label.id, 'Memperbaiki code');
+  assert.equal(practice.typeById('code-review').label.id, 'Code review');
+  assert.equal(practice.typeById('code-review').kind, 'review');
+});
+
+const reviewSet = {
+  title: 'Review tombol simpan',
+  questions: [{
+    prompt: 'Review perubahan ini seperti reviewer. Tulis temuanmu.',
+    context: 'Pull request ini harus menonaktifkan tombol Simpan selama proses simpan berjalan, lalu mengaktifkannya lagi setelah selesai.',
+    code: { language: 'html', fileName: 'profile.component.html',
+      content: '<button disabled="saving" (click)="save()">Simpan</button>\n' +
+        '<img [src]="photoUrl" alt="Foto profil">\n' +
+        '<p>{{ nama }}</p>\n' +
+        '<button type="button" (click)="cancel()">Batal</button>\n' +
+        '<p *ngIf="saving">Menyimpan...</p>' },
+    findings: [{
+      id: 'f1', severity: 'major', location: 'button Simpan',
+      lineStart: 1, lineEnd: 1,
+      issue: 'disabled="saving" adalah atribut teks, bukan property binding, jadi tombol tidak membaca boolean saving.',
+      impact: 'User bisa klik Simpan berkali-kali saat proses simpan berjalan.',
+      suggestion: 'Ganti menjadi [disabled]="saving" agar Angular membaca boolean dari class.'
+    }, {
+      id: 'f2', severity: 'minor', location: 'button Simpan',
+      lineStart: 1, lineEnd: 1,
+      issue: 'Tombol Simpan tidak punya type, berbeda dengan tombol Batal.',
+      impact: 'Di dalam form, tombol tanpa type bisa ikut submit form tanpa sengaja.',
+      suggestion: 'Tambahkan type="button" bila tombol ini hanya menjalankan save().'
+    }],
+    safeAreas: [{
+      location: 'img baris 2',
+      whySafe: '[src]="photoUrl" sudah property binding yang benar dan alt sudah terisi, jadi bagian ini aman.'
+    }],
+    criteria: [
+      { label: 'Menangkap temuan kunci', weight: 50 },
+      { label: 'Lokasi dan dampak tepat', weight: 25 },
+      { label: 'Saran perbaikan bisa dipakai', weight: 15 },
+      { label: 'Tidak menuduh code aman', weight: 10 }
+    ],
+    hints: ['Perhatikan atribut pada tombol Simpan.',
+      'Bedakan atribut teks dan property binding boolean.'],
+    explanation: 'Temuan utamanya disabled teks. [src] dan interpolation sudah benar.'
+  }]
+};
+
+test('code review prompt: dynamic, boundary, version, safe areas', () => {
+  const prompt = practice.buildPrompt({
+    lang: 'id', version: 7, type: 'code-review', difficulty: 'hard',
+    count: 1, focus: 'tombol disabled',
+    stage: { id: 1009, label: 'F9', title: f9.title.id,
+      objectives: f9.objectives.id, lessonSummary: f9.lesson.id.join(' '),
+      task: f9.task.id, pitfalls: f9.pitfalls.id,
+      newConcepts: f9.foundation.newConcepts.id,
+      newSyntax: f9.foundation.newSyntax.id },
+    allowed: [{ label: 'F9', title: f9.title.id, objectives: f9.objectives.id }]
+  });
+  assert.match(prompt, /code-review/);
+  assert.match(prompt, /Angular version: 7/);
+  assert.match(prompt, /HARD BOUNDARY/);
+  assert.match(prompt, /safeAreas/);
+  assert.match(prompt, /weights summing to exactly 100/);
+  assert.match(prompt, /discoverable from the code plus context alone/);
+  assert.match(prompt, /Do not reveal findings/);
+  assert.match(prompt, /tombol disabled/);
+});
+
+test('code review validation: findings, traps, criteria, version', () => {
+  const ok = practice.validateSet(reviewSet,
+    { type: 'code-review', count: 1, version: 7 });
+  assert.equal(ok.ok, true, ok.error);
+  assert.equal(ok.set.questions[0].code.fileName, 'profile.component.html');
+  assert.equal(ok.set.questions[0].findings.length, 2);
+
+  const badWeight = structuredClone(reviewSet);
+  badWeight.questions[0].criteria[0].weight = 49;
+  assert.equal(practice.validateSet(badWeight,
+    { type: 'code-review', count: 1, version: 7 }).ok, false,
+    'criteria weights must sum to 100');
+  const badLine = structuredClone(reviewSet);
+  badLine.questions[0].findings[0].lineEnd = 99;
+  assert.equal(practice.validateSet(badLine,
+    { type: 'code-review', count: 1, version: 7 }).ok, false,
+    'finding lines must exist in the code');
+  const noSafe = structuredClone(reviewSet);
+  noSafe.questions[0].safeAreas = [];
+  assert.equal(practice.validateSet(noSafe,
+    { type: 'code-review', count: 1, version: 7 }).ok, false,
+    'safe trap area is required');
+  const dupFinding = structuredClone(reviewSet);
+  dupFinding.questions[0].findings[1] =
+    structuredClone(dupFinding.questions[0].findings[0]);
+  assert.equal(practice.validateSet(dupFinding,
+    { type: 'code-review', count: 1, version: 7 }).ok, false);
+  const future = structuredClone(reviewSet);
+  future.questions[0].code.content =
+    future.questions[0].code.content.replace('*ngIf="saving"', '@if (saving) {');
+  assert.equal(practice.validateSet(future,
+    { type: 'code-review', count: 1, version: 7 }).ok, false,
+    'future Angular syntax rejected for Angular 7');
+  assert.equal(practice.parseSet('bukan json',
+    { type: 'code-review', count: 1, version: 7 }).ok, false);
+});
+
+test('code review scoring: gate, semantic prompt, strict score JSON', () => {
+  const q = practice.validateSet(reviewSet,
+    { type: 'code-review', count: 1, version: 7 }).set.questions[0];
+  assert.equal(practice.reviewGate('').ok, false);
+  assert.equal(practice.reviewGate(practice.REVIEW_TEMPLATE).ok, false,
+    'template only never passes');
+  assert.equal(practice.reviewGate('Code sudah bagus, aman.').ok, false,
+    'generic approval never passes');
+  const emptyScore = practice.scoreQuestion('code-review', q, 'aman');
+  assert.equal(emptyScore.correct, false);
+  assert.equal(emptyScore.score, 0);
+  assert.equal(emptyScore.needsAi, false);
+  const review = 'Temuan 1\nLokasi/baris: baris 1 tombol Simpan\n' +
+    'Masalah: disabled="saving" masih atribut teks sehingga boolean saving tidak dibaca Angular.\n' +
+    'Dampak: user bisa menekan Simpan berkali-kali saat proses berjalan.\n' +
+    'Saran perbaikan: ganti menjadi [disabled]="saving" dan tambahkan type="button".';
+  assert.equal(practice.reviewGate(review).ok, true);
+  assert.equal(practice.scoreQuestion('code-review', q, review).needsAi, true,
+    'real review goes to AI semantic scoring, not keyword scoring');
+  const prompt = practice.buildReviewScorePrompt({
+    lang: 'id', version: 7, question: q, review,
+    stageLabel: 'F9', stageTitle: f9.title.id });
+  assert.match(prompt, /Score semantically, not by keywords/);
+  assert.match(prompt, /Angular version: 7/);
+  assert.match(prompt, /Safe areas that must not be flagged/);
+  assert.match(prompt, /caughtFindingIds/);
+  const scored = practice.parseReviewScore(JSON.stringify({
+    score: 82, verdict: 'Review kuat, satu temuan minor terlewat.',
+    caughtFindingIds: ['f1'], missedFindingIds: ['f2'],
+    incorrectComments: [],
+    suggestionQuality: { score: 90,
+      feedback: 'Saran [disabled] tepat dan langsung bisa dipakai.' },
+    summary: 'Temuan utama tertangkap dengan lokasi dan dampak yang jelas.',
+    nextStep: 'Periksa juga type pada tombol di dalam form.'
+  }), q);
+  assert.equal(scored.ok, true, scored.error);
+  assert.equal(scored.result.score, 82);
+  assert.equal(scored.result.caught[0].id, 'f1');
+  assert.equal(scored.result.missed[0].id, 'f2');
+  assert.equal(practice.parseReviewScore(JSON.stringify({
+    score: 100, verdict: 'Sempurna sekali.', caughtFindingIds: ['f1'],
+    missedFindingIds: [], incorrectComments: [],
+    suggestionQuality: { score: 100, feedback: 'Saran sangat tepat.' },
+    summary: 'Semua tertangkap.', nextStep: 'Lanjut materi berikutnya.'
+  }), q).ok, false, 'every finding must be caught or missed exactly once');
+  assert.equal(practice.parseReviewScore('rusak', q).ok, false);
+});
+
+test('code review history/export: type kept, no API key', () => {
+  const secret = 'secret-key-review';
+  const history = practice.sanitizeHistory([{
+    at: '2026-12-30T10:00:00.000Z', stageId: 1009, stageLabel: 'F9',
+    stageTitle: 'Property Binding', type: 'code-review',
+    difficulty: 'medium', version: 7, total: 1, correct: 0, score: 82,
+    key: secret
+  }], secret);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].type, 'code-review');
+  const exported = workspace.exportState({
+    ai: { key: secret, model: 'm' }, aiChats: {},
+    aiPracticeHistory: history, completed: {} });
+  assert.equal(JSON.stringify(exported).includes(secret), false);
+  assert.equal(exported.aiPracticeHistory[0].type, 'code-review');
+  const restored = workspace.importState(
+    { ai: { key: secret, model: 'm' }, completed: {} }, exported);
+  assert.equal(restored.aiPracticeHistory[0].type, 'code-review');
 });
 
 test('ai practice prompt: material, version, boundary, JSON only', () => {
@@ -168,6 +337,15 @@ test('ai practice menu: wired, no-key state, dropdown, flow one line', () => {
   assert.match(app, /Soal belum dibuat sebelum 9Router terhubung/);
   assert.match(app, /repairPrompt\(text, parsed\.error\)/);
   assert.match(app, /order\.slice\(0, position \+ 1\)/);
+  assert.match(app, /id="aiPracticeType"/, 'jenis latihan adalah dropdown');
+  assert.match(app, /aiPracticeReviewCodeHtml/);
+  assert.match(app, /aiPracticeReview/);
+  assert.match(app, /Temuan yang terlewat/);
+  assert.match(app, /Code review perlu 9Router terhubung/);
+  assert.match(app, /buildReviewScorePrompt/);
+  assert.match(app, /parseReviewScore/);
+  assert.match(css, /\.ai-review-code\{/);
+  assert.match(css, /\.ai-review-editor\{/);
   assert.match(app, /Periksa jawaban/);
   assert.match(app, /Soal berikutnya/);
   assert.match(app, /Buat soal baru/);

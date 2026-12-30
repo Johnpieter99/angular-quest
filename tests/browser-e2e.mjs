@@ -35,7 +35,49 @@ const mock = createServer((req, res) => {
       const prompt = JSON.parse(body || '{}').messages?.[0]?.content || '';
       let content;
       if (chatMode === 'broken') content = 'bukan json { rusak';
-      else if (prompt.includes('JSON shape')) {
+      else if (prompt.includes('caughtFindingIds') &&
+          prompt.includes('Score semantically')) {
+        content = JSON.stringify({ score: 82,
+          verdict: 'Review kuat, satu temuan minor terlewat.',
+          caughtFindingIds: ['f1'], missedFindingIds: ['f2'],
+          incorrectComments: [],
+          suggestionQuality: { score: 90,
+            feedback: 'Saran [disabled] tepat dan langsung bisa dipakai.' },
+          summary: 'Temuan utama tertangkap dengan lokasi dan dampak yang jelas.',
+          nextStep: 'Periksa juga type pada tombol di dalam form.' });
+      } else if (prompt.includes('all of type "code-review"')) {
+        content = JSON.stringify({ title: 'Review tombol simpan', questions: [{
+          prompt: 'Review perubahan ini seperti reviewer. Tulis temuanmu.',
+          context: 'Pull request ini harus menonaktifkan tombol Simpan selama proses simpan berjalan, lalu mengaktifkannya lagi setelah selesai.',
+          code: { language: 'html', fileName: 'profile.component.html',
+            content: '<button disabled="saving" (click)="save()">Simpan</button>\n' +
+              '<img [src]="photoUrl" alt="Foto profil">\n' +
+              '<p>{{ nama }}</p>\n' +
+              '<button type="button" (click)="cancel()">Batal</button>\n' +
+              '<p *ngIf="saving">Menyimpan...</p>' },
+          findings: [
+            { id: 'f1', severity: 'major', location: 'button Simpan',
+              lineStart: 1, lineEnd: 1,
+              issue: 'disabled="saving" adalah atribut teks, bukan property binding, jadi tombol tidak membaca boolean saving.',
+              impact: 'User bisa klik Simpan berkali-kali saat proses simpan berjalan.',
+              suggestion: 'Ganti menjadi [disabled]="saving" agar Angular membaca boolean dari class.' },
+            { id: 'f2', severity: 'minor', location: 'button Simpan',
+              lineStart: 1, lineEnd: 1,
+              issue: 'Tombol Simpan tidak punya type, berbeda dengan tombol Batal.',
+              impact: 'Di dalam form, tombol tanpa type bisa ikut submit form tanpa sengaja.',
+              suggestion: 'Tambahkan type="button" bila tombol ini hanya menjalankan save().' }],
+          safeAreas: [{ location: 'img baris 2',
+            whySafe: '[src]="photoUrl" sudah property binding yang benar dan alt sudah terisi, jadi bagian ini aman.' }],
+          criteria: [
+            { label: 'Menangkap temuan kunci', weight: 50 },
+            { label: 'Lokasi dan dampak tepat', weight: 25 },
+            { label: 'Saran perbaikan bisa dipakai', weight: 15 },
+            { label: 'Tidak menuduh code aman', weight: 10 }],
+          hints: ['Perhatikan atribut pada tombol Simpan.',
+            'Bedakan atribut teks dan property binding boolean.'],
+          explanation: 'Temuan utamanya disabled teks. [src] dan interpolation sudah benar.'
+        }] });
+      } else if (prompt.includes('JSON shape')) {
         content = JSON.stringify({ title: 'Latihan contoh', questions: [{ code: null,
           prompt: 'Apa hasil binding {{ nama }} bila nama berisi Budi?',
           options: ['Budi', 'nama', '{{ nama }}', 'error'],
@@ -288,6 +330,18 @@ try {
   await click('#langId'); await new Promise((r) => setTimeout(r, 300));
   ok('tombol ID/EN');
 
+  /* Latihan bareng AI tanpa key: menu terbuka, Code review ada di
+     dropdown, Buat soal nonaktif, tidak pura-pura membuat soal. */
+  await click('[data-menu="ai-practice"]');
+  await new Promise((r) => setTimeout(r, 400));
+  assert.ok(await ev(`document.body.textContent.includes('AI belum terhubung')`));
+  assert.ok(await ev(`[...document.querySelectorAll('#aiPracticeType option')]
+    .some(o => o.value === 'code-review' && o.textContent === 'Code review')`));
+  assert.equal(await ev(`document.querySelector('#aiPracticeGenerate').disabled`), true);
+  await click('[data-menu="learn"]');
+  await new Promise((r) => setTimeout(r, 300));
+  ok('Latihan bareng AI tanpa key: Code review di dropdown, soal tidak dibuat');
+
   /* modal AI: buka, base+key mock, scan, label, screenshot */
   await click('#aiSettingsBtn');
   await waitFor(`document.querySelector('#aiDialog').open`, 'modal AI terbuka');
@@ -382,11 +436,70 @@ try {
     .map(s => s.options.length)`);
   assert.ok(selects.length >= 3 && selects.every((n) => n > 0), JSON.stringify(selects));
   await setValue('#aiPracticeCount', '1', 'change');
-  await ev(`document.querySelector('[data-ai-practice-type="multiple-choice"]')?.click()`);
+  await setValue('#aiPracticeType', 'multiple-choice', 'change');
   await new Promise((r) => setTimeout(r, 300));
   await click('#aiPracticeGenerate');
   await waitFor(`document.body.textContent.includes('Apa hasil binding')`, 'soal AI');
   ok('Latihan bareng AI: dropdown terisi, soal dibuat dari mock, tampil');
+
+  /* Code review: dropdown, soal mock, code read-only, editor review,
+     penilaian AI, temuan terlewat, riwayat, screenshot. */
+  await ev(`[...document.querySelectorAll('#main button')]
+    .find(b => /Buat soal baru/i.test(b.textContent))?.click()`);
+  await new Promise((r) => setTimeout(r, 300));
+  await setValue('#aiPracticeType', 'code-review', 'change');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(await ev(`document.querySelector('#aiPracticeType').value`),
+    'code-review');
+  await click('#aiPracticeGenerate');
+  await waitFor(`document.querySelector('.ai-review-code')`, 'soal code review');
+  assert.ok(await ev(`document.body.textContent.includes('Konteks tugas / pull request')`));
+  assert.ok(await ev(`document.body.textContent.includes('profile.component.html')`));
+  assert.ok(await ev(`document.body.textContent.includes('hanya dibaca')`));
+  assert.ok(await ev(`document.querySelector('#aiPracticeReview').value
+    .includes('Lokasi/baris:')`));
+  /* Screenshot tall clip: dropdown Jenis latihan = Code review di panel
+     setup DAN soal contoh mock di sesi, dalam satu gambar. */
+  const reviewClip = await ev(`(() => {
+    const style = document.createElement('style');
+    style.id = 'e2e-screenshot-static';
+    style.textContent = '.topbar,.main-menu,.sidebar{position:static !important}';
+    document.head.append(style);
+    const setup = document.querySelector('.ai-practice-setup')
+      .getBoundingClientRect();
+    const session = document.querySelector('.ai-practice-session')
+      .getBoundingClientRect();
+    return { x: Math.max(0, setup.x + window.scrollX - 16),
+      y: Math.max(0, setup.y + window.scrollY - 16),
+      width: Math.min(1280, setup.width + 32),
+      height: Math.min(1900,
+        session.bottom + window.scrollY - (setup.y + window.scrollY) + 32),
+      scale: 1 };
+  })()`);
+  await new Promise((r) => setTimeout(r, 400));
+  const reviewShot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: true, clip: reviewClip });
+  await ev(`document.querySelector('#e2e-screenshot-static')?.remove()`);
+  await ev(`document.querySelector('.ai-practice-session')
+    .scrollIntoView({ block: 'start' })`);
+  writeFileSync(join(ROOT, 'docs/assets/ai-practice.png'),
+    Buffer.from(reviewShot.result.data, 'base64'));
+  await setValue('#aiPracticeReview',
+    'Temuan 1\nLokasi/baris: baris 1 tombol Simpan\n' +
+    'Masalah: disabled="saving" masih atribut teks sehingga boolean saving tidak dibaca Angular.\n' +
+    'Dampak: user bisa menekan Simpan berkali-kali saat proses berjalan.\n' +
+    'Saran perbaikan: ganti menjadi [disabled]="saving".');
+  await click('#aiPracticeCheck');
+  await waitFor(`document.body.textContent.includes('Temuan yang terlewat')`,
+    'feedback code review');
+  assert.ok(await ev(`document.body.textContent.includes('skor 82')`));
+  assert.ok(await ev(`document.body.textContent.includes('Kualitas saran perbaikan')`));
+  assert.ok(await ev(`document.body.textContent.includes('Bagian yang sebenarnya aman')`));
+  await click('#aiPracticeFinish');
+  await waitFor(`document.body.textContent.includes('Latihan selesai')`,
+    'code review selesai');
+  assert.ok(await ev(`document.body.textContent.includes('Code review')`));
+  ok('Code review: dropdown, code read-only, editor review, skor AI, temuan terlewat, riwayat, screenshot');
 
   /* error state: JSON rusak */
   chatMode = 'broken';
