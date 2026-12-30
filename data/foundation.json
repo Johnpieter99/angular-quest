@@ -20,24 +20,24 @@
    },
    "objectives": {
     "id": [
-     "Membedakan tugas HTML, CSS, dan JavaScript",
-     "Membaca struktur halaman paling kecil",
-     "Memahami cara browser menampilkan file menjadi halaman"
+     "Tahu beda tugas HTML, CSS, dan JavaScript",
+     "Bisa membaca susunan halaman sederhana",
+     "Tahu bagaimana browser menampilkan website"
     ],
     "en": [
-     "Distinguish HTML, CSS, and JavaScript jobs",
-     "Read the smallest page structure",
-     "Understand how a browser turns files into a page"
+     "Know the different jobs of HTML, CSS, and JavaScript",
+     "Read the layout of a simple page",
+     "Know how a browser shows a website"
     ]
    },
    "lesson": {
     "id": [
-     "Browser adalah aplikasi yang membaca file website lalu menggambar hasilnya di layar. HTML memberi struktur dan isi, misalnya judul, paragraf, dan tombol. HTML belum mengatur warna dan belum menjalankan aksi.",
+     "Browser membuka website dan menampilkan isinya di layar. HTML membuat isi seperti judul, paragraf, dan tombol. CSS mengatur warna dan jarak. JavaScript membuat tombol bisa bereaksi saat diklik.",
      "CSS mengatur tampilan: warna, jarak, ukuran, dan susunan. JavaScript mengatur perilaku: apa yang terjadi saat tombol diklik atau data berubah. Angular nanti membantu mengatur ketiganya untuk aplikasi yang besar, tetapi fondasinya tetap tiga peran ini.",
      "Urutan membaca yang aman: lihat HTML untuk tahu apa yang ada, CSS untuk tahu bagaimana tampilannya, lalu JavaScript/TypeScript untuk tahu perilakunya. Jangan mencampur tiga pertanyaan itu."
     ],
     "en": [
-     "A browser reads website files and draws the result. HTML provides structure and content such as headings, paragraphs, and buttons. It does not style or run actions.",
+     "A browser opens a website and shows its content on screen. HTML makes content such as headings, paragraphs, and buttons. CSS controls colour and spacing. JavaScript makes buttons react when clicked.",
      "CSS controls appearance: colour, spacing, size, and layout. JavaScript controls behaviour: what happens on a click or when data changes. Angular later organizes all three for large apps, but these roles remain.",
      "Read in this order: HTML for what exists, CSS for how it looks, then JavaScript/TypeScript for behaviour.",
      "Keep the three questions separate while debugging: is the content missing, is the appearance wrong, or does the interaction not respond? That separation prevents random changes and gives every later Angular file a clear job."
@@ -139,14 +139,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Membedakan tugas HTML, CSS, dan JavaScript",
-      "Membaca struktur halaman paling kecil",
-      "Memahami cara browser menampilkan file menjadi halaman"
+      "Tahu beda tugas HTML, CSS, dan JavaScript",
+      "Bisa membaca susunan halaman sederhana",
+      "Tahu bagaimana browser menampilkan website"
      ],
      "en": [
-      "Distinguish HTML, CSS, and JavaScript jobs",
-      "Read the smallest page structure",
-      "Understand how a browser turns files into a page"
+      "Know the different jobs of HTML, CSS, and JavaScript",
+      "Read the layout of a simple page",
+      "Know how a browser shows a website"
      ]
     },
     "analogy": {
@@ -335,16 +335,14 @@
    },
    "objectives": {
     "id": [
-     "Memahami apa itu SPA",
-     "Memahami peran Angular di aplikasi web",
-     "Membedakan pindah halaman dan meminta data",
-     "Memahami masalah yang Angular bantu rapikan"
+     "Tahu apa itu SPA",
+     "Tahu peran Angular di aplikasi web",
+     "Bisa membedakan pindah halaman dan meminta data"
     ],
     "en": [
-     "Understand what an SPA is",
-     "Understand Angular’s role in a web app",
-     "Distinguish page navigation from data requests",
-     "Understand the problems Angular helps organize"
+     "Know what an SPA is",
+     "Know what Angular does in a web app",
+     "Tell page changes apart from data requests"
     ]
    },
    "lesson": {
@@ -434,16 +432,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Memahami apa itu SPA",
-      "Memahami peran Angular di aplikasi web",
-      "Membedakan pindah halaman dan meminta data",
-      "Memahami masalah yang Angular bantu rapikan"
+      "Tahu apa itu SPA",
+      "Tahu peran Angular di aplikasi web",
+      "Bisa membedakan pindah halaman dan meminta data"
      ],
      "en": [
-      "Understand what an SPA is",
-      "Understand Angular’s role in a web app",
-      "Distinguish page navigation from data requests",
-      "Understand the problems Angular helps organize"
+      "Know what an SPA is",
+      "Know what Angular does in a web app",
+      "Tell page changes apart from data requests"
      ]
     },
     "analogy": {
@@ -1206,14 +1202,14 @@
    },
    "objectives": {
     "id": [
-     "Membaca class, property, dan method",
-     "Memahami import dan export",
-     "Memahami decorator sebagai metadata"
+     "Bisa membaca class, property, dan method",
+     "Tahu cara import dan export kode",
+     "Tahu decorator itu label informasi pada class"
     ],
     "en": [
-     "Read class, property, method",
-     "Understand import/export",
-     "Understand decorator as metadata"
+     "Read a class, its properties, and its methods",
+     "Know how to import and export code",
+     "Know a decorator is an information label on a class"
     ]
    },
    "lesson": {
@@ -1311,14 +1307,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Membaca class, property, dan method",
-      "Memahami import dan export",
-      "Memahami decorator sebagai metadata"
+      "Bisa membaca class, property, dan method",
+      "Tahu cara import dan export kode",
+      "Tahu decorator itu label informasi pada class"
      ],
      "en": [
-      "Read class, property, method",
-      "Understand import/export",
-      "Understand decorator as metadata"
+      "Read a class, its properties, and its methods",
+      "Know how to import and export code",
+      "Know a decorator is an information label on a class"
      ]
     },
     "analogy": {
@@ -1522,14 +1518,14 @@
    },
    "objectives": {
     "id": [
-     "Memahami tugas src, main, app component, template, style, service, dan route",
-     "Mengikuti alur mulai aplikasi dari main ke layar pertama",
-     "Tidak membuka file acak saat mencari masalah"
+     "Tahu tugas folder src dan file main",
+     "Tahu tugas component, template, style, service, dan route",
+     "Bisa mengikuti alur aplikasi dari main sampai layar pertama"
     ],
     "en": [
-     "Understand what src, main, app component, template, style, service, and route do",
-     "Follow startup from main to first screen",
-     "Avoid opening random files when debugging"
+     "Know what the src folder and main file do",
+     "Know what components, templates, styles, services, and routes do",
+     "Follow the app from main to the first screen"
     ]
    },
    "lesson": {
@@ -1624,14 +1620,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Memahami tugas src, main, app component, template, style, service, dan route",
-      "Mengikuti alur mulai aplikasi dari main ke layar pertama",
-      "Tidak membuka file acak saat mencari masalah"
+      "Tahu tugas folder src dan file main",
+      "Tahu tugas component, template, style, service, dan route",
+      "Bisa mengikuti alur aplikasi dari main sampai layar pertama"
      ],
      "en": [
-      "Understand what src, main, app component, template, style, service, and route do",
-      "Follow startup from main to first screen",
-      "Avoid opening random files when debugging"
+      "Know what the src folder and main file do",
+      "Know what components, templates, styles, services, and routes do",
+      "Follow the app from main to the first screen"
      ]
     },
     "analogy": {
@@ -1824,14 +1820,14 @@
    },
    "objectives": {
     "id": [
-     "Memahami selector, template, style, class",
-     "Membedakan property dan method",
-     "Membaca component kecil dari atas ke bawah"
+     "Tahu tugas selector, template, style, dan class",
+     "Bisa membedakan property dan method",
+     "Bisa membaca component kecil dari atas ke bawah"
     ],
     "en": [
-     "Understand selector/template/style/class",
-     "Distinguish property/method",
-     "Read a small component top to bottom"
+     "Know what the selector, template, styles, and class do",
+     "Tell properties apart from methods",
+     "Read a small component from top to bottom"
     ]
    },
    "lesson": {
@@ -1941,14 +1937,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Memahami selector, template, style, class",
-      "Membedakan property dan method",
-      "Membaca component kecil dari atas ke bawah"
+      "Tahu tugas selector, template, style, dan class",
+      "Bisa membedakan property dan method",
+      "Bisa membaca component kecil dari atas ke bawah"
      ],
      "en": [
-      "Understand selector/template/style/class",
-      "Distinguish property/method",
-      "Read a small component top to bottom"
+      "Know what the selector, template, styles, and class do",
+      "Tell properties apart from methods",
+      "Read a small component from top to bottom"
      ]
     },
     "analogy": {
@@ -2735,14 +2731,14 @@
    },
    "objectives": {
     "id": [
-     "Memakai (click) untuk menjalankan method",
-     "Memahami state sebagai data hidup",
-     "Mengubah state lalu melihat template ikut berubah"
+     "Bisa memakai (click) untuk menjalankan method",
+     "Tahu state itu data yang bisa berubah",
+     "Bisa mengubah state dan melihat layar ikut berubah"
     ],
     "en": [
-     "Use (click) to run method",
-     "Understand state as living data",
-     "Change state and see template update"
+     "Use (click) to run a method",
+     "Know state is data that can change",
+     "Change state and see the screen update"
     ]
    },
    "lesson": {
@@ -2837,14 +2833,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Memakai (click) untuk menjalankan method",
-      "Memahami state sebagai data hidup",
-      "Mengubah state lalu melihat template ikut berubah"
+      "Bisa memakai (click) untuk menjalankan method",
+      "Tahu state itu data yang bisa berubah",
+      "Bisa mengubah state dan melihat layar ikut berubah"
      ],
      "en": [
-      "Use (click) to run method",
-      "Understand state as living data",
-      "Change state and see template update"
+      "Use (click) to run a method",
+      "Know state is data that can change",
+      "Change state and see the screen update"
      ]
     },
     "analogy": {
@@ -3611,14 +3607,14 @@
    },
    "objectives": {
     "id": [
-     "Menampilkan array sebagai daftar",
-     "Membedakan @for modern dan *ngFor lama",
-     "Memahami track sebagai identitas item"
+     "Bisa menampilkan array sebagai daftar",
+     "Bisa membedakan @for dan *ngFor",
+     "Tahu track memberi identitas tiap item"
     ],
     "en": [
-     "Display array as list",
-     "Distinguish modern @for and legacy *ngFor",
-     "Understand track as item identity"
+     "Show an array as a list",
+     "Tell @for apart from *ngFor",
+     "Know track gives each item an identity"
     ]
    },
    "lesson": {
@@ -3705,14 +3701,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Menampilkan array sebagai daftar",
-      "Membedakan @for modern dan *ngFor lama",
-      "Memahami track sebagai identitas item"
+      "Bisa menampilkan array sebagai daftar",
+      "Bisa membedakan @for dan *ngFor",
+      "Tahu track memberi identitas tiap item"
      ],
      "en": [
-      "Display array as list",
-      "Distinguish modern @for and legacy *ngFor",
-      "Understand track as item identity"
+      "Show an array as a list",
+      "Tell @for apart from *ngFor",
+      "Know track gives each item an identity"
      ]
     },
     "analogy": {
@@ -4193,14 +4189,14 @@
    },
    "objectives": {
     "id": [
-     "Membuat @Input pada child",
-     "Mengirim nilai parent dengan [title]",
-     "Memahami arah data turun"
+     "Bisa membuat @Input pada child",
+     "Bisa mengirim nilai dari parent dengan [title]",
+     "Tahu data @Input mengalir dari parent ke child"
     ],
     "en": [
-     "Create @Input on child",
-     "Send parent value with [title]",
-     "Understand downward direction"
+     "Create an @Input on a child",
+     "Send a value from the parent with [title]",
+     "Know @Input data flows from parent to child"
     ]
    },
    "lesson": {
@@ -4300,14 +4296,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Membuat @Input pada child",
-      "Mengirim nilai parent dengan [title]",
-      "Memahami arah data turun"
+      "Bisa membuat @Input pada child",
+      "Bisa mengirim nilai dari parent dengan [title]",
+      "Tahu data @Input mengalir dari parent ke child"
      ],
      "en": [
-      "Create @Input on child",
-      "Send parent value with [title]",
-      "Understand downward direction"
+      "Create an @Input on a child",
+      "Send a value from the parent with [title]",
+      "Know @Input data flows from parent to child"
      ]
     },
     "analogy": {
@@ -6944,14 +6940,14 @@
    },
    "objectives": {
     "id": [
-     "Menggabungkan service, child @Input/@Output, daftar, form sederhana",
-     "Memahami alur data katalog kecil",
-     "Siap masuk Stage 1 utama sebagai pendalaman interpolation"
+     "Bisa menggabungkan service, @Input/@Output, daftar, dan form sederhana",
+     "Tahu alur data katalog kecil",
+     "Siap masuk Stage 1 utama"
     ],
     "en": [
-     "Combine service, child Input/Output, list, simple form",
-     "Understand small catalog data flow",
-     "Ready for main Stage 1 interpolation deepening"
+     "Combine a service, @Input/@Output, a list, and a simple form",
+     "Know how data flows in a small catalogue",
+     "Be ready for main Stage 1"
     ]
    },
    "lesson": {
@@ -7080,14 +7076,14 @@
    "foundation": {
     "outcome": {
      "id": [
-      "Menggabungkan service, child @Input/@Output, daftar, form sederhana",
-      "Memahami alur data katalog kecil",
-      "Siap masuk Stage 1 utama sebagai pendalaman interpolation"
+      "Bisa menggabungkan service, @Input/@Output, daftar, dan form sederhana",
+      "Tahu alur data katalog kecil",
+      "Siap masuk Stage 1 utama"
      ],
      "en": [
-      "Combine service, child Input/Output, list, simple form",
-      "Understand small catalog data flow",
-      "Ready for main Stage 1 interpolation deepening"
+      "Combine a service, @Input/@Output, a list, and a simple form",
+      "Know how data flows in a small catalogue",
+      "Be ready for main Stage 1"
      ]
     },
     "analogy": {
