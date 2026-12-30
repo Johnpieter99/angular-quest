@@ -10,6 +10,7 @@ global.window = global;
 require('../js/reference.js');
 const reference = global.AQReference;
 const glossary = require('../js/glossary.js');
+const AI = require('../js/ai.js');
 
 const worlds = [];
 for (let i = 1; i <= 11; i++) {
@@ -291,4 +292,55 @@ test('UI smoke (static): menus, tabs, aria, focus, reduced motion, responsive', 
                         '@media (max-width:980px)', '.main-menu', '.stage-row']) {
     assert.ok(css.includes(needle), `css contains ${needle}`);
   }
+});
+
+test('chat AI: code fence renders a real code block with Copy button', () => {
+  const html = AI.renderChatHtml(
+    'Coba ini:\n\n```ts\nconst total = price * qty;\n```\n\nLalu `total` ditampilkan.', 'id');
+  assert.match(html, /class="chat-code-block"/);
+  assert.match(html, /class="chat-code-lang">ts</);
+  assert.match(html, /<button class="chat-copy-btn" type="button">Copy<\/button>/);
+  assert.match(html, /<pre><code>const total = price \* qty;<\/code><\/pre>/);
+  assert.match(html, /<code class="chat-inline-code">total<\/code>/);
+  assert.ok(!html.includes('```'), 'fence markers are not shown');
+});
+
+test('chat AI: code block escapes HTML/XSS and handles old history', () => {
+  const html = AI.renderChatHtml(
+    '```html\n<script>alert(1)</script><img src=x onerror=alert(2)>\n```', 'id');
+  assert.ok(!html.includes('<script>'), 'script tag escaped');
+  assert.ok(!html.includes('<img'), 'img tag escaped');
+  assert.match(html, /&lt;script&gt;/);
+  const unclosed = AI.renderChatHtml('```ts\nconst a = 1;', 'id');
+  assert.match(unclosed, /chat-code-block/);
+  const noLang = AI.renderChatHtml('```\nplain\n```', 'id');
+  assert.match(noLang, /chat-code-lang">code</);
+});
+
+test('chat AI: copy uses clipboard, falls back when it fails', async () => {
+  let copied = null;
+  const nav = { clipboard: { writeText: async t => { copied = t; } } };
+  assert.equal(await AI.copyCodeText('const a = 1;', nav, null), true);
+  assert.equal(copied, 'const a = 1;');
+  const failing = { clipboard: { writeText: async () => { throw new Error('no'); } } };
+  let fallbackValue = null;
+  const doc = {
+    createElement: () => ({ style: {}, setAttribute() {},
+      select() { fallbackValue = this.value; } }),
+    body: { appendChild() {}, removeChild() {} },
+    execCommand: () => true
+  };
+  assert.equal(await AI.copyCodeText('fallback code', failing, doc), true);
+  assert.equal(fallbackValue, 'fallback code');
+  assert.equal(await AI.copyCodeText('x', null, null), false);
+});
+
+test('chat AI: bubble render and copy handler are wired in the app', () => {
+  const app = read('../js/app.js');
+  const css = read('../css/app.css');
+  assert.match(app, /window\.AQAI\.renderChatHtml\(message\.content/);
+  assert.match(app, /closest\('\.chat-copy-btn'\)/);
+  assert.match(app, /Tersalin/);
+  assert.match(css, /\.chat-code-block pre\{[^}]*overflow-x:auto/);
+  assert.match(css, /\.chat-copy-btn\{[^}]*min-height:32px/);
 });

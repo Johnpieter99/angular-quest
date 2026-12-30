@@ -338,7 +338,7 @@ test('auth, solution lock, hint max, empty/error states are explicitly handled',
   ]) {
     assert.ok(app.includes(needle), needle);
   }
-  assert.match(app, /hintsShown \+ '\/' \+ s\.hints\[lang\]\.length/);
+  assert.match(app, /hintsShown \+ '\/' \+ adapted\.hints\[lang\]\.length/);
   assert.equal(app.includes("hintsShown + '/3'"), false);
 });
 
@@ -368,12 +368,12 @@ test('layout uses fluid width, aligned header/menu, readable text, narrow one co
   assert.match(css, /--page-pad:clamp/);
   assert.match(css, /\.topbar\{[^}]*min-height:64px;padding:\.55rem var\(--page-pad\)/);
   assert.match(css, /\.main-menu\{[^}]*padding:\.55rem var\(--page-pad\)/);
-  assert.match(css, /\.lesson p,\.lesson li\{max-width:76ch\}/);
+  assert.match(css, /\.lesson p,\.lesson li\{max-width:92ch\}/);
   assert.match(css, /@media \(max-width:980px\)\{\s*\.layout\{grid-template-columns:1fr\}/);
   assert.match(css, /@media \(min-width:1800px\)/);
 });
 
-test('learning path cards stay balanced and aligned', () => {
+test('start cards stay balanced and aligned', () => {
   const css = read('../css/app.css');
   const app = read('../js/app.js');
   assert.match(css,
@@ -390,8 +390,9 @@ test('learning path cards stay balanced and aligned', () => {
   assert.match(css,
     /@media \(max-width:720px\)\{\s*\.path-grid\{grid-template-columns:minmax\(0,1fr\)\}/,
     'mobile path cards stack in one column');
-  assert.equal((app.match(/class="btn primary wide" type="button" data-choose-path=/g) || []).length,
-    2, 'beginner and refresh actions use identical wide-button markup');
+  assert.equal((app.match(/class="btn primary wide" type="button" data-start-learning=/g) || []).length,
+    2, 'both start actions use identical wide-button markup');
+  assert.doesNotMatch(app, /data-choose-path|jalur refresh|refresh path/i);
   assert.match(css, /\.glossary-toolbar\{[^}]*align-items:start\}/,
     'glossary search and category labels start on the same line');
 });
@@ -715,7 +716,7 @@ test('documentation: README is complete, professional, Windows-only, and honest'
   ]) assert.ok(readme.includes(heading), heading);
   for (const feature of [
     '107 stage', '11 world', 'Angular 7 sampai 22', '15 transisi',
-    '122 entri', 'Performance Lab', 'Library Lab', '6 capstone',
+    '123 entri', 'Performance Lab', 'Library Lab', '6 capstone',
     'Scan / Submit API', 'label kemampuan', 'proxy lokal',
     'logout', 'ekspor', 'impor', 'start-windows.bat',
     'angular-quest.db', 'npm test', 'server_e2e.py'
@@ -776,7 +777,7 @@ test('security curriculum: official Angular model and professional appsec covera
     'dependency-audit', 'input-validation']) {
     assert.ok(glossary.find(term), `glossary ${term}`);
   }
-  assert.equal(glossary.ENTRIES.length, 122);
+  assert.equal(glossary.ENTRIES.length, 123);
 });
 
 test('security checker and rubric reject dangerous frontend patterns', () => {
@@ -803,4 +804,31 @@ test('security checker and rubric reject dangerous frontend patterns', () => {
   assert.match(findings, /secret\/API key\/password/);
   assert.match(findings, /Redaksi data sensitif/);
   assert.match(findings, /noopener noreferrer/);
+});
+
+test('foundation flow is full width with separate arrows, roomy grid', () => {
+  const css = read('../css/app.css');
+  const app = read('../js/app.js');
+  assert.match(app, /foundation-flow/);
+  assert.match(app, /flow-arrow/);
+  assert.match(app, /flow-num/);
+  assert.match(css, /\.flow-diagram\{display:flex;align-items:stretch/);
+  assert.match(css, /\.flow-step\{flex:1 1 0;min-width:0/);
+  assert.match(css, /\.flow-arrow\{flex:0 0 auto;align-self:center/);
+  assert.match(css, /\.foundation-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(css, /@media \(max-width:980px\)\{[\s\S]*\.flow-diagram\{flex-direction:column\}/);
+  assert.match(css, /\.flow-arrow\{align-self:center;transform:rotate\(90deg\)\}/);
+  assert.doesNotMatch(css, /\.flow-diagram li:not\(:last-child\)::after\{content:" →"/);
+});
+
+test('stage layout: learn above, practice below, editor full width', () => {
+  const css = read('../css/app.css');
+  const app = read('../js/app.js');
+  assert.match(css, /\.grid\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /@media \(min-width:1800px\)\{\.grid\{grid-template-columns:minmax\(0,1fr\)\}\}/);
+  assert.match(css, /\.practice \.editor-wrap\{width:100%\}/);
+  const lessonAt = app.indexOf('class="grid"><article class="panel lesson"');
+  const practiceAt = app.indexOf('class="panel practice"');
+  assert.ok(lessonAt !== -1 && practiceAt > lessonAt,
+    'lesson panel comes before practice panel in one column');
 });

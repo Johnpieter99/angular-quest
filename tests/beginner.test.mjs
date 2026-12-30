@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -21,7 +21,7 @@ const all = foundation.concat(main);
 const byId = new Map(all.map(s => [s.id, s]));
 const filesOf = (derived, key) => derived.map(f => ({ name: f.name, code: f[key] }));
 
-test('foundation: 24 ordered micro-stages with complete beginner pattern', () => {
+test('foundation: 24 ordered steps with complete beginner pattern', () => {
   assert.equal(foundationWorld.world.id, 0);
   assert.equal(foundation.length, 24);
   assert.deepEqual(foundation.map(s => s.id),
@@ -30,7 +30,14 @@ test('foundation: 24 ordered micro-stages with complete beginner pattern', () =>
     const f = s.foundation;
     assert.ok(f, `stage ${s.id} foundation metadata`);
     for (const lang of ['id', 'en']) {
-      assert.ok(f.outcome[lang].length >= 25, `${s.id} outcome ${lang}`);
+      assert.ok(Array.isArray(f.outcome[lang]) &&
+        f.outcome[lang].length >= 2 && f.outcome[lang].length <= 4,
+        `${s.id} outcome bullets ${lang}`);
+      for (const item of f.outcome[lang]) {
+        assert.ok(item.length >= 12, `${s.id} outcome item`);
+        assert.doesNotMatch(item, /^(Kamu bisa|You can)\b/i,
+          `${s.id} outcome does not repeat Kamu bisa`);
+      }
       assert.ok(f.analogy[lang].length >= 45, `${s.id} analogy ${lang}`);
       assert.ok(f.diagram[lang].length >= 3, `${s.id} diagram ${lang}`);
       assert.ok(f.tryChange[lang].length >= 25, `${s.id} tryChange ${lang}`);
@@ -76,49 +83,29 @@ test('foundation checker: solutions pass clean, starters fail', () => {
   }
 });
 
-test('dependency order: beginner and all refresh tracks have no forward prerequisite', () => {
+test('dependency order: one learning order, no forward prerequisite', () => {
   assert.equal(main.length, 107);
-  const beginner = workspace.learningOrder(
-    { learningPath: 'beginner', refreshTrack: 'modern', version: 22 }, foundation, main);
-  assert.equal(beginner.length, 131);
-  assert.deepEqual(beginner.slice(0, 24), foundation.map(s => s.id));
-  assert.equal(new Set(beginner).size, 131);
-  assert.deepEqual(workspace.validateLearningOrder(beginner), { ok: true, errors: [] });
-
-  for (const [track, version] of [['legacy', 12], ['transition', 15], ['modern', 22]]) {
-    const order = workspace.mainLearningOrder(track, version);
-    assert.equal(order.length, 107, track);
-    assert.equal(new Set(order).size, 107, track);
-    assert.deepEqual(workspace.validateLearningOrder(order),
-      { ok: true, errors: [] }, track);
-    const pos = new Map(order.map((id, i) => [id, i]));
-    for (const id of order) {
-      for (const dep of workspace.stageDependencies(id)) {
-        if (dep >= 1001) continue;
-        assert.ok(pos.get(dep) < pos.get(id), `${track}: ${dep} before ${id}`);
-      }
+  const order = workspace.learningOrder(foundation, main);
+  assert.equal(order.length, 131);
+  assert.deepEqual(order.slice(0, 24), foundation.map(s => s.id));
+  assert.equal(new Set(order).size, 131);
+  assert.deepEqual(workspace.validateLearningOrder(order), { ok: true, errors: [] });
+  const mainOrder = workspace.mainLearningOrder();
+  assert.equal(mainOrder.length, 107);
+  assert.deepEqual(workspace.validateLearningOrder(mainOrder), { ok: true, errors: [] });
+  const pos = new Map(order.map((id, i) => [id, i]));
+  for (const id of order) {
+    for (const dep of workspace.stageDependencies(id)) {
+      assert.ok(pos.get(dep) < pos.get(id), `${dep} before ${id}`);
     }
   }
-
   assert.ok(workspace.stageDependencies(1).every(id => id >= 1001),
     'main stage 1 only assumes foundation');
-  assert.ok(workspace.mainLearningOrder('modern', 22).indexOf(58) <
-    workspace.mainLearningOrder('modern', 22).indexOf(24),
-    'modern control flow before HTTP');
-  assert.ok(workspace.mainLearningOrder('modern', 22).indexOf(61) <
-    workspace.mainLearningOrder('modern', 22).indexOf(24),
-    'modern signal basics before HTTP');
-  assert.ok(workspace.mainLearningOrder('legacy', 12).indexOf(51) >
-    workspace.mainLearningOrder('legacy', 12).indexOf(41),
-    'legacy standalone after RxJS/migration context');
-  const legacy = workspace.mainLearningOrder('legacy', 12);
-  assert.ok(legacy.indexOf(24) < legacy.indexOf(41), 'HTTP before RxJS deepening');
-  assert.ok(legacy.indexOf(41) < legacy.indexOf(37),
-    'Observable before async validator');
-  assert.ok(legacy.indexOf(29) < legacy.indexOf(33), 'auth before guard');
-  assert.ok(legacy.indexOf(42) < legacy.indexOf(34),
-    'RxJS operators before resolver catchError');
-  assert.ok(legacy.indexOf(34) < legacy.indexOf(40), 'resolver before checkout boss');
+  assert.ok(pos.get(24) < pos.get(41), 'HTTP before RxJS deepening');
+  assert.ok(pos.get(41) < pos.get(37), 'Observable before async validator');
+  assert.ok(pos.get(29) < pos.get(33), 'auth before guard');
+  assert.ok(pos.get(51) > pos.get(41), 'standalone after NgModule/RxJS context');
+  assert.ok(pos.get(61) > pos.get(41), 'signal basics after Observable basics');
 });
 
 test('dependency audit: dense stages split and core syntax not demanded early', () => {
@@ -126,8 +113,7 @@ test('dependency audit: dense stages split and core syntax not demanded early', 
     assert.ok(workspace.stageSubsteps(byId.get(id), 'id').length >= 3,
       `stage ${id} substeps`);
   }
-  const order = workspace.learningOrder(
-    { learningPath: 'beginner', refreshTrack: 'modern', version: 22 }, foundation, main);
+  const order = workspace.learningOrder(foundation, main);
   const pos = new Map(order.map((id, i) => [id, i]));
   const introducedAt = {
     interpolation: 1008, propertyBinding: 1009, eventBinding: 1010,
@@ -162,7 +148,7 @@ test('dependency audit: dense stages split and core syntax not demanded early', 
     }
   }
 
-  const mainPos = new Map(workspace.mainLearningOrder('legacy', 12)
+  const mainPos = new Map(workspace.mainLearningOrder()
     .map((id, i) => [id, i]));
   const mainDemand = [
     ['async pipe', 7, /async pipe|\| async/],
@@ -185,7 +171,7 @@ test('dependency audit: dense stages split and core syntax not demanded early', 
     }
   }
   for (const s of main) {
-    assert.ok(workspace.whyStageNow(s, { learningPath: 'refresh' }, 'id').length >= 35,
+    assert.ok(workspace.whyStageNow(s, {}, 'id').length >= 35,
       `stage ${s.id} why now`);
     for (const dep of workspace.stageDependencies(s.id)) {
       assert.ok(byId.has(dep), `stage ${s.id} dependency ${dep} exists`);
@@ -193,51 +179,42 @@ test('dependency audit: dense stages split and core syntax not demanded early', 
   }
 });
 
-test('learning path choice, placement, switching, export/import preserve progress', () => {
-  const base = {
-    completed: { 1: 'done', 1001: 'done' }, drafts: { 2: { files: {} } },
-    attempts: { 1: 2 }, hintsUsed: {}, best: {}, aiChats: { 1: [] },
-    current: 2, lastStage: 2, version: 22, lang: 'id', menu: 'learn',
-    capstones: {}, labs: {}, learningPath: null, refreshTrack: null,
-    placement: null, foundationQuiz: { 1001: { 0: 1 } }
+test('legacy progress migrates to one order without losing data', () => {
+  const legacy = {
+    completed: { 1: 'done', 1001: 'done', 1002: 'done', 1003: 'done' },
+    drafts: { 2: { files: { 'a.ts': 'code' }, active: 'a.ts', version: 7 } },
+    attempts: { 1: [{ at: '2026-01-01', score: 80, complete: true }] },
+    hintsUsed: { 2: 1 }, aiChats: { 1: [{ role: 'user', content: 'halo' }] },
+    foundationQuiz: { 1001: { 0: 1 } },
+    current: 1015, lastStage: 1015, version: 12, lang: 'id', menu: 'learn',
+    learningPath: 'refresh', refreshTrack: 'legacy',
+    placement: { answers: {}, score: 6, recommendation: 'refresh' }
   };
-  const beginner = workspace.chooseLearningPath(base, 'beginner', foundation, main);
-  assert.equal(beginner.learningPath, 'beginner');
-  assert.equal(beginner.current, 1002);
-  assert.deepEqual(beginner.completed, base.completed);
-  assert.deepEqual(beginner.drafts, base.drafts);
-  const refresh = workspace.chooseLearningPath(beginner, 'refresh', foundation, main);
-  assert.equal(refresh.learningPath, 'refresh');
-  assert.equal(refresh.current, 2);
-  assert.deepEqual(refresh.completed, base.completed);
-
-  const allCorrect = Object.fromEntries(
-    workspace.PLACEMENT_QUESTIONS.map(q => [q.id, q.correct]));
-  assert.deepEqual(workspace.scorePlacement(allCorrect),
-    { score: 6, total: 6, recommendation: 'refresh' });
-  assert.deepEqual(workspace.scorePlacement({}),
-    { score: 0, total: 6, recommendation: 'beginner' });
-  assert.equal(workspace.refreshTrackForVersion(12), 'legacy');
-  assert.equal(workspace.refreshTrackForVersion(15), 'transition');
-  assert.equal(workspace.refreshTrackForVersion(22), 'modern');
-
-  const exported = workspace.exportState({
-    ...refresh, placement: { answers: allCorrect, score: 6, recommendation: 'refresh' },
-    ai: { apiKey: 'SECRET-DO-NOT-EXPORT' }
-  });
-  const text = JSON.stringify(exported);
-  assert.ok(!text.includes('SECRET-DO-NOT-EXPORT'));
-  assert.equal(exported.learningPath, 'refresh');
-  assert.equal(exported.placement.score, 6);
-  assert.deepEqual(exported.foundationQuiz, base.foundationQuiz);
-  const imported = workspace.importState({ ai: { apiKey: 'KEEP-LOCAL' } }, exported);
-  assert.equal(imported.learningPath, 'refresh');
-  assert.equal(imported.placement.recommendation, 'refresh');
-  assert.deepEqual(imported.completed, base.completed);
-  assert.equal(imported.ai.apiKey, 'KEEP-LOCAL');
+  const clean = workspace.sanitizeProgress(legacy).state;
+  assert.equal(clean.started, true);
+  assert.equal(clean.current, 1015, 'last position kept');
+  assert.deepEqual(clean.completed, legacy.completed);
+  assert.equal(clean.drafts[2].files['a.ts'], 'code');
+  assert.equal(clean.drafts[2].version, 7);
+  assert.deepEqual(clean.foundationQuiz, legacy.foundationQuiz);
+  assert.equal(clean.aiChats[1][0].content, 'halo');
+  assert.ok(!('learningPath' in clean) && !('refreshTrack' in clean) &&
+    !('placement' in clean), 'old path fields dropped');
+  const exported = workspace.exportState({ ...clean,
+    ai: { key: 'SECRET-DO-NOT-EXPORT' } });
+  assert.ok(!JSON.stringify(exported).includes('SECRET-DO-NOT-EXPORT'));
+  assert.equal(exported.started, true);
+  const imported = workspace.importState({ ai: { key: 'KEEP-LOCAL' } }, exported);
+  assert.deepEqual(imported.completed, legacy.completed);
+  assert.equal(imported.current, 1015);
+  assert.equal(imported.ai.key, 'KEEP-LOCAL');
+  /* Jumping around never changes completed status. */
+  const order = workspace.learningOrder(foundation, main);
+  assert.ok(order.indexOf(1003) < order.indexOf(1012));
+  assert.deepEqual(clean.completed, { 1: 'done', 1001: 'done', 1002: 'done', 1003: 'done' });
 });
 
-test('glossary and AI context support absolute beginners', () => {
+test('glossary and AI context support beginners', () => {
   for (const id of ['browser-html-css-js', 'spa-framework', 'variable-type',
     'function-object-array', 'class-property-method', 'import-export', 'state',
     'property-binding', 'event-binding', 'two-way-binding', 'condition-list',
@@ -260,13 +237,13 @@ test('glossary and AI context support absolute beginners', () => {
       `foundation ${s.id} glossary links`);
   }
   const prompt = ai.buildPrompt({
-    lang: 'id', version: 22, learningPath: 'beginner', refreshTrack: 'modern',
+    lang: 'id', version: 22, position: { position: 8, total: 131 },
     stage: {
       id: 1008, label: 'F8', foundation: true, title: foundation[7].title.id,
       task: foundation[7].task.id, objectives: foundation[7].objectives.id,
       lessonSummary: foundation[7].lesson.id.join(' '),
       prerequisites: ['F7 Anatomi Component (mastered)'],
-      whyNow: workspace.whyStageNow(foundation[7], { learningPath: 'beginner' }, 'id'),
+      whyNow: workspace.whyStageNow(foundation[7], {}, 'id'),
       foundationGuide: {
         outcome: foundation[7].foundation.outcome.id,
         assumed: foundation[7].foundation.assumed.id,
@@ -279,7 +256,8 @@ test('glossary and AI context support absolute beginners', () => {
     files: [], problems: [], hintsUsed: 0, passed: false, history: []
   }, 'Jelaskan lebih sederhana');
   assert.match(prompt, /BEGINNER RULE/);
-  assert.match(prompt, /zero-jargon/);
+  assert.match(prompt, /one sequential path/);
+  assert.match(prompt, /technical terms in English/);
   assert.match(prompt, /exactly one small next step/);
   assert.match(prompt, /do not jump to later concepts/);
 });
@@ -325,5 +303,183 @@ test('README screenshots referenced exist with alt text and sane size', () => {
     const size = statSync(url).size;
     assert.ok(size > 10000 && size < 1500000, `${path} size ${size}`);
     assert.match(path, /\.(png|webp)$/);
+  }
+});
+
+test('copy: plain labels, English technical terms, no forced translations', () => {
+  const app = read('../js/app.js');
+  const readme = read('../README.md');
+  const coverage = read('../docs/COVERAGE.md');
+  const corpus = [app, readme, coverage,
+    ...foundation.map(s => JSON.stringify(s)),
+    ...main.map(s => JSON.stringify(s))].join('\n');
+  for (const forbidden of [
+    'ekspresi template', 'Ekspresi Template', 'pemula absolut',
+    'absolute beginner', 'jalur refresh', 'refresh path', 'era refresh',
+    'micro-stage', 'mental model', 'tangga belajar', 'jembatan berikutnya',
+    'Diasumsikan sudah tahu', 'Kemampuan latihan', 'Kamu akan bisa…',
+    'Oh ternyata', 'Jembatan ke latihannya', 'komponen mandiri',
+    'deteksi perubahan', 'keadaan kosong', 'kontrol formulir',
+    'penjaga rute', 'injeksi dependensi', 'ikatan dua arah'
+  ]) {
+    assert.ok(!corpus.toLowerCase().includes(forbidden.toLowerCase()),
+      `forbidden phrase: ${forbidden}`);
+  }
+  for (const term of ['template expression', 'property binding',
+    'event binding', 'two-way binding', 'component', 'directive', 'pipe',
+    'service', 'dependency injection', 'routing', 'guard', 'resolver',
+    'interceptor', 'observable', 'subscription', 'signal', 'standalone',
+    'NgModule', 'decorator', 'lifecycle', 'change detection', 'state',
+    'form control', 'validator', 'lazy loading', 'bundle', 'build',
+    'runtime', 'compile', 'type checking', 'error', 'framework', 'library',
+    'API', 'HTTP request', 'loading state', 'empty state', 'accessibility',
+    'responsive design', 'performance', 'security', 'authentication',
+    'authorization', 'token', 'cache', 'unit test', 'integration test',
+    'mock', 'assertion', 'deployment', 'environment', 'configuration']) {
+    assert.ok(corpus.toLowerCase().includes(term.toLowerCase()),
+      `English term present: ${term}`);
+  }
+  assert.match(app, /Kamu akan bisa:/);
+  assert.match(app, /Sudah dipelajari sebelumnya/);
+  assert.match(app, /Langkah berikutnya/);
+  assert.match(app, /Yang dilatih/);
+  assert.match(app, /Sebelum stage ini — sudah dipelajari sebelumnya/);
+  assert.doesNotMatch(app, />Prasyarat</);
+  /* Main-stage objectives are concrete verb bullets too. */
+  for (const s of all) {
+    for (const lang of ['id', 'en']) {
+      assert.ok(s.objectives[lang].length >= 2 && s.objectives[lang].length <= 4,
+        `${s.id} objectives count`);
+      for (const item of s.objectives[lang]) {
+        assert.doesNotMatch(item, /^(Kamu bisa|You can)\b/i, `${s.id} objective`);
+      }
+    }
+  }
+});
+
+test('glossary linkify: common words and hyphen parts are not linked', () => {
+  const esc = x => String(x);
+  const html = glossary.linkify(
+    'Data di template dan router-outlet, lalu DI membantu.',
+    esc, glossary.newLinkContext(1));
+  assert.match(html, /Data di <button[^>]*>template<\/button>/);
+  assert.match(html, />router-outlet<\/button>/);
+  assert.doesNotMatch(html, />router<\/button>/);
+  assert.doesNotMatch(html, />di<\/button>/);
+  const hp = glossary.linkify('aplikasi di HP', esc, glossary.newLinkContext(1));
+  assert.equal(hp, 'aplikasi di HP', 'lowercase di is never DI');
+  const di = glossary.linkify('DI di Angular', esc, glossary.newLinkContext(1));
+  assert.match(di, /data-glossary-term="dependency-injection"[^>]*>DI<\/button> di Angular/);
+  const lower = glossary.linkify('spa dan api', esc, glossary.newLinkContext(1));
+  assert.equal(lower, 'spa dan api', 'lowercase acronyms are not linked');
+  const url = glossary.linkify(
+    'https://example.com/template template.html <div class="template"> template',
+    esc, glossary.newLinkContext(1));
+  assert.equal((url.match(/glossary-link/g) || []).length, 1,
+    'only the plain template word links, not URL/file/attribute');
+  assert.match(html, />DI<\/button>/);
+});
+
+test('sidebar status and prerequisite preview keep learner position', () => {
+  const app = read('../js/app.js');
+  const css = read('../css/app.css');
+  const index = read('../index.html');
+  assert.match(app, /is-done/);
+  assert.match(app, /is-current/);
+  assert.match(app, /✓ Selesai/);
+  assert.match(app, /● Sedang dibuka/);
+  assert.match(app, /selesai'\)/);
+  assert.match(css, /\.stage-list button\.is-done\{[^}]*#1d9d55/);
+  assert.match(css, /\.stage-list button\.is-current\{[^}]*outline:2px solid #e6a817/);
+  assert.match(app, /data-preview-stage/);
+  assert.match(app, /openStagePreview/);
+  assert.match(app, /Kembali ke /);
+  assert.match(app, /Buka stage ini/);
+  assert.match(index, /stagePreviewDialog/);
+  /* Preview must not move current/lastStage; only explicit open does. */
+  const previewFn = app.slice(app.indexOf('function openStagePreview'),
+    app.indexOf('function bindStagePreviews'));
+  assert.doesNotMatch(previewFn, /state\.current\s*=/);
+  assert.doesNotMatch(previewFn, /state\.lastStage\s*=/);
+  assert.doesNotMatch(previewFn, /state\.completed\[[^\]]+\]\s*=/);
+});
+
+test('copy: no empty version labels, concrete Angular versions (humanizer)', () => {
+  const corpus = ['../README.md', '../index.html', '../js/app.js',
+    '../js/glossary.js', '../js/version-mode.js',
+    ...readdirSync(new URL('../data/', import.meta.url))
+      .filter(f => f.endsWith('.json')).map(f => `../data/${f}`)]
+    .map(read).join('\n');
+  for (const phrase of ['Angular lama', 'Angular modern', 'tanpa hype',
+    'Era klasik', 'Transisi standalone', 'control flow modern',
+    'Kenapa stage ini sekarang', 'Why this stage now']) {
+    assert.ok(!corpus.includes(phrase), `empty label remains: ${phrase}`);
+  }
+  assert.match(corpus, /Angular 17\+ menulis @if/);
+  assert.match(corpus, /Angular sebelum 14/);
+  assert.match(corpus, /standar sejak Angular 19|default sejak Angular 19|Angular 19/);
+});
+
+test('stage intro is concrete, no empty meta sentences', () => {
+  const corpus = ['../js/workspace.js', '../js/app.js', '../README.md']
+    .map(read).join('\n');
+  for (const phrase of ['tepat satu ide baru', 'hanya memakai ide dari langkah',
+    'adds exactly one new idea', 'placed after its prerequisite concepts',
+    'ditaruh setelah konsep prasyaratnya']) {
+    assert.ok(!corpus.includes(phrase), `empty meta phrase: ${phrase}`);
+  }
+  const spa = foundation.find(s => s.id === 1002);
+  const intro = workspace.stageIntro(spa, 'id');
+  assert.match(intro, /^Di materi ini kamu belajar/);
+  assert.match(intro, /tanpa reload penuh/);
+  assert.match(intro, /klik menu/);
+  assert.match(intro, /URL berubah/);
+  for (const s of [...foundation, ...main]) {
+    const text = workspace.stageIntro(s, 'id');
+    assert.ok(text.length >= 60, `stage ${s.id} intro too thin: ${text}`);
+    assert.ok(workspace.whyStageNow(s, {}, 'id').length >= 25,
+      `stage ${s.id} why concrete`);
+  }
+});
+
+test('outcome verbs describe learning, not lecturing', () => {
+  for (const s of [...foundation, ...main]) {
+    for (const o of s.objectives.id) {
+      assert.ok(!o.startsWith('Menjelaskan'),
+        `stage ${s.id} outcome uses Menjelaskan: ${o}`);
+    }
+    for (const o of s.objectives.en) {
+      assert.ok(!o.startsWith('Explain'),
+        `stage ${s.id} outcome uses Explain: ${o}`);
+    }
+  }
+  const spa = foundation.find(s => s.id === 1002);
+  assert.deepEqual(spa.objectives.id, [
+    'Memahami apa itu SPA',
+    'Memahami peran Angular di aplikasi web',
+    'Membedakan pindah halaman dan meminta data',
+    'Memahami masalah yang Angular bantu rapikan',
+  ]);
+  assert.deepEqual(spa.foundation.outcome.id, spa.objectives.id);
+});
+
+test('F2 SPA is concept-only; routing syntax starts at F18', () => {
+  const spa = foundation.find(s => s.id === 1002);
+  const spaText = JSON.stringify(spa);
+  assert.ok(!spaText.includes('routerLink'),
+    'F2 must not preview routerLink before routing is taught');
+  assert.ok(!spaText.includes('router-outlet'),
+    'F2 must not preview router-outlet before routing is taught');
+  assert.deepEqual(spa.foundation.newConcepts.id, ['SPA', 'framework']);
+  assert.deepEqual(spa.foundation.newSyntax.id, ['Tidak ada sintaks baru']);
+  const routing = foundation.find(s => s.id === 1018);
+  assert.ok(JSON.stringify(routing).includes('routerLink'));
+  assert.ok(JSON.stringify(routing).includes('router-outlet'));
+  for (const s of foundation.slice(0, 17)) {
+    const quizText = JSON.stringify(s.foundation.quiz);
+    assert.ok(!quizText.includes('routerLink'),
+      `stage ${s.id} quiz previews routerLink before F18`);
+    assert.ok(!quizText.includes('router-outlet'),
+      `stage ${s.id} quiz previews router-outlet before F18`);
   }
 });
