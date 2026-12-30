@@ -56,7 +56,7 @@ Angka di tabel adalah isi paket saat ini, bukan target atau janji pengembangan b
 
 ![Menu Latihan bareng AI Angular Quest](docs/assets/ai-practice.png)
 
-*Latihan bareng AI: pilih materi F1–F24 atau Stage 1–107, pilih jenis latihan, lalu AI membuat soal dari materi itu.*
+*Latihan bareng AI dengan jenis Code review terpilih: konteks pull request, code read-only bernomor baris, dan editor untuk menulis review. Data soal pada screenshot adalah contoh mock lokal.*
 
 ![Detail Kamus Istilah Angular Quest](docs/assets/glossary-detail.png)
 
@@ -342,12 +342,15 @@ Jenis latihan yang tersedia:
 - Cari bug.
 - Tulis code dari awal.
 - Studi kasus kecil.
+- Code review: membaca code seperti reviewer, menulis temuan beserta lokasi, dampak, dan saran perbaikan.
 
 Pengguna juga memilih tingkat kesulitan mudah, sedang, atau sulit; jumlah soal 1, 3, 5, atau 10; dan fokus tambahan bila ada. AI diarahkan hanya memakai konsep sampai materi terpilih, tidak memakai konsep stage sesudahnya, dan menulis code sesuai versi Angular yang dipilih di dropdown atas. Bahasa soal bahasa Indonesia natural, istilah teknis Angular tetap English.
 
-Alurnya: pilih materi, pilih jenis, tekan **Buat soal**, kerjakan satu per satu, buka hint bertahap bila perlu, tekan **Periksa jawaban**, baca feedback dan penjelasan, lanjut ke soal berikutnya, lalu buat soal baru bila mau. Code block memiliki tombol **Copy**. Latihan code memakai editor full-width; jawaban pilihan ganda, potongan code, tebak hasil, dan cari bug dinilai dari kunci terstruktur, sedangkan jawaban code diperiksa kriteria lokal dan diagnostik versi.
+Alurnya: pilih materi, pilih jenis dari dropdown, tekan **Buat soal**, kerjakan satu per satu, buka hint bertahap bila perlu, tekan **Periksa jawaban**, baca feedback dan penjelasan, lanjut ke soal berikutnya, lalu buat soal baru bila mau. Code block memiliki tombol **Copy**. Latihan code memakai editor full-width; jawaban pilihan ganda, potongan code, tebak hasil, dan cari bug dinilai dari kunci terstruktur, sedangkan jawaban code diperiksa kriteria lokal dan diagnostik versi.
 
-AI diminta mengembalikan JSON terstruktur. Aplikasi memvalidasi jumlah soal, pilihan, kunci, hint, penjelasan, starter, solusi, dan pola pemeriksaan sebelum soal ditampilkan. Bila JSON rusak, aplikasi meminta AI memperbaikinya sekali. Bila masih rusak, soal tidak ditampilkan dan error dijelaskan.
+Pada **Code review**, AI membuat konteks tugas atau pull request singkat dan satu file code read-only bernomor baris. Code itu hanya memakai konsep sampai materi terpilih dan sintaks versi Angular yang dipilih. Di dalamnya ada campuran bug atau risiko nyata dan bagian yang sebenarnya aman, supaya pengguna belajar tidak asal menuduh code yang benar. Pengguna menulis review di editor dengan struktur lokasi atau baris, masalah, dampak, dan saran perbaikan untuk tiap temuan. AI lalu menilai review itu secara semantik terhadap temuan kunci: temuan yang tertangkap, temuan yang terlewat, komentar yang keliru atau tidak relevan, kualitas saran perbaikan, skor, dan langkah latihan berikutnya. Review kosong, template kosong, atau komentar generik seperti "code sudah bagus" ditolak lokal dan tidak bisa lolos. Bila 9Router belum terhubung, menu tetap terbuka dan menjelaskan cara menghubungkannya; aplikasi tidak pura-pura membuat atau menilai soal.
+
+AI diminta mengembalikan JSON terstruktur. Aplikasi memvalidasi jumlah soal, pilihan, kunci, hint, penjelasan, starter, solusi, dan pola pemeriksaan sebelum soal ditampilkan. Soal Code review juga divalidasi ketat: konteks, file dan bahasa code, 2–5 temuan kunci dengan severity, lokasi, rentang baris yang benar-benar ada, masalah, dampak, saran, 1–3 bagian aman, dan kriteria penilaian berbobot total 100. Hasil penilaian Code review juga harus JSON terstruktur dan setiap temuan kunci wajib tercatat tertangkap atau terlewat tepat sekali. Bila JSON rusak, aplikasi meminta AI memperbaikinya sekali. Bila masih rusak, soal tidak ditampilkan dan error dijelaskan.
 
 Menu ini memakai Base URL, API key, dan model 9Router yang sama dengan Chat AI. Bila key atau model belum ada, menu tetap terbuka dan menjelaskan langkah menghubungkannya; aplikasi tidak pura-pura membuat soal AI. Riwayat latihan selesai menyimpan materi, jenis, skor, dan tanggal per akun atau guest, tanpa menyimpan API key.
 
@@ -433,7 +436,7 @@ Riwayat Chat AI termasuk dalam progress yang diekspor setelah API key disaring. 
 | --- | --- | --- | --- |
 | **Belajar** | Membaca materi stage, memilih versi Angular, membuka istilah, dan mengerjakan latihan | Menampilkan materi, mode versi, editor, Problems, feedback, hint, solusi setelah lulus, dan Chat AI | Menghubungkan konsep dengan praktik dalam satu tempat |
 | **Latihan** | Memfilter stage berdasarkan jenis latihan | Menampilkan daftar melengkapi kode, memperbaiki kode, menulis dari awal, atau boss stage | Mengulang jenis tantangan tertentu tanpa mencari satu per satu |
-| **Latihan bareng AI** | Memilih materi, jenis, kesulitan, jumlah soal, dan fokus tambahan | AI membuat soal terstruktur dari materi terpilih; jawaban diperiksa lokal dan riwayat skor disimpan | Berlatih lagi pada materi tertentu tanpa menunggu stage berikutnya |
+| **Latihan bareng AI** | Memilih materi, jenis, kesulitan, jumlah soal, dan fokus tambahan | AI membuat soal terstruktur dari materi terpilih; jawaban diperiksa lokal, review dinilai AI terhadap temuan kunci, dan riwayat skor disimpan | Berlatih lagi pada materi tertentu tanpa menunggu stage berikutnya |
 | **Review** | Membuka stage yang pernah dicoba tetapi belum lulus atau sudah waktunya diulang | Menyusun antrean percobaan ulang dan pengulangan; pengguna dapat menandai stage sudah diulang | Membantu mengingat kembali materi yang belum kuat |
 | **Referensi** | Membaca urutan belajar, timeline Angular, dan cheat sheet; mencari topik referensi | Menampilkan ringkasan versi, contoh sintaks cepat, dan jalan pintas ke Kamus Istilah | Menjadi pegangan cepat saat lupa sintaks atau urutan belajar |
 | **Kamus Istilah** | Mencari istilah atau memilih kategori | Menampilkan arti, fungsi, waktu pemakaian, contoh, jebakan, dan stage terkait | Menjelaskan istilah tanpa memaksa pengguna keluar dari aplikasi |
@@ -525,7 +528,7 @@ Fungsi file penting:
 - `js/compiler.js` memuat TypeScript compiler lokal saat pemeriksaan pertama.
 - `js/feedback.js` menyusun penilaian berlapis, rubric kualitas, dan perbandingan referensi.
 - `js/ai.js` mengatur prompt Chat AI, parsing model, label kemampuan, cache, dan klasifikasi error 9Router.
-- `js/ai-practice.js` mengatur jenis Latihan bareng AI, prompt soal terstruktur, validasi JSON, scoring lokal, dan sanitasi riwayat latihan.
+- `js/ai-practice.js` mengatur jenis Latihan bareng AI termasuk Code review, prompt soal dan penilaian terstruktur, validasi JSON, scoring lokal, gerbang review kosong/generik, dan sanitasi riwayat latihan.
 - `js/glossary.js` berisi Kamus Istilah, pencarian, dan penanda istilah di materi.
 - `js/reference.js` berisi timeline versi, transisi versi, cheat sheet, lab, dan capstone.
 - `js/version-mode.js` berisi profil serta contoh adaptasi untuk versi Angular terpilih.
