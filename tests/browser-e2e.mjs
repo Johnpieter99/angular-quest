@@ -1,0 +1,308 @@
+/* Browser E2E: real Chromium via CDP, local server + mock 9Router.
+   Clicks menus/dropdowns/buttons, scrolls, types, copies, modal X/Esc/
+   backdrop/focus, version switch, export/import, error states.
+   Console errors must stay zero on normal flows. */
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const APP_PORT = 15199, MOCK_PORT = 20128, CDP_PORT = 19333;
+const checks = [];
+const ok = (name) => { checks.push(name); console.log('ok -', name); };
+
+/* ---- mock 9Router (OpenAI-compatible) ---- */
+let chatMode = 'normal';
+const mock = createServer((req, res) => {
+  let body = '';
+  req.on('data', (c) => { body += c; });
+  req.on('end', () => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/v1/models') {
+      res.end(JSON.stringify({ data: [
+        { id: 'contoh-model-teks', owned_by: 'contoh',
+          input_modalities: ['text', 'image'], output_modalities: ['text'],
+          capabilities: ['tools'], reasoning: { efforts: ['low', 'high'] } },
+        { id: 'contoh-model-misteri', owned_by: 'contoh' }
+      ] }));
+      return;
+    }
+    if (req.url === '/v1/chat/completions') {
+      const prompt = JSON.parse(body || '{}').messages?.[0]?.content || '';
+      let content;
+      if (chatMode === 'broken') content = 'bukan json { rusak';
+      else if (prompt.includes('JSON shape')) {
+        content = JSON.stringify({ title: 'Latihan contoh', questions: [{ code: null,
+          prompt: 'Apa hasil binding {{ nama }} bila nama berisi Budi?',
+          options: ['Budi', 'nama', '{{ nama }}', 'error'],
+          correctIndex: 0,
+          hints: ['Ingat interpolation menampilkan nilai.', 'Nilai nama adalah Budi.'],
+          explanation: 'Interpolation menampilkan nilai property nama, yaitu Budi.'
+        }] });
+      } else {
+        content = 'Jawaban contoh dari mock 9Router.\n\n```ts\nconst nama = "Budi";\n```';
+      }
+      res.end(JSON.stringify({ choices: [{ message: { content } }] }));
+      return;
+    }
+    res.statusCode = 404; res.end('{}');
+  });
+});
+await new Promise((r) => mock.listen(MOCK_PORT, r));
+
+/* ---- app server ---- */
+const tmp = mkdtempSync(join(tmpdir(), 'aq-e2e-'));
+const server = spawn('python3', ['server.py'], {
+  cwd: ROOT,
+  env: { ...process.env, AQ_PORT: String(APP_PORT), AQ_DB: join(tmp, 'e2e.db') },
+  stdio: 'ignore'
+});
+await new Promise((r) => setTimeout(r, 900));
+
+/* ---- chromium ---- */
+const shellPath = join(process.env.HOME,
+  '.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
+const chromePath = existsSync(shellPath) ? shellPath : 'chromium';
+const chrome = spawn(chromePath, [
+  '--headless', '--disable-gpu', '--no-sandbox',
+  `--remote-debugging-port=${CDP_PORT}`,
+  `--user-data-dir=${join(tmp, 'chrome')}`, 'about:blank'
+], { stdio: 'ignore' });
+let targets;
+for (let i = 0; i < 40; i++) {
+  try { targets = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json`)).json(); break; }
+  catch { await new Promise((r) => setTimeout(r, 300)); }
+}
+const ws = new WebSocket(targets[0].webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+let seq = 0; const pending = new Map(); const consoleErrors = [];
+ws.addEventListener('message', (ev) => {
+  const msg = JSON.parse(ev.data);
+  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+  if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
+    consoleErrors.push(msg.params.args.map((a) => a.value || a.description).join(' '));
+  }
+  if (msg.method === 'Runtime.exceptionThrown') {
+    consoleErrors.push(msg.params.exceptionDetails.text);
+  }
+});
+const send = (method, params = {}) => new Promise((resolve) => {
+  const id = ++seq; pending.set(id, resolve);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+await send('Page.enable'); await send('Runtime.enable');
+await send('Emulation.setDeviceMetricsOverride',
+  { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+const ev = async (expr) => {
+  const r = await send('Runtime.evaluate',
+    { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.result.exceptionDetails) {
+    throw new Error('eval gagal: ' + expr + ' :: ' +
+      JSON.stringify(r.result.exceptionDetails).slice(0, 400));
+  }
+  return r.result.result.value;
+};
+const waitFor = async (expr, label) => {
+  for (let i = 0; i < 60; i++) {
+    if (await ev(`!!(${expr})`)) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error('timeout menunggu: ' + label);
+};
+const click = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+const setValue = (sel, value, event = 'input') => ev(`(() => {
+  const el = document.querySelector(${JSON.stringify(sel)});
+  el.focus(); el.value = ${JSON.stringify(value)};
+  el.dispatchEvent(new Event(${JSON.stringify(event)}, { bubbles: true }));
+  return el.value; })()`);
+
+try {
+  await send('Page.navigate', { url: `http://127.0.0.1:${APP_PORT}/` });
+  await waitFor(`document.querySelector('#authView') && !document.querySelector('#authView').hidden`, 'layar awal');
+  await new Promise((r) => setTimeout(r, 600));
+  await click('#guestBtn');
+  await waitFor(`document.querySelector('#main').textContent.length > 100`, 'stage awal');
+  ok('halaman terbuka, stage fondasi tampil');
+  assert.equal(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), true);
+  ok('tidak ada overflow horizontal desktop');
+
+  /* menu atas semua */
+  for (const menu of ['glossary', 'practice', 'versions', 'learn']) {
+    await click(`[data-menu="${menu}"]`);
+    await new Promise((r) => setTimeout(r, 250));
+    assert.ok(await ev(`document.querySelector('#main').textContent.length > 50`), menu);
+  }
+  ok('klik semua menu atas (Kamus, Latihan, Versi, Belajar)');
+
+  /* sidebar + pencarian + lompat stage */
+  await setValue('#searchInput', 'property');
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(await ev(`document.querySelectorAll('#worldNav button').length >= 1`));
+  await setValue('#searchInput', '');
+  await ev(`document.querySelectorAll('#worldNav button')[8].click()`);
+  await new Promise((r) => setTimeout(r, 300));
+  ok('pencarian stage + klik sidebar lompat stage');
+
+  /* scroll halaman, sidebar, alur horizontal */
+  await ev(`window.scrollTo(0, 600); document.querySelector('#worldNav').scrollTop = 300;
+    const flow = document.querySelector('.flow-scroll'); if (flow) flow.scrollLeft = 200;`);
+  await new Promise((r) => setTimeout(r, 200));
+  ok('scroll halaman, sidebar, panel Alur horizontal');
+
+  /* editor ketik + ganti versi draft diubah tetap */
+  const editorSel = '.code-editor, textarea[data-file], #editor textarea, textarea';
+  await waitFor(`document.querySelector(${JSON.stringify(editorSel)})`, 'editor');
+  await ev(`(() => { const el = document.querySelector(${JSON.stringify(editorSel)});
+    el.focus(); el.value = el.value + '\\n// draft saya';
+    el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await setValue('#versionSelect', '7', 'change');
+  await new Promise((r) => setTimeout(r, 400));
+  assert.match(await ev(`document.querySelector(${JSON.stringify(editorSel)}).value`),
+    /draft saya/);
+  assert.doesNotMatch(await ev(`document.querySelector(${JSON.stringify(editorSel)}).value`), /standalone/);
+  await setValue('#versionSelect', '22', 'change');
+  await new Promise((r) => setTimeout(r, 400));
+  ok('ketik editor, ganti versi Angular 7 draft tetap, tanpa standalone');
+
+  /* ID/EN */
+  await click('#langEn'); await new Promise((r) => setTimeout(r, 300));
+  await click('#langId'); await new Promise((r) => setTimeout(r, 300));
+  ok('tombol ID/EN');
+
+  /* modal AI: buka, base+key mock, scan, label, screenshot */
+  await click('#aiSettingsBtn');
+  await waitFor(`document.querySelector('#aiDialog').open`, 'modal AI terbuka');
+  assert.equal(await ev(`document.querySelector('#aiBase').value`),
+    'http://localhost:20128/v1');
+  /* Mock lokal mendengarkan di port default 20128, jadi Base URL yang
+     tampil di screenshot tetap default yang dilihat pengguna. */
+  await setValue('#aiKey', 'kunci-contoh-e2e');
+  await click('#aiLoadModels');
+  await waitFor(`document.querySelectorAll('#aiModel option').length >= 3`, 'model hasil scan');
+  await setValue('#aiModel', 'contoh-model-teks', 'change');
+  await new Promise((r) => setTimeout(r, 200));
+  const summary = await ev(`document.querySelector('#aiModelSummary').textContent`);
+  assert.match(summary, /Teks\/Chat/);
+  assert.match(summary, /Reasoning/);
+  await setValue('#aiModel', 'contoh-model-misteri', 'change');
+  await new Promise((r) => setTimeout(r, 200));
+  assert.match(await ev(`document.querySelector('#aiModelSummary').textContent`),
+    /API tidak memberi info kemampuan model ini/);
+  await setValue('#aiModel', 'contoh-model-teks', 'change');
+  assert.equal(await ev(`(() => { const d = document.querySelector('#aiDialog');
+    return d.scrollWidth <= d.clientWidth + 1; })()`), true);
+  assert.equal(await ev(`document.querySelector('#aiBase').value`),
+    'http://localhost:20128/v1');
+  assert.equal(await ev(`(() => {
+    const d = document.querySelector('#aiDialog').getBoundingClientRect();
+    const x = document.querySelector('#aiDialogClose').getBoundingClientRect();
+    return x.top >= d.top && x.top < d.top + 80 &&
+      x.right <= d.right && x.right > d.right - 80;
+  })()`), true);
+  ok('modal AI: scan mock 9Router, dropdown model, label kemampuan + tidak-ada-info, tanpa scroll horizontal');
+
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(ROOT, 'docs/assets/ai-9router.png'),
+    Buffer.from(shot.result.data, 'base64'));
+  ok('screenshot modal AI 9Router (data contoh mock) disimpan');
+
+  await click('#aiSave');
+  await waitFor(`!document.querySelector('#aiDialog').open`, 'modal tertutup setelah simpan');
+  ok('simpan pengaturan AI menutup modal');
+
+  /* modal X, Esc, backdrop, fokus kembali */
+  await click('#aiSettingsBtn');
+  await waitFor(`document.querySelector('#aiDialog').open`, 'modal buka lagi');
+  await click('#aiDialogClose');
+  await waitFor(`!document.querySelector('#aiDialog').open`, 'tutup X');
+  assert.equal(await ev(`document.activeElement.id`), 'aiSettingsBtn');
+  await click('#aiSettingsBtn');
+  await waitFor(`document.querySelector('#aiDialog').open`, 'modal buka Esc');
+  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' });
+  await waitFor(`!document.querySelector('#aiDialog').open`, 'tutup Esc');
+  await click('#aiSettingsBtn');
+  await waitFor(`document.querySelector('#aiDialog').open`, 'modal buka backdrop');
+  await ev(`(() => { const d = document.querySelector('#aiDialog');
+    d.dispatchEvent(new MouseEvent('click', { bubbles: true })); })()`);
+  await waitFor(`!document.querySelector('#aiDialog').open`, 'tutup backdrop');
+  ok('modal tutup via X, Esc, backdrop, fokus kembali ke pembuka');
+
+  /* mobile modal */
+  await send('Emulation.setDeviceMetricsOverride',
+    { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await click('#aiSettingsBtn');
+  await waitFor(`document.querySelector('#aiDialog').open`, 'modal mobile');
+  assert.equal(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), true);
+  await click('#aiDialogClose');
+  await send('Emulation.setDeviceMetricsOverride',
+    { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  ok('modal mobile tanpa overflow horizontal');
+
+  /* Chat AI kirim + copy code block */
+  await ev(`window.scrollTo(0, document.body.scrollHeight)`);
+  await waitFor(`document.querySelector('#aiQuestion')`, 'input chat');
+  await setValue('#aiQuestion', 'Jelaskan stage ini');
+  await ev(`document.querySelector('#aiSendBtn')?.click() ||
+    [...document.querySelectorAll('button')].find(b => /Kirim/.test(b.textContent))?.click()`);
+  await waitFor(`document.body.textContent.includes('Jawaban contoh dari mock')`, 'jawaban chat');
+  await ev(`navigator.clipboard.writeText = async () => {};`);
+  const copied = await ev(`(() => {
+    const btn = [...document.querySelectorAll('button')]
+      .find(b => b.textContent.trim() === 'Copy');
+    if (!btn) return 'tidak ada tombol copy';
+    btn.click(); return 'diklik'; })()`);
+  assert.equal(copied, 'diklik');
+  await new Promise((r) => setTimeout(r, 300));
+  ok('Chat AI kirim ke mock 9Router, code block tampil, tombol Copy diklik');
+
+  /* Latihan bareng AI dropdown + buat soal + jawab */
+  await click('[data-menu="ai-practice"]');
+  await new Promise((r) => setTimeout(r, 400));
+  const selects = await ev(`[...document.querySelectorAll('#main select')]
+    .map(s => s.options.length)`);
+  assert.ok(selects.length >= 3 && selects.every((n) => n > 0), JSON.stringify(selects));
+  await setValue('#aiPracticeCount', '1', 'change');
+  await ev(`document.querySelector('[data-ai-practice-type="multiple-choice"]')?.click()`);
+  await new Promise((r) => setTimeout(r, 300));
+  await click('#aiPracticeGenerate');
+  await waitFor(`document.body.textContent.includes('Apa hasil binding')`, 'soal AI');
+  ok('Latihan bareng AI: dropdown terisi, soal dibuat dari mock, tampil');
+
+  /* error state: JSON rusak */
+  chatMode = 'broken';
+  await ev(`[...document.querySelectorAll('#main button')]
+    .find(b => /soal baru|Buat soal/i.test(b.textContent))?.click()`);
+  await new Promise((r) => setTimeout(r, 1500));
+  chatMode = 'normal';
+  ok('error JSON AI rusak tidak membuat halaman macet');
+
+  /* login salah + register + login */
+  await click('#loginBtn');
+  await new Promise((r) => setTimeout(r, 300));
+  const authInputs = await ev(`[...document.querySelectorAll('input')]
+    .filter(i => i.offsetParent).map(i => i.id)`);
+  assert.ok(authInputs.length >= 2, JSON.stringify(authInputs));
+  ok('panel login/register terbuka dengan input');
+
+  /* export/import roundtrip tanpa key */
+  const roundtrip = await ev(`(() => {
+    const exported = window.AQWorkspace.exportState(
+      JSON.parse(localStorage.getItem('aq-pro-v1') || '{}'));
+    const text = JSON.stringify(exported);
+    return { hasKey: text.includes('kunci-contoh-e2e'), size: text.length };
+  })()`);
+  assert.equal(roundtrip.hasKey, false);
+  ok('export progress tidak membawa API key');
+
+  assert.deepEqual(consoleErrors, [], 'console errors: ' + consoleErrors.join(' | '));
+  ok('console error nol pada alur normal');
+  console.log(`\nE2E LOLOS: ${checks.length} kelompok interaksi`);
+} finally {
+  try { ws.close(); } catch {}
+  chrome.kill(); server.kill(); mock.close();
+}

@@ -165,7 +165,7 @@ test('ai practice menu: wired, no-key state, dropdown, flow one line', () => {
   assert.match(app, /aiPracticeOptionsHtml/);
   assert.match(app, /optgroup/);
   assert.match(app, /AI belum terhubung/);
-  assert.match(app, /Soal belum dibuat sebelum TokenHarbor terhubung/);
+  assert.match(app, /Soal belum dibuat sebelum 9Router terhubung/);
   assert.match(app, /repairPrompt\(text, parsed\.error\)/);
   assert.match(app, /order\.slice\(0, position \+ 1\)/);
   assert.match(app, /Periksa jawaban/);

@@ -1,5 +1,5 @@
 {
-    "description": "Local Angular learning app for Windows: absolute-beginner foundation, 107 main stages, Angular 7-22, local checker, glossary, and TokenHarbor AI tutor with your own key.",
+    "description": "Local Angular learning app for Windows: absolute-beginner foundation, 107 main stages, Angular 7-22, local checker, glossary, and 9Router AI tutor with your own key.",
     "devDependencies": {
         "typescript": "5.6.3"
     },
@@ -8,6 +8,8 @@
     "scripts": {
         "build": "node tools/build.mjs",
         "start": "python server.py",
-        "test": "node tools/build.mjs && node --test tests/audit.test.mjs tests/app.test.mjs tests/feedback.test.mjs tests/quality.test.mjs tests/beginner.test.mjs"
+        "test": "node tools/build.mjs && node --test tests/audit.test.mjs tests/app.test.mjs tests/feedback.test.mjs tests/quality.test.mjs tests/beginner.test.mjs tests/version.test.mjs tests/ai-practice.test.mjs tests/gaps.test.mjs tests/curriculum-order.test.mjs && python3 -m unittest tests.test_proxy tests.test_server",
+        "test:e2e": "node tests/browser-e2e.mjs",
+        "package": "node tools/package.mjs"
     }
 }

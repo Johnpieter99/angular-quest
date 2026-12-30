@@ -241,21 +241,11 @@ test('import validation rejects foreign/empty files and sanitizes corrupt progre
   assert.equal(imported.hintsUsed[1], 0);
 });
 
-test('AI model scan data, quota states, prompt version rule, cancel/error UI wiring', () => {
+test('AI model scan data, prompt version rule, cancel/error UI wiring', () => {
   assert.deepEqual(ai.extractModels({ data: [{ id: 'z-model' }, { id: 'a-model' }, {}] }),
     ['a-model', 'z-model']);
   assert.deepEqual(ai.extractModels({ data: [] }), []);
-  const exhausted = ai.parseAllowance({
-    activated: true, used_pct: 100, exhausted: true,
-    on_plan: true, plan_name: 'Pass', plan_used_pct: 25,
-    plan_exhausted: false, reset_at: '2026-12-31T00:00:00Z'
-  });
-  assert.equal(exhausted.freeRemainingPct, 0);
-  assert.equal(exhausted.freeExhausted, true);
-  assert.equal(exhausted.planRemainingPct, 75);
-  const inactive = ai.parseAllowance({ activated: false });
-  assert.equal(inactive.freeRemainingPct, null);
-  assert.equal(inactive.activated, false);
+  assert.equal(ai.endpoint('allowance', { protocol: 'http:', hostname: 'localhost' }), '');
 
   const prompt = ai.buildPrompt({
     mode: 'explain', lang: 'id', version: 7,
@@ -454,14 +444,14 @@ test('design system keeps buttons, menus, and cards aligned', () => {
     'quick-prompt buttons keep the standard button shape');
 });
 
-test('logout then login keeps local TokenHarbor key and scanned model', () => {
+test('logout then login keeps local 9Router key and scanned model', () => {
   const app = read('../js/app.js');
   assert.match(app, /AI_SETTINGS_KEY = 'aq-ai-settings-v1'/);
   assert.match(app, /function loadAiSettings\(\)/);
   assert.match(app, /function saveAiSettings\(ai\)/);
   assert.match(app, /saveAiSettings\(state\.ai\)/);
   assert.match(app, /var separateAi = loadAiSettings\(\)/);
-  assert.match(app, /if \(separateAi && separateAi\.key\) merged\.ai = separateAi/);
+  assert.match(app, /if \(separateAi\) merged\.ai = separateAi/);
   const logoutStart = app.indexOf("$('logoutBtn').addEventListener");
   const logoutEnd = app.indexOf("$('authForm').addEventListener", logoutStart);
   const logout = app.slice(logoutStart, logoutEnd);
@@ -484,7 +474,7 @@ test('model scan capability labels only from explicit API metadata', () => {
   const details = ai.extractModelDetails({ data: [
     { id: 'text-model', owned_by: 'provider', modalities: ['text'],
       reasoning: { efforts: ['low', 'high'], default_effort: 'high' },
-      covered_by_plans: ['Office Pass'] },
+    },
     { id: 'image-model', capabilities: ['image_generation'] },
     { id: 'vision-model', input_modalities: ['text', 'image'] },
     { id: 'video-model', output_modalities: ['video'] },
@@ -496,7 +486,6 @@ test('model scan capability labels only from explicit API metadata', () => {
   const byId = Object.fromEntries(details.map(m => [m.id, m]));
   assert.deepEqual(byId['text-model'].capabilities,
     ['Teks/Chat', 'Reasoning (low, high)']);
-  assert.deepEqual(byId['text-model'].coveredByPlans, ['Office Pass']);
   assert.deepEqual(byId['image-model'].capabilities, ['Gambar (output)']);
   assert.ok(byId['vision-model'].capabilities.includes('Gambar'));
   assert.deepEqual(byId['video-model'].capabilities, ['Video']);
@@ -512,14 +501,14 @@ test('model scan capability labels only from explicit API metadata', () => {
   assert.match(index, /Scan \/ Submit API/);
   assert.match(index, /id="aiModelDetails"/);
   assert.match(app, /extractModelDetails\(data, state\.lang\)/);
-  assert.match(app, /API tidak memberikan informasi kemampuan\/fungsi model ini/);
+  assert.match(app, /API tidak memberi info kemampuan model ini/);
   assert.match(app, /data-ai-model-card/);
   assert.match(app, /Tersedia dari API/);
 });
 
 
 test('AI chat history is per-stage, bounded, persistent, and never exports the API key', () => {
-  const secret = 'SECRET-TOKENHARBOR-KEY';
+  const secret = 'SECRET-9ROUTER-KEY';
   let stage32 = [];
   stage32 = workspace.appendChatMessage(stage32, {
     role: 'user', content: `Kenapa loadChildren? key=${secret}`,
@@ -708,7 +697,7 @@ test('documentation: README is complete, professional, Windows-only, and honest'
     '## Kurikulum', '## Materi security Angular',
     '## Pilihan versi Angular', '## Editor, compiler, dan cara penilaian',
     '## Kamus Istilah', '## Chat AI per stage',
-    '## TokenHarbor: API key, model, dan kuota',
+    '## 9Router: connect, API key, dan model',
     '## Akun lokal, progress, dan backup', '## Menu dan fungsi aplikasi',
     '## Keamanan dan privasi', '## Struktur folder',
     '## Menjalankan test pengembang', '## Batas aplikasi',
