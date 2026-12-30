@@ -121,7 +121,26 @@
       'never the sole judge, and you must not claim a stage passed/failed against the local result. ' +
       'Answers do not need to match a reference solution exactly; many implementations can be correct, ' +
       'and merely running is not enough (architecture, security, performance, accessibility matter). ' +
-      'Selected Angular version: ' + ctx.version + '. Stage ' + ctx.stage.id + ': ' + ctx.stage.title + '.\n' +
+      'Selected Angular version: ' + ctx.version + '. Stage ' +
+      (ctx.stage.label || ctx.stage.id) + ': ' + ctx.stage.title + '.\n' +
+      'Learning path: ' + (ctx.learningPath || 'not chosen') +
+      (ctx.refreshTrack ? ' (' + ctx.refreshTrack + ' track)' : '') + '.\n' +
+      (ctx.learningPath === 'beginner' || ctx.stage.foundation
+        ? 'BEGINNER RULE: assume no prior Angular knowledge beyond the listed prerequisites. ' +
+          'Explain in zero-jargon simple language, define every technical term immediately, ' +
+          'give exactly one small next step, use a tiny example, and do not jump to later concepts ' +
+          '(signals, RxJS operators, NgRx, SSR, architecture) unless this stage explicitly teaches them. ' +
+          'If a prerequisite is not mastered, gently point back to it before adding new ideas.\n'
+        : 'REFRESH RULE: be concise, but never skip prerequisites. Connect new syntax to the older pattern when relevant and respect the target Angular era.\n') +
+      'Prerequisites: ' + truncate((ctx.stage.prerequisites || []).join('; '), 700) + '\n' +
+      'Why this stage now: ' + truncate(ctx.stage.whyNow || '', 500) + '\n' +
+      (ctx.stage.foundationGuide
+        ? 'Foundation guide: outcome=' + truncate(ctx.stage.foundationGuide.outcome, 300) +
+          '; assumed=' + truncate((ctx.stage.foundationGuide.assumed || []).join(', '), 300) +
+          '; new concepts=' + truncate((ctx.stage.foundationGuide.newConcepts || []).join(', '), 300) +
+          '; new syntax=' + truncate((ctx.stage.foundationGuide.newSyntax || []).join(', '), 300) +
+          '; bridge=' + truncate(ctx.stage.foundationGuide.bridge, 300) + '\n'
+        : '') +
       'Version rule: answer using syntax/APIs available in Angular ' + ctx.version +
       '. If the learner asks about a newer API, say clearly it is unavailable or experimental in Angular ' +
       ctx.version + ', name the version where it arrives/stabilises, and give the Angular ' +

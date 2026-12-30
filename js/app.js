@@ -7,9 +7,20 @@
 (function () {
   'use strict';
   var WORLDS = window.AQ_CURRICULUM || [];
+  var FOUNDATION_WORLD = window.AQ_FOUNDATION || { world: { id: 0,
+    title: { id: 'Fondasi Pemula Absolut', en: 'Absolute Beginner Foundation' } },
+    stages: [] };
   var STAGES = [];
+  var FOUNDATION_STAGES = [];
+  FOUNDATION_WORLD.stages.forEach(function (stage) {
+    stage._world = FOUNDATION_WORLD.world;
+    stage._foundation = true;
+    FOUNDATION_STAGES.push(stage);
+  });
+  FOUNDATION_STAGES.sort(function (a, b) { return a.id - b.id; });
   WORLDS.forEach(function (w) { w.stages.forEach(function (s) { s._world = w.world; STAGES.push(s); }); });
   STAGES.sort(function (a, b) { return a.id - b.id; });
+  var ALL_STAGES = FOUNDATION_STAGES.concat(STAGES);
   var WS = window.AQWorkspace;
 
   var I18N = {
@@ -150,6 +161,7 @@
   };
 
   var DEFAULTS = { lang: 'id', version: 22, current: 1, lastStage: 1, menu: 'learn', completed: {},
+    learningPath: null, refreshTrack: null, placement: null, foundationQuiz: {}, lastMainStage: null, lastFoundationStage: null,
     drafts: {}, attempts: {}, hintsUsed: {}, capstones: {}, labs: {}, reviewed: {}, solutionViewed: {}, aiChats: {},
     ai: { provider: 'tokenharbor', base: 'https://tokenharbor.ai/v1', model: '', key: '' } };
   var AI_SETTINGS_KEY = 'aq-ai-settings-v1';
@@ -231,14 +243,21 @@
     if (separateAi && separateAi.key) merged.ai = separateAi;
     merged.ai.provider = 'tokenharbor';
     merged.ai.base = 'https://tokenharbor.ai/v1';
-    ['completed', 'drafts', 'attempts', 'hintsUsed', 'capstones', 'labs', 'reviewed', 'solutionViewed', 'aiChats']
+    ['completed', 'drafts', 'attempts', 'hintsUsed', 'capstones', 'labs', 'reviewed', 'solutionViewed', 'aiChats', 'foundationQuiz']
       .forEach(function (k) { if (!merged[k] || typeof merged[k] !== 'object') merged[k] = {}; });
+    merged.learningPath = WS.normalizeLearningPath(merged.learningPath);
+    merged.refreshTrack = ['legacy', 'transition', 'modern'].indexOf(merged.refreshTrack) !== -1
+      ? merged.refreshTrack : null;
     merged.version = Math.min(22, Math.max(7, parseInt(merged.version, 10) || 22));
     if (!I18N[merged.lang]) merged.lang = 'id';
     if (!I18N.id.menus[merged.menu]) merged.menu = 'learn';
-    merged.current = Math.min(STAGES.length || 1, Math.max(1, parseInt(merged.current, 10) || 1));
-    merged.lastStage = Math.min(STAGES.length || 1,
-      Math.max(1, parseInt(merged.lastStage, 10) || merged.current));
+    var knownStage = function (id) {
+      return ALL_STAGES.some(function (stage) { return stage.id === id; });
+    };
+    merged.current = parseInt(merged.current, 10) || 1;
+    if (!knownStage(merged.current)) merged.current = 1;
+    merged.lastStage = parseInt(merged.lastStage, 10) || merged.current;
+    if (!knownStage(merged.lastStage)) merged.lastStage = merged.current;
     return merged;
   }
   var state = mergeState(store.load());
@@ -273,12 +292,45 @@
   var $ = function (id) { return document.getElementById(id); };
   function t() { return I18N[state.lang]; }
   function esc(s) { return WS.escapeHtml(s); }
-  function stageById(id) { return STAGES.filter(function (s) { return s.id === id; })[0] || STAGES[0]; }
+  function stageById(id) {
+    return ALL_STAGES.filter(function (s) { return s.id === id; })[0] || STAGES[0];
+  }
+  function stageLabel(stage) {
+    if (!stage) return '';
+    return stage._foundation ? 'F' + (stage.id - 1000) : String(stage.id);
+  }
+  function currentLearningOrder() {
+    return WS.learningOrder(state, FOUNDATION_STAGES, STAGES);
+  }
+  function orderPosition(stageId) {
+    var order = currentLearningOrder();
+    var adjacent = WS.adjacentStageIds(order, stageId);
+    if (adjacent.position) return adjacent;
+    /* Stage di luar jalur aktif tetap bisa dibuka untuk review; posisi
+       ditampilkan terhadap urutan lengkap fondasi + utama. */
+    var full = FOUNDATION_STAGES.map(function (s) { return s.id; })
+      .concat(WS.mainLearningOrder(state.refreshTrack, state.version));
+    return WS.adjacentStageIds(full, stageId);
+  }
+  function pathLabel() {
+    var en = state.lang === 'en';
+    if (state.learningPath === 'beginner') {
+      return en ? 'Absolute beginner path' : 'Jalur pemula absolut';
+    }
+    if (state.learningPath === 'refresh') {
+      var track = WS.normalizeRefreshTrack(state.refreshTrack, state.version);
+      var names = en
+        ? { legacy: 'legacy Angular', transition: 'transition Angular', modern: 'modern Angular' }
+        : { legacy: 'Angular lama', transition: 'Angular transisi', modern: 'Angular modern' };
+      return (en ? 'Refresh path · ' : 'Jalur refresh · ') + names[track];
+    }
+    return en ? 'Choose a learning path' : 'Pilih jalur belajar';
+  }
   var toastTimer = null;
   function toast(msg) { var el = $('toast'); el.textContent = msg; el.className = 'show';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.className = ''; }, 3200); }
-  function totalXp() { return STAGES.reduce(function (sum, s) {
+  function totalXp() { return ALL_STAGES.reduce(function (sum, s) {
     return sum + (state.completed[s.id] ? s.xp : 0); }, 0); }
   function level() { return Math.floor(totalXp() / 500) + 1; }
   function reducedMotion() {
@@ -333,22 +385,36 @@
       if (key === state.menu) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    var done = Object.keys(state.completed).filter(function (id) {
-      return STAGES.some(function (s) { return String(s.id) === id; });
+    var foundationDone = FOUNDATION_STAGES.filter(function (s) {
+      return state.completed[s.id];
     }).length;
+    var mainDone = STAGES.filter(function (s) { return state.completed[s.id]; }).length;
+    var pathStages = state.learningPath === 'beginner' ? ALL_STAGES : STAGES;
+    var done = state.learningPath === 'beginner'
+      ? foundationDone + mainDone : mainDone;
     $('levelValue').textContent = level();
     $('xpValue').textContent = totalXp();
-    var pct = STAGES.length ? Math.round(done / STAGES.length * 100) : 0;
+    var pct = pathStages.length ? Math.round(done / pathStages.length * 100) : 0;
     $('progressBar').setAttribute('aria-valuenow', pct);
     $('progressBar').firstElementChild.style.width = pct + '%';
-    $('progressText').textContent = done + ' / ' + STAGES.length + ' ' + t().done + ' · ' + pct + '%';
+    $('progressText').textContent = pathLabel() + ' · ' +
+      (state.lang === 'en' ? 'Foundation ' : 'Fondasi ') + foundationDone + '/' +
+      FOUNDATION_STAGES.length + ' · ' +
+      (state.lang === 'en' ? 'Main ' : 'Utama ') + mainDone + '/' + STAGES.length +
+      ' · ' + pct + '%';
     renderBadges(); renderNav();
   }
 
   function badges() {
     var done = STAGES.filter(function (s) { return state.completed[s.id]; }).length;
+    var foundationDone = FOUNDATION_STAGES.filter(function (s) {
+      return state.completed[s.id];
+    }).length;
     var list = [
-      ['First step', done >= 1], ['10 stages', done >= 10],
+      ['Foundation start', foundationDone >= 1],
+      ['Foundation clear', FOUNDATION_STAGES.length > 0 &&
+        foundationDone >= FOUNDATION_STAGES.length],
+      ['First main stage', done >= 1], ['10 stages', done >= 10],
       ['Halfway', done >= Math.floor(STAGES.length / 2)],
       ['Angular Master', STAGES.length > 0 && done >= STAGES.length]
     ];
@@ -366,25 +432,42 @@
 
   function renderNav() {
     var q = ($('searchInput').value || '').toLowerCase();
-    $('worldNav').innerHTML = WORLDS.map(function (w) {
-      var stages = w.stages.filter(function (s) {
-        var haystack = (s.id + ' ' + s.title.id + ' ' + s.title.en + ' ' +
+    var order = currentLearningOrder();
+    var orderIndex = {};
+    order.forEach(function (id, index) { orderIndex[id] = index; });
+    var navWorlds = [FOUNDATION_WORLD].concat(WORLDS);
+    $('worldNav').innerHTML = navWorlds.map(function (w) {
+      var sortedStages = w.stages.slice().sort(function (a, b) {
+        var ai = orderIndex[a.id] == null ? 9999 + a.id : orderIndex[a.id];
+        var bi = orderIndex[b.id] == null ? 9999 + b.id : orderIndex[b.id];
+        return ai - bi;
+      });
+      var stages = sortedStages.filter(function (s) {
+        var haystack = (stageLabel(s) + ' ' + s.id + ' ' + s.title.id + ' ' + s.title.en + ' ' +
           w.world.id + ' ' + w.world.title.id + ' ' + w.world.title.en + ' ' +
-          s.type + ' angular ' + s.minVersion).toLowerCase();
+          s.type + ' angular ' + s.minVersion + ' ' +
+          (s._foundation ? 'fondasi pemula foundation beginner' : '')).toLowerCase();
         return !q || haystack.indexOf(q) !== -1;
       });
       if (q && !stages.length) return '';
       var doneCount = w.stages.filter(function (s) { return state.completed[s.id]; }).length;
       var hasCurrent = w.stages.some(function (s) { return s.id === state.current; });
       var open = WS.isWorldOpen(openWorlds, w.world.id, hasCurrent, !!q);
-      return '<section class="world"><button type="button" data-world="' + w.world.id +
+      var worldLabel = w.world.id === 0
+        ? (state.lang === 'en' ? 'Foundation · ' : 'Fondasi · ') + w.world.title[state.lang]
+        : w.world.id + '. ' + w.world.title[state.lang];
+      return '<section class="world' + (w.world.id === 0 ? ' foundation-world' : '') +
+        '"><button type="button" data-world="' + w.world.id +
         '" aria-expanded="' + !!open + '">' +
-        '<span>' + w.world.id + '. ' + esc(w.world.title[state.lang]) + '</span><small>' +
+        '<span>' + esc(worldLabel) + '</span><small>' +
         doneCount + '/' + w.stages.length + '</small></button>' +
         (open ? '<ol class="stage-list">' + stages.map(function (s) {
+          var position = orderPosition(s.id);
           return '<li><button type="button" data-stage="' + s.id + '"' +
-            (s.id === state.current && state.menu === 'learn' ? ' aria-current="true"' : '') + '>' +
-            '<span class="stage-num">' + s.id + '</span><span>' + esc(s.title[state.lang]) + '</span>' +
+            (s.id === state.current && state.menu === 'learn' ? ' aria-current="true"' : '') +
+            ' title="' + esc((state.lang === 'en' ? 'Learning step ' : 'Langkah belajar ') +
+              position.position + '/' + position.total) + '">' +
+            '<span class="stage-num">' + stageLabel(s) + '</span><span>' + esc(s.title[state.lang]) + '</span>' +
             '<span class="stage-state' + (state.completed[s.id] ? ' done' : '') +
             (parseFloat(s.minVersion) > state.version ? ' unavailable' : '') + '"' +
             (parseFloat(s.minVersion) > state.version
@@ -412,7 +495,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-world]'), function (b) {
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-world');
-        var world = WORLDS.filter(function (w) { return String(w.world.id) === String(id); })[0];
+        var world = navWorlds.filter(function (w) { return String(w.world.id) === String(id); })[0];
         var hasCurrent = !!world && world.stages.some(function (s) { return s.id === state.current; });
         WS.toggleWorld(openWorlds, id, hasCurrent, !!($('searchInput').value || ''));
         renderNav();
@@ -461,6 +544,17 @@
   }
   function versionPanelHtml(s) {
     var lang = state.lang;
+    if (s._foundation) {
+      return '<section class="panel version-mode foundation-version" aria-label="' +
+        esc(lang === 'en' ? 'Angular version note' : 'Catatan versi Angular') +
+        '"><div class="eyebrow">' +
+        (lang === 'en' ? 'Version note' : 'Catatan versi') + '</div><h2>Angular ' +
+        state.version + '</h2><p>' + esc(s.versionNote[lang]) + '</p><p class="muted">' +
+        (lang === 'en'
+          ? 'Foundation stays focused on one concept. Detailed version patterns appear in the main stages.'
+          : 'Fondasi tetap fokus pada satu konsep. Pola versi yang detail muncul di stage utama.') +
+        '</p></section>';
+    }
     var profile = window.AQVersionMode.profile(state.version, lang);
     var compat = window.AQVersionMode.stageCompatibility(s, state.version, lang);
     var patterns = window.AQVersionMode.patternsForStage(s, state.version, lang);
@@ -497,7 +591,257 @@
     return !!(workspace && workspace.solutionApplied);
   }
 
+  function choosePath(path, track) {
+    var next = WS.chooseLearningPath(state, path, FOUNDATION_STAGES, STAGES);
+    Object.keys(next).forEach(function (key) { state[key] = next[key]; });
+    if (path === 'refresh') {
+      state.refreshTrack = WS.normalizeRefreshTrack(track || state.refreshTrack,
+        state.version);
+      var order = WS.mainLearningOrder(state.refreshTrack, state.version);
+      if (order.indexOf(state.current) === -1) state.current = order[0];
+      state.lastStage = state.current;
+    }
+    store.save();
+    renderChrome();
+    renderStage();
+    $('main').focus();
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
+  function placementHtml() {
+    var lang = state.lang;
+    var saved = state.placement && state.placement.answers
+      ? state.placement.answers : {};
+    return '<form id="placementForm" class="placement-form"><h3>' +
+      (lang === 'en' ? 'Optional 6-question placement check' : 'Tes penempatan singkat 6 soal (opsional)') +
+      '</h3><p class="muted">' + (lang === 'en'
+        ? 'This only recommends a starting point. You can still choose either path, and no progress is deleted.'
+        : 'Tes ini hanya memberi rekomendasi titik mulai. Kamu tetap boleh memilih jalur mana pun, dan progress tidak dihapus.') +
+      '</p>' + WS.PLACEMENT_QUESTIONS.map(function (q, qi) {
+        return '<fieldset class="check-fieldset"><legend>' + (qi + 1) + '. ' +
+          esc(q.question[lang]) + '</legend>' + q.options[lang].map(function (option, oi) {
+            return '<label class="check-item"><input type="radio" name="placement-' +
+              q.id + '" value="' + oi + '"' +
+              (String(saved[q.id]) === String(oi) ? ' checked' : '') + '> ' +
+              esc(option) + '</label>';
+          }).join('') + '</fieldset>';
+      }).join('') +
+      '<div class="actions"><button class="btn" type="submit">' +
+      (lang === 'en' ? 'See recommendation' : 'Lihat rekomendasi') + '</button></div>' +
+      '<p id="placementResult" class="placement-result" role="status">' +
+      (state.placement ? esc(placementRecommendationText()) : '') + '</p></form>';
+  }
+  function placementRecommendationText() {
+    if (!state.placement) return '';
+    var en = state.lang === 'en';
+    return (en ? 'Score ' : 'Skor ') + state.placement.score + '/6 · ' +
+      (state.placement.recommendation === 'refresh'
+        ? (en ? 'Recommendation: refresh path is reasonable.'
+          : 'Rekomendasi: jalur refresh masuk akal.')
+        : (en ? 'Recommendation: start with the absolute-beginner foundation.'
+          : 'Rekomendasi: mulai dari fondasi pemula absolut.'));
+  }
+  function bindPlacementForm() {
+    var form = $('placementForm');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var answers = {};
+      WS.PLACEMENT_QUESTIONS.forEach(function (q) {
+        var selected = form.querySelector(
+          'input[name="placement-' + q.id + '"]:checked');
+        if (selected) answers[q.id] = +selected.value;
+      });
+      if (Object.keys(answers).length < WS.PLACEMENT_QUESTIONS.length) {
+        $('placementResult').textContent = state.lang === 'en'
+          ? 'Answer all 6 questions first, or choose a path directly above.'
+          : 'Jawab 6 soal dulu, atau pilih jalur langsung di atas.';
+        return;
+      }
+      var result = WS.scorePlacement(answers);
+      state.placement = { answers: answers, score: result.score,
+        recommendation: result.recommendation, at: new Date().toISOString() };
+      store.save();
+      $('placementResult').textContent = placementRecommendationText();
+      toast(placementRecommendationText());
+    });
+  }
+  function pathChoiceHtml() {
+    var lang = state.lang;
+    var en = lang === 'en';
+    var foundationDone = FOUNDATION_STAGES.filter(function (s) {
+      return state.completed[s.id];
+    }).length;
+    var mainDone = STAGES.filter(function (s) { return state.completed[s.id]; }).length;
+    return '<section class="hero path-hero"><div class="eyebrow">' +
+      (en ? 'Start here' : 'Mulai dari sini') + '</div><h1>' +
+      (en ? 'How much Angular do you already know?' : 'Seberapa banyak Angular yang sudah kamu kenal?') +
+      '</h1><p>' + (en
+        ? 'Choose honestly. Beginner path builds the mental model from zero in 24 micro-stages. Refresh path is faster, but still follows prerequisite order. Switching later never deletes progress.'
+        : 'Pilih dengan jujur. Jalur pemula membangun mental model dari nol dalam 24 micro-stage. Jalur refresh lebih cepat, tetapi tetap mengikuti urutan prasyarat. Mengganti jalur nanti tidak menghapus progress.') +
+      '</p><div class="meta"><span class="pill">' +
+      (en ? 'Foundation ' : 'Fondasi ') + foundationDone + '/' + FOUNDATION_STAGES.length +
+      '</span><span class="pill">' + (en ? 'Main ' : 'Utama ') + mainDone + '/' +
+      STAGES.length + '</span></div></section>' +
+      '<section class="path-grid" aria-label="' + esc(en ? 'Learning paths' : 'Jalur belajar') + '">' +
+      '<article class="panel path-card"><div class="eyebrow">' +
+      (en ? 'Recommended from zero' : 'Disarankan dari nol') + '</div><h2>' +
+      (en ? 'I have never learned Angular' : 'Saya belum pernah belajar Angular') +
+      '</h2><p>' + (en
+        ? 'Start with browser roles, TypeScript basics, component anatomy, data direction, conditions, lists, child communication, service, routing, forms, HTTP, errors, and two mini projects. One concept at a time.'
+        : 'Mulai dari peran browser, TypeScript dasar, anatomi component, arah data, kondisi, daftar, komunikasi child, service, routing, form, HTTP, error, dan dua mini project. Satu konsep setiap langkah.') +
+      '</p><ul class="checklist"><li>' + FOUNDATION_STAGES.length + ' micro-stage fondasi</li><li>' +
+      (en ? 'Then the 107 main stages in prerequisite order' : 'Lalu 107 stage utama dalam urutan prasyarat') +
+      '</li><li>' + (en ? 'AI explains with zero-jargon steps' : 'AI menjelaskan nol-jargon, satu langkah kecil') +
+      '</li></ul><button class="btn primary wide" type="button" data-choose-path="beginner">' +
+      (en ? 'Start beginner foundation' : 'Mulai fondasi pemula') + '</button></article>' +
+      '<article class="panel path-card"><div class="eyebrow">' +
+      (en ? 'Faster, still ordered' : 'Lebih cepat, tetap berurutan') + '</div><h2>' +
+      (en ? 'I have used Angular / want a refresh' : 'Saya sudah pernah / ingin refresh') +
+      '</h2><p>' + (en
+        ? 'Go straight to the main stages, reordered by dependencies. Choose the target era so modern syntax is not dumped at the end or forced into a legacy project.'
+        : 'Langsung ke stage utama yang diurutkan ulang berdasarkan dependensi. Pilih era target agar sintaks modern tidak ditumpuk di akhir atau dipaksakan ke proyek lama.') +
+      '</p><label class="path-track-label">' + (en ? 'Target Angular era' : 'Era Angular target') +
+      '<select id="refreshTrackSelect">' +
+      '<option value="legacy">' + (en ? 'Legacy (Angular 7–13)' : 'Lama (Angular 7–13)') + '</option>' +
+      '<option value="transition">' + (en ? 'Transition (Angular 14–16)' : 'Transisi (Angular 14–16)') + '</option>' +
+      '<option value="modern" selected>' + (en ? 'Modern (Angular 17–22)' : 'Modern (Angular 17–22)') + '</option>' +
+      '</select></label><div class="actions">' +
+      '<button class="btn primary" type="button" data-choose-path="refresh">' +
+      (en ? 'Start refresh path' : 'Mulai jalur refresh') + '</button></div></article></section>' +
+      '<section class="panel">' + placementHtml() + '</section>';
+  }
+  function bindPathChoice() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-choose-path]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var path = btn.getAttribute('data-choose-path');
+        var trackSelect = $('refreshTrackSelect');
+        choosePath(path, trackSelect ? trackSelect.value : null);
+      });
+    });
+    bindPlacementForm();
+  }
+  function renderPathChoice() {
+    $('menuView').hidden = true;
+    $('stageView').hidden = false;
+    $('stageView').innerHTML = pathChoiceHtml();
+    bindPathChoice();
+  }
+  function prerequisitePanelHtml(s, linkCtx) {
+    var lang = state.lang;
+    var en = lang === 'en';
+    var deps = WS.stageDependencies(s.id);
+    var notes = WS.prerequisitesForStage(s, lang);
+    var noteByStage = {};
+    notes.forEach(function (note) { noteByStage[note.stageId] = note.text; });
+    var substeps = WS.stageSubsteps(s, lang);
+    var position = orderPosition(s.id);
+    var nextStage = position.next ? stageById(position.next) : null;
+    return '<section class="panel prerequisite-panel" aria-label="' +
+      esc(en ? 'Prerequisites and order reason' : 'Prasyarat dan alasan urutan') + '">' +
+      '<div class="prerequisite-head"><div><div class="eyebrow">' +
+      (en ? 'Learning step ' : 'Langkah belajar ') + position.position + '/' + position.total +
+      ' · ' + esc(pathLabel()) + '</div><h2>' +
+      (en ? 'Why this stage now?' : 'Kenapa stage ini sekarang?') + '</h2></div>' +
+      '<span class="pill dark-pill">' + stageLabel(s) + '</span></div>' +
+      '<p>' + esc(WS.whyStageNow(s, state, lang)) + '</p>' +
+      (deps.length ? '<h3>' + (en ? 'Prerequisites' : 'Prasyarat') + '</h3><ul class="prerequisite-list">' +
+        deps.map(function (depId) {
+          var dep = stageById(depId);
+          var done = !!state.completed[depId];
+          return '<li><span class="prerequisite-state ' + (done ? 'done' : 'pending') + '">' +
+            (done ? '✓' : '○') + '</span><button class="link-button" type="button" data-open-stage="' +
+            depId + '">' + stageLabel(dep) + ' · ' + esc(dep.title[lang]) + '</button>' +
+            '<span class="muted small">' + (done
+              ? (en ? 'mastered' : 'sudah dikuasai')
+              : (en ? 'not yet mastered' : 'belum dikuasai')) +
+            (noteByStage[depId] ? ' — ' + esc(noteByStage[depId]) : '') + '</span></li>';
+        }).join('') + '</ul>' : '<p class="muted">' +
+        (en ? 'No prerequisite stage. This is a starting point.'
+          : 'Tidak ada stage prasyarat. Ini titik mulai.') + '</p>') +
+      (substeps.length ? '<h3>' + (en ? 'Sub-steps in this stage' : 'Sub-langkah di stage ini') +
+        '</h3><ol class="substep-list">' + substeps.map(function (step) {
+          return '<li>' + linkText(step, linkCtx) + '</li>';
+        }).join('') + '</ol>' : '') +
+      (nextStage ? '<p class="bridge-note"><strong>' +
+        (en ? 'Bridge to next: ' : 'Jembatan berikutnya: ') + '</strong>' +
+        esc(nextStage.title[lang]) + ' — ' + esc(WS.whyStageNow(nextStage, state, lang)) +
+        '</p>' : '') + '</section>';
+  }
+  function foundationPanelHtml(s, linkCtx) {
+    if (!s.foundation) return '';
+    var lang = state.lang;
+    var en = lang === 'en';
+    var f = s.foundation;
+    var savedQuiz = state.foundationQuiz[s.id] || {};
+    function list(title, items) {
+      return '<div class="foundation-box"><h3>' + esc(title) + '</h3><ul class="checklist">' +
+        items.map(function (item) { return '<li>' + linkText(item, linkCtx) + '</li>'; }).join('') +
+        '</ul></div>';
+    }
+    return '<section class="panel foundation-panel" aria-label="' +
+      esc(en ? 'Beginner foundation guide' : 'Panduan fondasi pemula') + '">' +
+      '<div class="eyebrow">' + (en ? 'Absolute beginner micro-stage' : 'Micro-stage pemula absolut') +
+      '</div><h2>' + (en ? 'You will be able to…' : 'Kamu akan bisa…') + '</h2>' +
+      '<p class="foundation-outcome">' + linkText(f.outcome[lang], linkCtx) + '</p>' +
+      '<div class="foundation-grid">' +
+      '<div class="foundation-box"><h3>' + (en ? 'Everyday analogy' : 'Analogi sehari-hari') +
+      '</h3><p>' + linkText(f.analogy[lang], linkCtx) + '</p></div>' +
+      '<div class="foundation-box"><h3>' + (en ? 'Flow' : 'Alur') +
+      '</h3><ol class="flow-diagram">' + f.diagram[lang].map(function (step) {
+        return '<li>' + esc(step) + '</li>';
+      }).join('') + '</ol></div>' +
+      list(en ? 'Assumed already known' : 'Diasumsikan sudah tahu', f.assumed[lang]) +
+      list(en ? 'New concepts' : 'Konsep baru', f.newConcepts[lang]) +
+      list(en ? 'New syntax' : 'Sintaks baru', f.newSyntax[lang]) +
+      '<div class="foundation-box"><h3>' + (en ? 'Exercise ability' : 'Kemampuan latihan') +
+      '</h3><p>' + esc(f.exerciseAbility[lang]) + '</p></div></div>' +
+      '<h3>' + (en ? 'Example, line by line' : 'Contoh dibedah baris demi baris') +
+      '</h3><div class="line-by-line">' + f.lineByLine.map(function (line) {
+        return '<div><code>' + esc(line.code) + '</code><span>' +
+          linkText(line.text[lang], linkCtx) + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="try-change"><strong>' + (en ? 'Try changing one thing: ' : 'Coba ubah satu hal: ') +
+      '</strong>' + linkText(f.tryChange[lang], linkCtx) + '</div>' +
+      '<h3>' + (en ? 'Quick understanding check' : 'Cek pemahaman singkat') + '</h3>' +
+      '<div class="foundation-quiz">' + f.quiz.map(function (q, qi) {
+        var selected = savedQuiz[qi];
+        var answered = selected != null;
+        var correct = answered && +selected === q.answer;
+        return '<fieldset class="check-fieldset"><legend>' + (qi + 1) + '. ' +
+          esc(q.question[lang]) + '</legend>' + q.options[lang].map(function (option, oi) {
+            return '<label class="check-item"><input type="radio" name="foundation-quiz-' +
+              s.id + '-' + qi + '" value="' + oi + '" data-foundation-quiz="' + qi + '"' +
+              (String(selected) === String(oi) ? ' checked' : '') + '> ' +
+              esc(option) + '</label>';
+          }).join('') + (answered
+            ? '<p class="quiz-feedback ' + (correct ? 'correct' : 'wrong') + '" role="status">' +
+              (correct ? '✓ ' : '○ ') + esc(q.explain[lang]) + '</p>' : '') +
+          '</fieldset>';
+      }).join('') + '</div>' +
+      '<div class="foundation-grid">' +
+      list(en ? 'Remember this' : 'Yang harus kamu ingat', f.remember[lang]) +
+      '<div class="foundation-box"><h3>' + (en ? 'Bridge to next step' : 'Jembatan ke langkah berikutnya') +
+      '</h3><p>' + linkText(f.bridge[lang], linkCtx) + '</p></div></div></section>';
+  }
+  function bindFoundationQuiz(s) {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-foundation-quiz]'), function (input) {
+        input.addEventListener('change', function () {
+          state.foundationQuiz[s.id] = state.foundationQuiz[s.id] || {};
+          state.foundationQuiz[s.id][input.getAttribute('data-foundation-quiz')] =
+            +input.value;
+          store.save();
+          renderStage();
+          var again = document.querySelector(
+            'input[name="foundation-quiz-' + s.id + '-' +
+            input.getAttribute('data-foundation-quiz') + '"][value="' + input.value + '"]');
+          if (again) again.focus();
+        });
+      });
+  }
+
   function renderStage() {
+    if (!state.learningPath) { renderPathChoice(); return; }
     var s = stageById(state.current), lang = state.lang;
     var unavailable = parseFloat(s.minVersion) > state.version;
     var draft = WS.draftFiles(s, state.drafts[s.id]);
@@ -508,16 +852,22 @@
         draft.derived.every(function (f) { return draft.codes[f.name] === f.solution; }) };
     var linkCtx = window.AQGlossary.newLinkContext(s.id);
     var hintsShown = state.hintsUsed[s.id] || 0;
-    var doneCount = STAGES.filter(function (x) { return state.completed[x.id]; }).length;
+    var doneCount = ALL_STAGES.filter(function (x) { return state.completed[x.id]; }).length;
+    var position = orderPosition(s.id);
     $('menuView').hidden = true; $('stageView').hidden = false;
     $('stageView').innerHTML =
       (doneCount > 0 && state.lastStage && state.lastStage !== s.id &&
         !state.completed[state.lastStage]
-        ? '<div class="continue-banner"><span>' + t().continueAt + ' ' + state.lastStage + ': ' +
+        ? '<div class="continue-banner"><span>' + t().continueAt + ' ' + stageLabel(stageById(state.lastStage)) + ': ' +
           esc(stageById(state.lastStage).title[lang]) + '</span><button class="btn primary" id="continueBtn" type="button">' +
           t().continueBtn + '</button></div>' : '') +
-      '<section class="hero"><div class="eyebrow">World ' + s._world.id + ' · ' + esc(s._world.title[lang]) +
-      ' · Stage ' + s.id + '/' + STAGES.length + '</div><h1>' + esc(s.title[lang]) + '</h1>' +
+      '<section class="hero"><div class="eyebrow">' +
+      (s._foundation ? (lang === 'en' ? 'Foundation ' : 'Fondasi ') + stageLabel(s) +
+          ' · ' + esc(s._world.title[lang])
+        : 'World ' + s._world.id + ' · ' + esc(s._world.title[lang]) +
+          ' · Stage ' + s.id) +
+      ' · ' + (lang === 'en' ? 'Step ' : 'Langkah ') + position.position + '/' +
+      position.total + ' · ' + esc(pathLabel()) + '</div><h1>' + esc(s.title[lang]) + '</h1>' +
       '<p>' + esc(s.objectives[lang][0]) + '</p><div class="meta">' +
       '<span class="pill">' + typeLabel(s) + '</span><span class="pill">' + s.xp + ' XP</span>' +
       '<span class="pill">±' + s.minutes + ' ' + t().minutes + '</span>' +
@@ -525,6 +875,7 @@
       (unavailable ? '<span class="pill warn">Angular ' + state.version + ' ⚠</span>' : '') +
       (state.completed[s.id] ? '<span class="pill">✓ ' + t().done + '</span>' : '') +
       '</div>' + (unavailable ? '<p class="version-warning">' + t().unavailable + '</p>' : '') + '</section>' +
+      prerequisitePanelHtml(s, linkCtx) + foundationPanelHtml(s, linkCtx) +
       versionPanelHtml(s) +
 
       '<div class="flow-steps" aria-label="Learning flow"><span class="flow-on">' + t().learn + '</span><span aria-hidden="true">→</span>' +
@@ -597,8 +948,12 @@
       '</p><iframe id="previewFrame" title="' + t().preview + '" sandbox="" loading="lazy"></iframe></div>' +
       '</section></div>' + aiPanelHtml(s) +
 
-      '<nav class="next-row"><button class="btn" id="prevBtn" type="button"' + (s.id <= 1 ? ' disabled' : '') + '>' + t().prev + '</button>' +
-      '<button class="btn primary" id="nextBtn" type="button"' + (s.id >= STAGES.length ? ' disabled' : '') + '>' + t().next + '</button></nav>';
+      '<nav class="next-row"><button class="btn" id="prevBtn" type="button"' +
+      (!position.previous ? ' disabled' : '') + '>' + t().prev +
+      (position.previous ? ' · ' + stageLabel(stageById(position.previous)) : '') + '</button>' +
+      '<button class="btn primary" id="nextBtn" type="button"' +
+      (!position.next ? ' disabled' : '') + '>' + t().next +
+      (position.next ? ' · ' + stageLabel(stageById(position.next)) : '') + '</button></nav>';
 
     bindEditor(s); renderAttempts(s);
     var cb = $('continueBtn');
@@ -644,8 +999,14 @@
       saveDraft(); store.save(); renderStage(); toast(t().undoSolution + ' ✓');
     });
     bindAiPanel(s);
-    $('prevBtn').addEventListener('click', function () { openStage(s.id - 1, true); });
-    $('nextBtn').addEventListener('click', function () { openStage(s.id + 1, true); });
+    $('prevBtn').addEventListener('click', function () {
+      if (position.previous) openStage(position.previous, true);
+    });
+    $('nextBtn').addEventListener('click', function () {
+      if (position.next) openStage(position.next, true);
+    });
+    bindOpenStages($('stageView'));
+    bindFoundationQuiz(s);
     bindTabs($('fileTabs'), '[data-file]', function (btn) {
       switchFile(btn.getAttribute('data-file'), false);
     });
@@ -1163,8 +1524,10 @@
     var compareLocked = isSolutionApplied() ||
       (!(lastFeedback && lastFeedback.complete && lastCheckStageId === s.id) &&
         !state.completed[s.id]);
-    var title = t().aiPanelTitle + ' · Stage ' + s.id + ' — ' +
-      s.title[state.lang] + ' · Angular ' + state.version;
+    var title = t().aiPanelTitle + ' · ' +
+      (s._foundation ? (state.lang === 'en' ? 'Foundation ' : 'Fondasi ') : 'Stage ') +
+      stageLabel(s) + ' — ' + s.title[state.lang] + ' · Angular ' + state.version +
+      ' · ' + pathLabel();
     return '<section class="panel ai-panel ai-chat-panel" id="aiPanel" aria-label="' +
       esc(title) + '">' +
       '<div class="ai-chat-head"><div><h2>' + esc(title) + '</h2>' +
@@ -1415,9 +1778,26 @@
     }).join('\n\n');
     var prompt = window.AQAI.buildPrompt({
       mode: mode, lang: state.lang, version: state.version,
-      stage: { id: s.id, title: s.title[state.lang], task: s.task[state.lang],
+      learningPath: state.learningPath,
+      refreshTrack: WS.normalizeRefreshTrack(state.refreshTrack, state.version),
+      stage: { id: s.id, label: stageLabel(s), foundation: !!s._foundation,
+        title: s.title[state.lang], task: s.task[state.lang],
         objectives: s.objectives[state.lang],
         lessonSummary: s.lesson[state.lang].join(' ').slice(0, 1600),
+        prerequisites: WS.stageDependencies(s.id).map(function (depId) {
+          var dep = stageById(depId);
+          return stageLabel(dep) + ' ' + dep.title[state.lang] +
+            (state.completed[depId] ? ' (mastered)' : ' (not yet mastered)');
+        }),
+        whyNow: WS.whyStageNow(s, state, state.lang),
+        foundationGuide: s.foundation ? {
+          outcome: s.foundation.outcome[state.lang],
+          assumed: s.foundation.assumed[state.lang],
+          newConcepts: s.foundation.newConcepts[state.lang],
+          newSyntax: s.foundation.newSyntax[state.lang],
+          remember: s.foundation.remember[state.lang],
+          bridge: s.foundation.bridge[state.lang]
+        } : null,
         criteria: s.checks.map(function (c) { return c.label[state.lang]; }) },
       files: files,
       activeFile: workspace && workspace.stage.id === s.id ? workspace.active : '',
@@ -1463,7 +1843,7 @@
   function stageRow(s, actionLabel, extra) {
     var attempts = state.attempts[s.id] || [];
     var best = attempts.length ? Math.max.apply(null, attempts.map(function (a) { return a.score || 0; })) : null;
-    return '<li class="stage-row"><div><strong>' + s.id + '. ' + esc(s.title[state.lang]) + '</strong>' +
+    return '<li class="stage-row"><div><strong>' + stageLabel(s) + '. ' + esc(s.title[state.lang]) + '</strong>' +
       '<span class="muted small"> ' + typeLabel(s) + ' · Angular ' + s.minVersion + '+' +
       (parseFloat(s.minVersion) > state.version ? ' ⚠ ' + (state.lang === 'en'
         ? 'not in Angular ' + state.version : 'belum ada di Angular ' + state.version) : '') + ' · ' +
@@ -1716,7 +2096,11 @@
     if (menu === 'practice') {
       var types = [['all', t().all], ['fix', t().typeFix], ['complete', t().typeComplete],
         ['write', t().typeWrite], ['boss', t().boss]];
-      var list = STAGES.filter(function (s) {
+      var orderIds = state.learningPath === 'beginner'
+        ? currentLearningOrder()
+        : FOUNDATION_STAGES.map(function (s) { return s.id; })
+            .concat(WS.mainLearningOrder(state.refreshTrack, state.version));
+      var list = orderIds.map(stageById).filter(function (s) {
         return practiceFilter === 'all' || s.type === practiceFilter;
       });
       html = '<section class="hero"><div class="eyebrow">' + t().menus.practice + '</div><h1>' +
@@ -1728,7 +2112,7 @@
         }).join('') + '</div><section class="panel"><ul class="stage-rows">' +
         list.map(function (s) { return stageRow(s, t().openPractice); }).join('') + '</ul></section>';
     } else if (menu === 'review') {
-      var queue = WS.reviewQueue(STAGES, state);
+      var queue = WS.reviewQueue(ALL_STAGES, state);
       html = '<section class="hero"><div class="eyebrow">' + t().menus.review + '</div><h1>' +
         t().reviewTitle + '</h1><p>' + queue.retry.length + ' ' +
         (lang === 'en' ? 'to retry' : 'untuk dicoba lagi') + ' · ' + queue.due.length + ' ' +
@@ -1750,17 +2134,17 @@
       }
     } else if (menu === 'reference') {
       var refreshSteps = lang === 'id' ? [
-        'Minggu 1 — Ingat lagi fondasi: World 1–2 (binding, directive, komponen). Target: bisa baca template tanpa bingung.',
-        'Minggu 2 — Aplikasi nyata: World 3–4 (service, HTTP, routing, forms). Target: bisa buat CRUD kecil.',
-        'Minggu 3 — Aliran data: World 5 (RxJS) lalu World 6 (standalone, inject, control flow). Target: paham beda lama vs modern.',
-        'Minggu 4 — Angular modern: World 7 (signals) + capstone 1–3. Target: tulis komponen baru gaya modern.',
-        'Lanjut — Profesional: World 8–10 (testing, performa/SSR/security, arsitektur), World 11 (library + Angular 22: Signal Forms, Aria, OnPush default, zoneless) + capstone 4–6.'
+        'Tangga 1 — Tampilkan dan ubah data: interpolation, tiga arah binding terpisah, kondisi sebelum daftar, TypeScript cukup, baru pipe kustom.',
+        'Tangga 2 — Component dan test kecil: @Input turun, @Output naik, lifecycle/cleanup, lalu test component pertama.',
+        'Tangga 3 — Aplikasi nyata berurutan: service/DI, routing, form, HTTP, lalu RxJS; async pipe setelah Observable dikenal.',
+        'Tangga 4 — Sesuai era target: Angular lama belajar pola lama lalu migrasi; transisi/modern memasukkan standalone, control flow, dan signal dasar lebih awal.',
+        'Tangga 5 — Profesional: testing mendalam, responsive/aksesibilitas, performa/security, arsitektur, library terakhir. Angular 22 setelah signals/forms.'
       ] : [
-        'Week 1 — Recall foundations: Worlds 1–2 (binding, directives, components). Goal: read templates fluently.',
-        'Week 2 — Real apps: Worlds 3–4 (services, HTTP, routing, forms). Goal: build a small CRUD.',
-        'Week 3 — Data flow: World 5 (RxJS) then World 6 (standalone, inject, control flow). Goal: know old vs modern.',
-        'Week 4 — Modern Angular: World 7 (signals) + capstones 1–3. Goal: write new components the modern way.',
-        'Then — Professional: Worlds 8–10 (testing, performance/SSR/security, architecture), World 11 (libraries + Angular 22: Signal Forms, Aria, OnPush default, zoneless) + capstones 4–6.'
+        'Step 1 — Display/change data: interpolation, three binding directions separately, condition before list, enough TypeScript, then custom pipes.',
+        'Step 2 — Components and small tests: Input down, Output up, lifecycle/cleanup, then first component test.',
+        'Step 3 — Real app in order: service/DI, routing, forms, HTTP, then RxJS; async pipe after Observable basics.',
+        'Step 4 — By target era: legacy learns old patterns then migration; transition/modern bring standalone, control flow, and signal basics earlier.',
+        'Step 5 — Professional: deep testing, responsive/accessibility, performance/security, architecture, library last. Angular 22 after signals/forms.'
       ];
       html = '<section class="hero"><div class="eyebrow">' + t().menus.reference + '</div><h1>' +
         t().refreshTitle + '</h1><ol class="checklist">' +
@@ -1885,34 +2269,103 @@
         }).join('') + '</ul><p class="muted">' + t().checkedAt + '</p></section>';
     } else if (menu === 'progress') {
       var stats = WS.progressStats(STAGES, WORLDS, state);
+      var foundationStats = WS.progressStats(FOUNDATION_STAGES, [FOUNDATION_WORLD], state);
+      var orderIds = currentLearningOrder();
+      var track = WS.normalizeRefreshTrack(state.refreshTrack, state.version);
       html = '<section class="hero"><div class="eyebrow">' + t().menus.progress + '</div><h1>' +
-        t().progressTitle + '</h1><p>' + stats.done + '/' + stats.total + ' · ' + stats.pct +
-        '% · ' + stats.xp + ' XP · ' + t().level + ' ' + level() + '</p>' +
+        t().progressTitle + '</h1><p>' + esc(pathLabel()) + ' · ' +
+        (lang === 'en' ? 'Foundation ' : 'Fondasi ') + foundationStats.done + '/' +
+        foundationStats.total + ' · ' + (lang === 'en' ? 'Main ' : 'Utama ') +
+        stats.done + '/' + stats.total + ' · ' + totalXp() + ' XP · ' +
+        t().level + ' ' + level() + '</p>' +
         '<div class="progress-ring" style="--pct:' + stats.pct + '" role="img" aria-label="' +
         stats.pct + '%"><span>' + stats.pct + '%</span></div></section>' +
+        '<section class="panel"><h2>' +
+        (lang === 'en' ? 'Learning path settings' : 'Pengaturan jalur belajar') + '</h2><p class="muted">' +
+        (lang === 'en'
+          ? 'Switching path or refresh era never deletes completed stages, drafts, attempts, chats, or quiz answers.'
+          : 'Mengganti jalur atau era refresh tidak menghapus stage selesai, draft, percobaan, chat, atau jawaban kuis.') +
+        '</p><div class="path-settings">' +
+        '<button class="btn' + (state.learningPath === 'beginner' ? ' primary' : '') +
+        '" type="button" data-progress-path="beginner" aria-pressed="' +
+        (state.learningPath === 'beginner') + '">' +
+        (lang === 'en' ? 'Absolute beginner foundation' : 'Fondasi pemula absolut') + '</button>' +
+        '<label>' + (lang === 'en' ? 'Refresh era' : 'Era refresh') +
+        '<select id="progressRefreshTrack">' +
+        '<option value="legacy"' + (track === 'legacy' ? ' selected' : '') + '>' +
+        (lang === 'en' ? 'Legacy (Angular 7–13)' : 'Lama (Angular 7–13)') + '</option>' +
+        '<option value="transition"' + (track === 'transition' ? ' selected' : '') + '>' +
+        (lang === 'en' ? 'Transition (Angular 14–16)' : 'Transisi (Angular 14–16)') + '</option>' +
+        '<option value="modern"' + (track === 'modern' ? ' selected' : '') + '>' +
+        (lang === 'en' ? 'Modern (Angular 17–22)' : 'Modern (Angular 17–22)') + '</option>' +
+        '</select></label>' +
+        '<button class="btn' + (state.learningPath === 'refresh' ? ' primary' : '') +
+        '" type="button" data-progress-path="refresh" aria-pressed="' +
+        (state.learningPath === 'refresh') + '">' +
+        (lang === 'en' ? 'Refresh path' : 'Jalur refresh') + '</button></div>' +
+        placementHtml() + '</section>' +
         '<section class="panel"><div class="stat-grid">' +
-        [[t().statsDone, stats.done + '/' + stats.total], [t().statsAttempts, stats.attempts],
-         [t().statsHints, stats.hints], [t().statsBest, stats.avgBest + '%']]
+        [[lang === 'en' ? 'Foundation done' : 'Fondasi selesai',
+          foundationStats.done + '/' + foundationStats.total],
+         [t().statsDone, stats.done + '/' + stats.total],
+         [t().statsAttempts, stats.attempts + foundationStats.attempts],
+         [t().statsHints, stats.hints + foundationStats.hints],
+         [t().statsBest, stats.avgBest + '%']]
           .map(function (x) {
             return '<div class="stat-card"><span>' + x[0] + '</span><strong>' + x[1] + '</strong></div>';
           }).join('') + '</div><h2>' + t().perWorld + '</h2>' +
-        stats.worlds.map(function (w) {
-          return '<div class="world-progress"><span>' + w.id + '. ' + esc(w.title[lang]) +
-            '</span><span>' + w.done + '/' + w.total + '</span>' +
+        foundationStats.worlds.concat(stats.worlds).map(function (w) {
+          return '<div class="world-progress"><span>' +
+            (w.id === 0 ? (lang === 'en' ? 'Foundation · ' : 'Fondasi · ') : w.id + '. ') +
+            esc(w.title[lang]) + '</span><span>' + w.done + '/' + w.total + '</span>' +
             '<div class="progress" role="progressbar" aria-label="' + esc(w.title[lang]) +
             '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + w.pct +
             '"><i style="width:' + w.pct + '%"></i></div></div>';
         }).join('') +
         '<h2>' + t().backup + '</h2><div class="actions">' +
         '<button class="btn primary" type="button" data-open-stage="' + state.lastStage + '">' +
-        t().continueStage + ' (' + state.lastStage + ')</button>' +
+        t().continueStage + ' (' + stageLabel(stageById(state.lastStage)) + ')</button>' +
         '<button class="btn" type="button" id="progressExportBtn">' + (lang === 'en' ? 'Export' : 'Ekspor') + '</button>' +
         '<button class="btn" type="button" id="progressImportBtn">' + t().import + '</button>' +
-        '</div><p class="muted">' + t().checkerNote + '</p></section>';
+        '</div><p class="muted">' + t().checkerNote + '</p></section>' +
+        '<section class="panel"><h2>' +
+        (lang === 'en' ? 'Learning order map' : 'Peta urutan belajar') + '</h2><p class="muted">' +
+        (lang === 'en'
+          ? 'IDs stay stable so old progress never moves. The order below is the prerequisite staircase for your current path.'
+          : 'ID stage tetap stabil agar progress lama tidak bergeser. Urutan di bawah adalah tangga prasyarat untuk jalurmu saat ini.') +
+        '</p><ol class="learning-order-list">' + orderIds.map(function (id, index) {
+          var stage = stageById(id);
+          return '<li class="' + (state.completed[id] ? 'done' : '') +
+            (id === state.current ? ' current' : '') + '"><span>' + (index + 1) +
+            '</span><button class="link-button" type="button" data-open-stage="' + id + '">' +
+            stageLabel(stage) + ' · ' + esc(stage.title[lang]) + '</button>' +
+            '<small>' + (state.completed[id]
+              ? (lang === 'en' ? 'mastered' : 'dikuasai')
+              : (id === state.current
+                ? (lang === 'en' ? 'current step' : 'langkah sekarang')
+                : (lang === 'en' ? 'next steps' : 'langkah berikutnya'))) +
+            '</small></li>';
+        }).join('') + '</ol></section>';
     }
 
     $('menuView').innerHTML = html;
     bindOpenStages($('menuView'));
+    Array.prototype.forEach.call(document.querySelectorAll('[data-progress-path]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var trackSelect = $('progressRefreshTrack');
+        choosePath(btn.getAttribute('data-progress-path'),
+          trackSelect ? trackSelect.value : null);
+      });
+    });
+    var progressTrack = $('progressRefreshTrack');
+    if (progressTrack) progressTrack.addEventListener('change', function () {
+      state.refreshTrack = progressTrack.value;
+      store.save();
+      toast(pathLabel());
+      renderMenu('progress');
+      var again = $('progressRefreshTrack'); if (again) again.focus();
+    });
+    bindPlacementForm();
     if (menu === 'glossary') bindGlossaryMenu();
     var openGlossary = $('openGlossaryBtn');
     if (openGlossary) openGlossary.addEventListener('click', function () {
@@ -2020,9 +2473,13 @@
   }
 
   function openStage(id, focusMain) {
-    state.current = Math.max(1, Math.min(STAGES.length, id));
-    var target = stageById(state.current);
-    if (target && target._world) openWorlds[target._world.id] = true;
+    var target = ALL_STAGES.filter(function (stage) { return stage.id === id; })[0];
+    if (!target) return;
+    state.current = target.id;
+    state.lastStage = target.id;
+    if (target._foundation) state.lastFoundationStage = target.id;
+    else state.lastMainStage = target.id;
+    if (target._world) openWorlds[target._world.id] = true;
     state.menu = 'learn';
     state.lastStage = state.current;
     store.save();
@@ -2263,7 +2720,11 @@
     }
     vs.value = state.version;
     vs.addEventListener('change', function () {
-      state.version = +vs.value; store.save(); refreshView();
+      state.version = +vs.value;
+      if (state.learningPath === 'refresh') {
+        state.refreshTrack = WS.refreshTrackForVersion(state.version);
+      }
+      store.save(); refreshView();
       toast((state.lang === 'en' ? 'Angular ' : 'Mode Angular ') + state.version + ' · ' +
         window.AQVersionMode.profile(state.version, state.lang).era);
     });
