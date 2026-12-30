@@ -297,7 +297,7 @@ test('control inventory: every static id and dynamic action has a handler or nat
       app.includes(`'${id}'`), `static control #${id} is wired`);
   }
   const menus = [...index.matchAll(/data-menu="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(menus, ['learn', 'practice', 'review', 'reference', 'glossary',
+  assert.deepEqual(menus, ['learn', 'practice', 'ai-practice', 'review', 'reference', 'glossary',
     'performance', 'library', 'capstone', 'progress', 'versions']);
   for (const menu of menus) {
     assert.ok(app.includes(`${menu}:`) || app.includes(`menu === '${menu}'`) ||
@@ -729,7 +729,7 @@ test('documentation: README is complete, professional, Windows-only, and honest'
   for (const limit of ['bukan Angular compiler `ngtsc` penuh',
     'Preview hanya menampilkan HTML/CSS statis',
     'belum menyediakan IntelliSense',
-    'Chat AI memerlukan internet']) {
+    'Chat AI dan Latihan bareng AI memerlukan internet']) {
     assert.ok(readme.includes(limit), limit);
   }
   assert.doesNotMatch(readme, /\b(macOS|Linux|DeepSeek)\b/i);
@@ -815,10 +815,12 @@ test('flow strips scroll sideways inside their panel, steps never squeeze', () =
   // Strip scroll di dalam panel, bisa difokus keyboard.
   assert.match(app, /class="flow-scroll" tabindex="0" role="region"/);
   assert.match(css, /\.flow-scroll\{overflow-x:auto;overflow-y:hidden;max-width:100%/);
-  assert.match(css, /\.flow-scroll::-webkit-scrollbar\{height:12px\}/);
+  assert.match(css, /\.flow-scroll::-webkit-scrollbar\{height:8px\}/);
   // Langkah lebar minimum lega dan konsisten; strip melebar, bukan langkah menyempit.
   assert.match(css, /\.flow-diagram\{display:flex;align-items:stretch;[\s\S]*?min-width:100%\}/);
-  assert.match(css, /\.flow-step\{flex:1 0 200px;min-height:104px/);
+  assert.match(css, /\.flow-step\{flex:0 0 auto;width:max-content;min-width:220px/);
+  assert.match(css, /\.flow-step\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.flow-step-text\{white-space:nowrap\}/);
   assert.match(css, /\.flow-arrow\{flex:0 0 1\.75rem;display:grid;place-items:center;align-self:center/);
   assert.doesNotMatch(css, /\.flow-step\{flex:1 1 0/);
   // Mobile tetap strip horizontal, bukan tumpukan vertikal.
