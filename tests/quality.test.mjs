@@ -366,11 +366,66 @@ test('layout uses fluid width, aligned header/menu, readable text, narrow one co
   assert.match(css, /\.layout\{[^}]*width:100%[^}]*max-width:none/);
   assert.match(css, /grid-template-columns:clamp\(320px,19vw,400px\) minmax\(0,1fr\)/);
   assert.match(css, /--page-pad:clamp/);
-  assert.match(css, /\.topbar\{[^}]*padding:\.65rem var\(--page-pad\)/);
+  assert.match(css, /\.topbar\{[^}]*min-height:64px;padding:\.55rem var\(--page-pad\)/);
   assert.match(css, /\.main-menu\{[^}]*padding:\.55rem var\(--page-pad\)/);
   assert.match(css, /\.lesson p,\.lesson li\{max-width:76ch\}/);
   assert.match(css, /@media \(max-width:980px\)\{\s*\.layout\{grid-template-columns:1fr\}/);
   assert.match(css, /@media \(min-width:1800px\)/);
+});
+
+test('learning path cards stay balanced and aligned', () => {
+  const css = read('../css/app.css');
+  const app = read('../js/app.js');
+  assert.match(css,
+    /\.path-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:1rem;\s*margin-top:1\.2rem;align-items:stretch\}/,
+    'desktop path cards use two equal stretched columns');
+  assert.match(css,
+    /\.path-grid>\.panel\.path-card\{margin-top:0;height:100%;padding:1\.5rem\}/,
+    'panel sibling margin cannot push the second card down');
+  assert.match(css, /\.path-card\{display:flex;flex-direction:column;gap:\.65rem;min-width:0\}/);
+  assert.match(css, /\.path-card h2\{margin:0;line-height:1\.3\}/);
+  assert.match(css, /\.path-card p\{margin:0\}/);
+  assert.match(css, /\.path-card>\.btn\.wide\{width:100%;margin-top:auto\}/,
+    'both actions are full width and pinned to the same card bottom');
+  assert.match(css,
+    /@media \(max-width:720px\)\{\s*\.path-grid\{grid-template-columns:minmax\(0,1fr\)\}/,
+    'mobile path cards stack in one column');
+  assert.equal((app.match(/class="btn primary wide" type="button" data-choose-path=/g) || []).length,
+    2, 'beginner and refresh actions use identical wide-button markup');
+  assert.match(css, /\.glossary-toolbar\{[^}]*align-items:start\}/,
+    'glossary search and category labels start on the same line');
+});
+
+test('design system keeps buttons, menus, and cards aligned', () => {
+  const css = read('../css/app.css');
+  for (const token of ['--control-h:44px', '--control-pad-x:.95rem',
+    '--control-radius:var(--radius-s)', '--control-font-weight:700',
+    '--control-line-height:1.2']) {
+    assert.ok(css.includes(token), token);
+  }
+  assert.match(css, /\.btn\{display:inline-flex;align-items:center;justify-content:center;[^}]*min-height:var\(--control-h\)[^}]*border-radius:var\(--control-radius\)[^}]*padding:\.55rem var\(--control-pad-x\)[^}]*font-weight:var\(--control-font-weight\)/);
+  assert.match(css, /\.btn\.primary\{background:var\(--red\);border-color:var\(--red\);color:#fff\}/);
+  assert.match(css, /\.btn\.danger:hover\{background:#fdecec;border-color:var\(--red\);color:var\(--red-dark\)\}/,
+    'danger hover stays in the danger colour family');
+  assert.match(css, /button:disabled,\.btn\[aria-disabled=true\]\{opacity:\.5;cursor:not-allowed/);
+  assert.equal(css.includes('.btn:hover{transform:translateY(-1px)}'), false,
+    'buttons do not jump up and down on hover');
+  assert.match(css, /\.topbar\{[^}]*min-height:64px/);
+  assert.match(css, /\.segmented\{display:flex;height:var\(--control-h\)/);
+  assert.match(css, /\.segmented button\{height:calc\(var\(--control-h\) - 2px\)/);
+  assert.match(css, /select,input\[type=search\][^{]*\{\s*height:var\(--control-h\)/);
+  assert.match(css, /\.main-menu\{[^}]*align-items:center/);
+  assert.match(css, /\.main-menu button\{display:inline-flex;align-items:center;justify-content:center;[^}]*min-height:var\(--control-h\)[^}]*white-space:nowrap\}/);
+  assert.match(css, /\.file-tabs button\{display:inline-flex;align-items:center;justify-content:center;[^}]*min-height:var\(--control-h\)/);
+  assert.match(css, /\.grid>\.panel,\.path-grid>\.panel,[^{]*\{margin-top:0\}/,
+    'grid children cannot be offset by sibling-panel margin');
+  for (const card of ['stat-card', 'layer-card', 'glossary-card',
+    'version-mode-col', 'foundation-box']) {
+    assert.match(css, new RegExp('\\.' + card + '\\{[^}]*border-radius:var\\(--radius\\)[^}]*height:100%'),
+      card + ' uses the shared card radius and stretches to its row');
+  }
+  assert.equal(css.includes('.ai-quick-prompts .btn{border-radius:99px}'), false,
+    'quick-prompt buttons keep the standard button shape');
 });
 
 test('logout then login keeps local TokenHarbor key and scanned model', () => {

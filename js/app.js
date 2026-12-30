@@ -705,9 +705,9 @@
       '<option value="legacy">' + (en ? 'Legacy (Angular 7–13)' : 'Lama (Angular 7–13)') + '</option>' +
       '<option value="transition">' + (en ? 'Transition (Angular 14–16)' : 'Transisi (Angular 14–16)') + '</option>' +
       '<option value="modern" selected>' + (en ? 'Modern (Angular 17–22)' : 'Modern (Angular 17–22)') + '</option>' +
-      '</select></label><div class="actions">' +
-      '<button class="btn primary" type="button" data-choose-path="refresh">' +
-      (en ? 'Start refresh path' : 'Mulai jalur refresh') + '</button></div></article></section>' +
+      '</select></label>' +
+      '<button class="btn primary wide" type="button" data-choose-path="refresh">' +
+      (en ? 'Start refresh path' : 'Mulai jalur refresh') + '</button></article></section>' +
       '<section class="panel">' + placementHtml() + '</section>';
   }
   function bindPathChoice() {
