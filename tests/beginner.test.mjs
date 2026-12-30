@@ -104,7 +104,10 @@ test('dependency order: one learning order, no forward prerequisite', () => {
   assert.ok(pos.get(24) < pos.get(41), 'HTTP before RxJS deepening');
   assert.ok(pos.get(41) < pos.get(37), 'Observable before async validator');
   assert.ok(pos.get(29) < pos.get(33), 'auth before guard');
-  assert.ok(pos.get(51) > pos.get(41), 'standalone after NgModule/RxJS context');
+  assert.ok(pos.get(51) < pos.get(31), 'standalone before routing uses it');
+  assert.ok(pos.get(53) < pos.get(24), 'inject() before HTTP stages use it');
+  assert.ok(pos.get(54) < pos.get(25), 'functional interceptor before interceptor stage');
+  assert.ok(pos.get(17) < pos.get(18), 'OnPush before smart/presentational');
   assert.ok(pos.get(61) > pos.get(41), 'signal basics after Observable basics');
 });
 
@@ -294,7 +297,7 @@ test('repo hygiene: generated artifacts ignored, source/build contract clear', (
 test('README screenshots referenced exist with alt text and sane size', () => {
   const readme = read('../README.md');
   const images = [...readme.matchAll(/!\[([^\]]+)\]\((docs\/assets\/[^)]+)\)/g)];
-  assert.ok(images.length >= 3 && images.length <= 5,
+  assert.ok(images.length >= 3 && images.length <= 6,
     `README screenshot count ${images.length}`);
   for (const [, alt, path] of images) {
     assert.ok(alt.trim().length >= 12, `${path} alt text`);
@@ -387,6 +390,7 @@ test('sidebar status and prerequisite preview keep learner position', () => {
   assert.match(app, /is-done/);
   assert.match(app, /is-current/);
   assert.match(app, /✓ Selesai/);
+  assert.doesNotMatch(app, /stage-num">' \+ \(isDone \? '✓ '/);
   assert.match(app, /● Sedang dibuka/);
   assert.match(app, /selesai'\)/);
   assert.match(css, /\.stage-list button\.is-done\{[^}]*#1d9d55/);
@@ -428,15 +432,34 @@ test('stage intro is concrete, no empty meta sentences', () => {
     'ditaruh setelah konsep prasyaratnya']) {
     assert.ok(!corpus.includes(phrase), `empty meta phrase: ${phrase}`);
   }
+  const f1 = foundation.find(s => s.id === 1001);
+  assert.equal(workspace.stageIntro(f1, 'id'),
+    'Browser membuka website dan menampilkan isinya di layar. ' +
+    'HTML dipakai untuk membuat isi seperti judul, paragraf, dan tombol. ' +
+    'CSS mengatur tampilan, JavaScript membuat halaman bisa bereaksi.');
   const spa = foundation.find(s => s.id === 1002);
   const intro = workspace.stageIntro(spa, 'id');
-  assert.match(intro, /^Di materi ini kamu belajar/);
-  assert.match(intro, /tanpa reload penuh/);
-  assert.match(intro, /klik menu/);
-  assert.match(intro, /URL berubah/);
+  assert.match(intro, /klik menu/i);
+  assert.match(intro, /tanpa halaman dimuat ulang/);
+  assert.match(intro, /SPA/);
   for (const s of [...foundation, ...main]) {
-    const text = workspace.stageIntro(s, 'id');
-    assert.ok(text.length >= 60, `stage ${s.id} intro too thin: ${text}`);
+    for (const lang of ['id', 'en']) {
+      const text = workspace.stageIntro(s, lang);
+      assert.ok(text.length >= 40 && text.length <= 340,
+        `stage ${s.id} intro length ${lang}: ${text.length} ${text}`);
+      assert.doesNotMatch(text, /Di materi ini kamu belajar|In this material you learn/i,
+        `stage ${s.id} intro meta prefix`);
+      assert.doesNotMatch(text,
+        /menggambar hasilnya|memberi struktur dan isi|struktur halaman paling kecil/i,
+        `stage ${s.id} intro stiff phrase`);
+      const sentences = text.split(/[.!?]+/).filter(x => x.trim());
+      assert.ok(sentences.length <= 3,
+        `stage ${s.id} intro too many sentences: ${text}`);
+      for (const sentence of sentences) {
+        assert.ok(sentence.trim().length <= 190,
+          `stage ${s.id} intro sentence too long: ${sentence}`);
+      }
+    }
     assert.ok(workspace.whyStageNow(s, {}, 'id').length >= 25,
       `stage ${s.id} why concrete`);
   }
@@ -452,13 +475,24 @@ test('outcome verbs describe learning, not lecturing', () => {
       assert.ok(!o.startsWith('Explain'),
         `stage ${s.id} outcome uses Explain: ${o}`);
     }
+    for (const o of [...s.objectives.id, ...s.objectives.en]) {
+      assert.ok(o.length <= 110, `stage ${s.id} outcome too long: ${o}`);
+      assert.doesNotMatch(o,
+        /struktur halaman paling kecil|Memahami cara .* menjadi halaman|bantu rapikan/i,
+        `stage ${s.id} outcome stiff: ${o}`);
+    }
   }
   const spa = foundation.find(s => s.id === 1002);
   assert.deepEqual(spa.objectives.id, [
-    'Memahami apa itu SPA',
-    'Memahami peran Angular di aplikasi web',
-    'Membedakan pindah halaman dan meminta data',
-    'Memahami masalah yang Angular bantu rapikan',
+    'Tahu apa itu SPA',
+    'Tahu peran Angular di aplikasi web',
+    'Bisa membedakan pindah halaman dan meminta data',
+  ]);
+  const f1 = foundation.find(s => s.id === 1001);
+  assert.deepEqual(f1.foundation.outcome.id, [
+    'Tahu beda tugas HTML, CSS, dan JavaScript',
+    'Bisa membaca susunan halaman sederhana',
+    'Tahu bagaimana browser menampilkan website',
   ]);
   assert.deepEqual(spa.foundation.outcome.id, spa.objectives.id);
 });

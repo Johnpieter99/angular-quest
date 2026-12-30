@@ -108,7 +108,10 @@ const ev = async (expr) => {
 };
 const waitFor = async (expr, label) => {
   for (let i = 0; i < 60; i++) {
-    if (await ev(`!!(${expr})`)) return;
+    /* Saat reload, document.body sesaat null; itu bukan kegagalan. */
+    let ready = false;
+    try { ready = await ev(`!!(${expr})`); } catch { ready = false; }
+    if (ready) return;
     await new Promise((r) => setTimeout(r, 200));
   }
   throw new Error('timeout menunggu: ' + label);
@@ -124,9 +127,88 @@ try {
   await send('Page.navigate', { url: `http://127.0.0.1:${APP_PORT}/` });
   await waitFor(`document.querySelector('#authView') && !document.querySelector('#authView').hidden`, 'layar awal');
   await new Promise((r) => setTimeout(r, 600));
+  /* guest baru: mulai Fondasi 1, bukan lompat F2 */
   await click('#guestBtn');
-  await waitFor(`document.querySelector('#main').textContent.length > 100`, 'stage awal');
-  ok('halaman terbuka, stage fondasi tampil');
+  await waitFor(`document.body.textContent.includes('Mulai Fondasi 1')`, 'tombol mulai F1');
+  assert.ok(!(await ev(`document.body.textContent.includes('Satu urutan belajar untuk semua')`)));
+  const startShot = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(ROOT, 'docs/assets/start.png'),
+    Buffer.from(startShot.result.data, 'base64'));
+  await ev(`[...document.querySelectorAll('[data-start-learning]')]
+    .find(b => b.textContent.includes('Mulai Fondasi 1')).click()`);
+  await waitFor(`document.querySelector('#stageView h1')?.textContent.includes('Website di Browser')`, 'F1 tampil');
+  assert.ok(await ev(`document.body.textContent.includes('Browser membuka website dan menampilkan isinya di layar')`));
+  assert.ok(await ev(`document.body.textContent.includes('Tahu beda tugas HTML, CSS, dan JavaScript')`));
+  assert.ok(await ev(`document.body.textContent.includes('Analogi sehari-hari')`));
+  assert.ok(!(await ev(`document.body.textContent.includes('Geser ke samping untuk melihat semua langkah')`)));
+  assert.ok(!(await ev(`document.body.textContent.includes('Di materi ini kamu belajar:')`)));
+  ok('guest baru mulai Fondasi 1, pembuka sederhana, analogi tampil, tanpa kalimat kosong');
+
+  /* screenshot F1: kolom analogi harus terlihat */
+  await ev(`document.querySelector('.foundation-analogy')
+    .scrollIntoView({ block: 'center' })`);
+  await new Promise((r) => setTimeout(r, 400));
+  const f1Shot = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(join(ROOT, 'docs/assets/foundation-stage.png'),
+    Buffer.from(f1Shot.result.data, 'base64'));
+  await ev(`window.scrollTo(0, 0)`);
+  ok('screenshot Fondasi 1 dengan kolom Analogi sehari-hari disimpan');
+
+  /* register baru: mulai Fondasi 1 */
+  await click('#loginBtn');
+  await waitFor(`!document.querySelector('#authView').hidden`, 'panel auth register');
+  await click('#authRegisterTab');
+  await setValue('#authUsername', 'pengguna-baru-e2e');
+  await setValue('#authPassword', 'password-e2e');
+  await click('#authSubmit');
+  await waitFor(`document.body.textContent.includes('Mulai Fondasi 1')`, 'register mulai F1');
+  assert.ok(!(await ev(`document.querySelector('#stageView h1')?.textContent.includes('SPA dan Peran Angular')`)));
+  await ev(`[...document.querySelectorAll('[data-start-learning]')]
+    .find(b => b.textContent.includes('Mulai Fondasi 1')).click()`);
+  await waitFor(`document.querySelector('#stageView h1')?.textContent.includes('Website di Browser')`, 'register F1 tampil');
+  ok('register baru tampil Fondasi 1, bukan F2');
+
+  /* progress nyata di F5: reload + logout/login tetap resume F5 */
+  await new Promise((r) => setTimeout(r, 900));
+  await ev(`fetch('/api/state', { method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lang: 'id', version: 22, current: 1005,
+      lastStage: 1005, started: true, menu: 'learn',
+      completed: { 1001: 'done', 1002: 'done', 1003: 'done', 1004: 'done' },
+      drafts: {}, attempts: {}, hintsUsed: {}, foundationQuiz: {} }) })
+    .then(r => r.ok)`);
+  await send('Page.reload');
+  await waitFor(`document.querySelector('#stageView h1')?.textContent.includes('Class, Import/Export, Decorator')`, 'resume F5 setelah reload');
+  await click('#logoutBtn');
+  await waitFor(`document.querySelector('#authView') && !document.querySelector('#authView').hidden`, 'logout ke auth');
+  await setValue('#authUsername', 'pengguna-baru-e2e');
+  await setValue('#authPassword', 'password-e2e');
+  await click('#authSubmit');
+  await waitFor(`document.querySelector('#stageView h1')?.textContent.includes('Class, Import/Export, Decorator')`, 'login resume F5');
+  ok('user dengan progress F5 resume F5 setelah reload dan login ulang');
+
+  /* akun yang statenya hanya posisi F2 tanpa progress: kembali F1 */
+  await click('#logoutBtn');
+  await waitFor(`document.querySelector('#authView') && !document.querySelector('#authView').hidden`, 'logout kedua');
+  await click('#authRegisterTab');
+  await setValue('#authUsername', 'pengguna-posisi-e2e');
+  await setValue('#authPassword', 'password-e2e');
+  await click('#authSubmit');
+  await waitFor(`document.body.textContent.includes('Mulai Fondasi 1')`, 'akun kedua mulai F1');
+  await new Promise((r) => setTimeout(r, 900));
+  await ev(`fetch('/api/state', { method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lang: 'id', version: 22, current: 1002,
+      lastStage: 1002, started: true, menu: 'learn', completed: {},
+      drafts: {}, attempts: {}, hintsUsed: {}, foundationQuiz: {} }) })
+    .then(r => r.ok)`);
+  await send('Page.reload');
+  await waitFor(`document.body.textContent.includes('Mulai Fondasi 1')`, 'posisi F2 tanpa progress kembali F1');
+  assert.ok(!(await ev(`document.querySelector('#stageView h1')?.textContent.includes('SPA dan Peran Angular')`)));
+  await ev(`[...document.querySelectorAll('[data-start-learning]')]
+    .find(b => b.textContent.includes('Mulai Fondasi 1')).click()`);
+  await waitFor(`document.querySelector('#stageView h1')?.textContent.includes('Website di Browser')`, 'F1 setelah normalisasi');
+  ok('akun tanpa progress nyata tidak lompat ke F2');
   assert.equal(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), true);
   ok('tidak ada overflow horizontal desktop');
 
@@ -281,8 +363,9 @@ try {
   chatMode = 'normal';
   ok('error JSON AI rusak tidak membuat halaman macet');
 
-  /* login salah + register + login */
-  await click('#loginBtn');
+  /* panel login/register setelah logout */
+  await click('#logoutBtn');
+  await waitFor(`document.querySelector('#authView') && !document.querySelector('#authView').hidden`, 'logout akhir');
   await new Promise((r) => setTimeout(r, 300));
   const authInputs = await ev(`[...document.querySelectorAll('input')]
     .filter(i => i.offsetParent).map(i => i.id)`);
