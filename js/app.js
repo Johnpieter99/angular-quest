@@ -26,7 +26,7 @@
   var I18N = {
     id: { sub: 'Lab belajar lokal · Belajar → Latihan → Feedback', search: 'Cari stage', level: 'Level',
       reset: 'Reset progres', import: 'Impor',
-      menus: { learn: 'Belajar', practice: 'Latihan', review: 'Review', reference: 'Referensi', glossary: 'Kamus Istilah',
+      menus: { learn: 'Belajar', practice: 'Latihan', 'ai-practice': 'Latihan bareng AI', review: 'Review', reference: 'Referensi', glossary: 'Kamus Istilah',
         performance: 'Performance Lab', library: 'Library Lab', capstone: 'Proyek / Capstone', progress: 'Progress', versions: 'Catatan Perubahan Versi' },
       learn: '1 · Belajar dulu', practice: '2 · Latihan coding', feedback: '3 · Feedback',
       objectives: 'Kamu akan bisa:', example: 'Contoh kecil dulu', pitfalls: 'Jebakan umum',
@@ -93,7 +93,7 @@
       assessTitle: 'Cara stage ini dinilai', overall: 'Skor keseluruhan lokal' },
     en: { sub: 'Local learning lab · Learn → Practice → Feedback', search: 'Search stages', level: 'Level',
       reset: 'Reset progress', import: 'Import',
-      menus: { learn: 'Learn', practice: 'Practice', review: 'Review', reference: 'Reference', glossary: 'Glossary',
+      menus: { learn: 'Learn', practice: 'Practice', 'ai-practice': 'Practice with AI', review: 'Review', reference: 'Reference', glossary: 'Glossary',
         performance: 'Performance Lab', library: 'Library Lab', capstone: 'Projects / Capstone', progress: 'Progress', versions: 'Version Change Notes' },
       learn: '1 · Learn first', practice: '2 · Coding practice', feedback: '3 · Feedback',
       objectives: 'You will be able to:', example: 'Small example first', pitfalls: 'Common pitfalls',
@@ -162,7 +162,7 @@
 
   var DEFAULTS = { lang: 'id', version: 22, current: 1001, lastStage: 1001, menu: 'learn', completed: {},
     started: false, foundationQuiz: {}, lastMainStage: null, lastFoundationStage: null,
-    drafts: {}, attempts: {}, hintsUsed: {}, capstones: {}, labs: {}, reviewed: {}, solutionViewed: {}, aiChats: {},
+    drafts: {}, attempts: {}, hintsUsed: {}, capstones: {}, labs: {}, reviewed: {}, solutionViewed: {}, aiChats: {}, aiPracticeHistory: [],
     ai: { provider: 'tokenharbor', base: 'https://tokenharbor.ai/v1', model: '', key: '' } };
   var AI_SETTINGS_KEY = 'aq-ai-settings-v1';
   function loadAiSettings() {
@@ -245,6 +245,8 @@
     merged.ai.base = 'https://tokenharbor.ai/v1';
     ['completed', 'drafts', 'attempts', 'hintsUsed', 'capstones', 'labs', 'reviewed', 'solutionViewed', 'aiChats', 'foundationQuiz']
       .forEach(function (k) { if (!merged[k] || typeof merged[k] !== 'object') merged[k] = {}; });
+    merged.aiPracticeHistory = window.AQAIPractice
+      ? window.AQAIPractice.sanitizeHistory(merged.aiPracticeHistory, merged.ai.key) : [];
     /* One sequential path: legacy path choices were already converted to
        started=true by sanitizeProgress; progress itself is untouched. */
     merged.started = !!merged.started ||
@@ -267,6 +269,8 @@
   var lastProblems = [];
   var workspace = null; /* {stage, derived, codes, active} */
   var practiceFilter = 'all';
+  var aiPractice = { stageId: 1009, type: 'multiple-choice', difficulty: 'medium',
+    count: 3, focus: '', query: '', busy: false, error: '', session: null };
   var lastFeedback = null;      /* hasil sistem lokal terakhir (hakim utama) */
   var lastLocalSummary = '';
   var lastCheckStageId = null;
@@ -465,7 +469,7 @@
             (isCurrent ? ' aria-current="true"' : '') +
             ' title="' + esc((state.lang === 'en' ? 'Learning step ' : 'Langkah belajar ') +
               position.position + '/' + position.total + ' · ' + statusText) + '">' +
-            '<span class="stage-num">' + (isDone ? '✓ ' : '') + stageLabel(s) + '</span>' +
+            '<span class="stage-num">' + stageLabel(s) + '</span>' +
             '<span class="stage-title">' + esc(s.title[state.lang]) + '</span>' +
             '<span class="stage-state' + (isDone ? ' done' : '') +
             (isCurrent ? ' current' : '') +
@@ -2132,6 +2136,518 @@
     paintResults();
   }
 
+  /* ---------- Latihan bareng AI ---------- */
+  function aiPracticeLabel(stage) {
+    return (stage._foundation ? 'F' + (stage.id - 1000) : 'Stage ' + stage.id) +
+      ' — ' + stage.title[state.lang];
+  }
+  function aiPracticeOptionsHtml() {
+    var q = aiPractice.query.trim().toLowerCase();
+    function matches(stage) {
+      if (!q) return true;
+      return (aiPracticeLabel(stage) + ' ' + stage.title.id + ' ' +
+        stage.title.en).toLowerCase().indexOf(q) !== -1;
+    }
+    function group(label, stages) {
+      var visible = stages.filter(matches);
+      if (!visible.length) return '';
+      return '<optgroup label="' + esc(label) + '">' + visible.map(function (stage) {
+        return '<option value="' + stage.id + '"' +
+          (stage.id === aiPractice.stageId ? ' selected' : '') + '>' +
+          esc(aiPracticeLabel(stage)) + '</option>';
+      }).join('') + '</optgroup>';
+    }
+    var html = group(state.lang === 'en' ? 'Foundation' : 'Fondasi',
+      FOUNDATION_STAGES) +
+      group(state.lang === 'en' ? 'Main stages' : 'Stage utama', STAGES);
+    return html || '<option value="">' + (state.lang === 'en'
+      ? 'No material matches that search' : 'Tidak ada materi cocok dengan pencarian itu') +
+      '</option>';
+  }
+  function aiPracticeCodeHtml(code, language) {
+    return '<div class="chat-code-block ai-practice-code"><div class="chat-code-head">' +
+      '<span class="chat-code-lang">' + esc(language || 'code') + '</span>' +
+      '<button class="chat-copy-btn" type="button">Copy</button></div>' +
+      '<pre><code>' + esc(code) + '</code></pre></div>';
+  }
+  function aiPracticeHistoryHtml() {
+    var history = window.AQAIPractice.sanitizeHistory(
+      state.aiPracticeHistory, state.ai.key).slice().reverse();
+    if (!history.length) {
+      return '<section class="panel"><h2>' +
+        (state.lang === 'en' ? 'Practice history' : 'Riwayat latihan') +
+        '</h2><p class="muted">' + (state.lang === 'en'
+          ? 'No AI practice finished yet. Your material, type, score, and date will be saved here.'
+          : 'Belum ada latihan AI yang selesai. Materi, jenis, skor, dan tanggalmu akan tersimpan di sini.') +
+        '</p></section>';
+    }
+    return '<section class="panel"><h2>' +
+      (state.lang === 'en' ? 'Practice history' : 'Riwayat latihan') +
+      '</h2><ul class="stage-rows">' + history.map(function (entry) {
+        var type = window.AQAIPractice.typeById(entry.type);
+        var when = '';
+        try {
+          when = new Date(entry.at).toLocaleString(
+            state.lang === 'en' ? 'en-GB' : 'id-ID',
+            { dateStyle: 'medium', timeStyle: 'short' });
+        } catch (e) {}
+        return '<li class="stage-row"><div><strong>' +
+          esc(entry.stageLabel + ' — ' + entry.stageTitle) + '</strong>' +
+          '<span class="muted small"> ' + esc(type ? type.label[state.lang] : entry.type) +
+          ' · Angular ' + entry.version + ' · ' + entry.correct + '/' + entry.total +
+          ' · ' + (state.lang === 'en' ? 'score ' : 'skor ') + entry.score +
+          (when ? ' · ' + esc(when) : '') + '</span></div></li>';
+      }).join('') + '</ul></section>';
+  }
+  function aiPracticeSessionHtml() {
+    var session = aiPractice.session;
+    if (!session) return '';
+    var en = state.lang === 'en';
+    var type = window.AQAIPractice.typeById(session.type);
+    if (session.finished) {
+      var correct = session.results.filter(function (r) { return r.correct; }).length;
+      var score = Math.round(session.results.reduce(function (sum, r) {
+        return sum + r.score; }, 0) / session.results.length);
+      return '<section class="panel ai-practice-session"><div class="eyebrow">' +
+        esc(session.set.title) + '</div><h2>' +
+        (en ? 'Practice finished' : 'Latihan selesai') + '</h2>' +
+        '<p class="ai-practice-score">' + correct + '/' + session.results.length +
+        ' ' + (en ? 'correct' : 'benar') + ' · ' + (en ? 'score ' : 'skor ') +
+        score + '</p><p class="muted">' + (en
+          ? 'This result is saved in your practice history below.'
+          : 'Hasil ini tersimpan di riwayat latihan di bawah.') + '</p>' +
+        '<div class="actions"><button class="btn primary" type="button" id="aiPracticeAgain">' +
+        (en ? 'Make new questions' : 'Buat soal baru') + '</button></div></section>';
+    }
+    var index = session.index;
+    var question = session.set.questions[index];
+    var result = session.results[index];
+    var answer = session.answers[index];
+    var hintsShown = session.hintsShown[index] || 0;
+    var html = '<section class="panel ai-practice-session"><div class="eyebrow">' +
+      esc(session.set.title) + ' · ' + esc(type.label[state.lang]) +
+      ' · Angular ' + session.version + '</div>' +
+      '<h2>' + (en ? 'Question ' : 'Soal ') + (index + 1) + '/' +
+      session.set.questions.length + '</h2>' +
+      '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' +
+      session.set.questions.length + '" aria-valuenow="' + (index + 1) +
+      '"><i style="width:' + Math.round((index + 1) /
+        session.set.questions.length * 100) + '%"></i></div>' +
+      '<p class="ai-practice-prompt">' + esc(question.prompt) + '</p>';
+    if (question.code) {
+      html += aiPracticeCodeHtml(question.code.content, question.code.language);
+    }
+    if (type.kind === 'choice') {
+      html += '<fieldset class="ai-practice-options"><legend>' +
+        (en ? 'Choose one answer' : 'Pilih satu jawaban') + '</legend>' +
+        question.options.map(function (option, optionIndex) {
+          var cls = result
+            ? (optionIndex === question.correctIndex ? ' correct'
+              : optionIndex === answer ? ' wrong' : '') : '';
+          var body = option.indexOf('\n') !== -1 || /[<>{};=]/.test(option)
+            ? aiPracticeCodeHtml(option, 'code') : '<span>' + esc(option) + '</span>';
+          return '<label class="ai-practice-option' + cls + '">' +
+            '<input type="radio" name="aiPracticeAnswer" value="' + optionIndex + '"' +
+            (answer === optionIndex ? ' checked' : '') +
+            (result ? ' disabled' : '') + '><span class="ai-practice-option-body">' +
+            body + '</span></label>';
+        }).join('') + '</fieldset>';
+    } else {
+      html += '<label class="ai-practice-editor-label">' +
+        (en ? 'Your code' : 'Kode kamu') + ' (' + esc(question.language) + ')' +
+        '<textarea id="aiPracticeCode" class="ai-practice-editor" rows="14" ' +
+        'spellcheck="false" aria-label="' + (en ? 'Your code' : 'Kode kamu') + '"' +
+        (result ? ' readonly' : '') + '>' +
+        esc(answer != null ? answer : question.starterCode) + '</textarea></label>';
+    }
+    if (hintsShown) {
+      html += '<div class="ai-practice-hints"><h3>Hint</h3><ol>' +
+        question.hints.slice(0, hintsShown).map(function (hint) {
+          return '<li>' + esc(hint) + '</li>';
+        }).join('') + '</ol></div>';
+    }
+    if (result) {
+      html += '<div class="ai-practice-feedback ' +
+        (result.correct ? 'pass' : 'fail') + '" role="status"><h3>' +
+        (result.correct ? (en ? 'Correct' : 'Benar')
+          : (en ? 'Not correct yet' : 'Belum benar')) +
+        ' · ' + (en ? 'score ' : 'skor ') + result.score + '</h3>';
+      if (type.kind === 'code') {
+        html += '<ul class="checklist">' + result.results.map(function (item) {
+          return '<li>' + (item.pass ? '✓ ' : '✗ ') + esc(item.label) + '</li>';
+        }).join('') + '</ul>';
+        if (result.problems && result.problems.length) {
+          html += '<h4>Problems</h4><ul class="checklist">' +
+            result.problems.map(function (problem) {
+              return '<li>' + esc(problem) + '</li>';
+            }).join('') + '</ul>';
+        }
+      }
+      html += '<p>' + esc(question.explanation) + '</p>';
+      if (type.kind === 'code') {
+        html += '<h4>' + (en ? 'One correct solution' : 'Salah satu solusi yang benar') +
+          '</h4>' + aiPracticeCodeHtml(question.solution, question.language);
+      }
+      html += '</div>';
+    }
+    html += '<div class="actions ai-practice-actions">';
+    if (!result) {
+      html += '<button class="btn" type="button" id="aiPracticeHint"' +
+        (hintsShown >= question.hints.length ? ' disabled' : '') + '>' +
+        (en ? 'Show hint' : 'Lihat hint') + ' (' + hintsShown + '/' +
+        question.hints.length + ')</button>' +
+        '<button class="btn primary" type="button" id="aiPracticeCheck">' +
+        (en ? 'Check answer' : 'Periksa jawaban') + '</button>';
+    } else if (index < session.set.questions.length - 1) {
+      html += '<button class="btn primary" type="button" id="aiPracticeNext">' +
+        (en ? 'Next question' : 'Soal berikutnya') + ' →</button>';
+    } else {
+      html += '<button class="btn primary" type="button" id="aiPracticeFinish">' +
+        (en ? 'Finish and save score' : 'Selesai dan simpan skor') + '</button>';
+    }
+    html += '<button class="btn" type="button" id="aiPracticeNew">' +
+      (en ? 'Make new questions' : 'Buat soal baru') + '</button></div></section>';
+    return html;
+  }
+  function aiPracticeHtml() {
+    var en = state.lang === 'en';
+    var ready = !!(state.ai.key && state.ai.model);
+    var type = window.AQAIPractice.typeById(aiPractice.type);
+    var html = '<section class="hero"><div class="eyebrow">' +
+      t().menus['ai-practice'] + '</div><h1>' + t().menus['ai-practice'] +
+      '</h1><p>' + (en
+        ? 'Pick the material and exercise type. AI writes the questions from that material only, using the Angular version selected above. Answers are checked locally.'
+        : 'Pilih materi dan jenis latihannya. AI membuat soal hanya dari materi itu, memakai versi Angular yang dipilih di atas. Jawaban diperiksa di aplikasi ini.') +
+      '</p><div class="meta"><span class="pill">Angular ' + state.version +
+      '</span><span class="pill">' + FOUNDATION_STAGES.length + ' ' +
+      (en ? 'foundation steps' : 'langkah fondasi') + ' + ' + STAGES.length +
+      ' stage</span></div></section>';
+    if (!ready) {
+      html += '<section class="panel ai-practice-no-key"><h2>' +
+        (en ? 'AI is not connected yet' : 'AI belum terhubung') + '</h2><p>' +
+        (en
+          ? 'No questions are made until you connect TokenHarbor. Open AI settings, enter your one TokenHarbor API key, wait for the model list from the API, choose a model, then save.'
+          : 'Soal belum dibuat sebelum TokenHarbor terhubung. Buka pengaturan AI, isi satu API key TokenHarbor milikmu, tunggu daftar model dari API, pilih modelnya, lalu simpan.') +
+        '</p><p id="aiStatus" class="ai-status">' + aiStatusHtml() + '</p>' +
+        '<div class="actions"><button class="btn primary" type="button" id="aiPracticeSettings">' +
+        t().aiSettings + '</button></div>' +
+        '<details class="ai-settings-compact"><summary>' + t().quotaTitle +
+        '</summary><div class="quota-box"><div data-quota>' + quotaHtml() +
+        '</div></div></details></section>';
+    } else {
+      html += '<section class="panel"><p id="aiStatus" class="ai-status">' +
+        aiStatusHtml() + '</p>' +
+        '<details class="ai-settings-compact"><summary>' + t().quotaTitle +
+        '</summary><div class="quota-box"><div class="quota-title"><strong>' +
+        t().quotaTitle + '</strong><button class="btn" type="button" ' +
+        'id="aiPracticeQuotaRefresh">' + t().quotaRefresh +
+        '</button></div><div data-quota>' + quotaHtml() +
+        '</div></div></details></section>';
+    }
+    html += '<section class="panel ai-practice-setup"><h2>' +
+      (en ? '1. Choose the material' : '1. Pilih materi') + '</h2>' +
+      '<label class="search"><span>' + (en ? 'Search material' : 'Cari materi') +
+      '</span><input id="aiPracticeSearch" type="search" autocomplete="off" value="' +
+      esc(aiPractice.query) + '" placeholder="F9, property binding, Stage 32…"></label>' +
+      '<label class="ai-practice-field"><span>' +
+      (en ? 'Material to practice' : 'Materi yang mau dilatih') +
+      '</span><select id="aiPracticeStage">' + aiPracticeOptionsHtml() +
+      '</select></label>' +
+      '<h2>' + (en ? '2. Choose the exercise type' : '2. Pilih jenis latihan') +
+      '</h2><div class="ai-practice-types" role="group" aria-label="' +
+      (en ? 'Exercise type' : 'Jenis latihan') + '">' +
+      window.AQAIPractice.TYPES.map(function (item) {
+        return '<button class="btn ai-practice-type" type="button" data-ai-practice-type="' +
+          item.id + '" aria-pressed="' + (item.id === aiPractice.type) + '">' +
+          '<strong>' + esc(item.label[state.lang]) + '</strong><span>' +
+          esc(item.hint[state.lang]) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="ai-practice-controls">' +
+      '<label class="ai-practice-field"><span>' +
+      (en ? 'Difficulty' : 'Tingkat kesulitan') +
+      '</span><select id="aiPracticeDifficulty">' +
+      [['easy', en ? 'Easy' : 'Mudah'], ['medium', en ? 'Medium' : 'Sedang'],
+       ['hard', en ? 'Hard' : 'Sulit']].map(function (item) {
+        return '<option value="' + item[0] + '"' +
+          (item[0] === aiPractice.difficulty ? ' selected' : '') + '>' +
+          item[1] + '</option>';
+      }).join('') + '</select></label>' +
+      '<label class="ai-practice-field"><span>' +
+      (en ? 'Number of questions' : 'Jumlah soal') +
+      '</span><select id="aiPracticeCount">' +
+      window.AQAIPractice.COUNTS.map(function (count) {
+        return '<option value="' + count + '"' +
+          (count === aiPractice.count ? ' selected' : '') + '>' + count +
+          '</option>';
+      }).join('') + '</select></label>' +
+      '<label class="ai-practice-field ai-practice-focus"><span>' +
+      (en ? 'Extra focus (optional)' : 'Fokus tambahan (boleh kosong)') +
+      '</span><input id="aiPracticeFocus" type="text" maxlength="300" value="' +
+      esc(aiPractice.focus) + '" placeholder="' +
+      esc(en ? 'e.g. disabled buttons' : 'mis. tombol disabled') + '"></label></div>' +
+      '<p class="muted">' + (en
+        ? 'Selected: ' : 'Dipilih: ') + '<strong>' +
+      esc(aiPracticeLabel(stageById(aiPractice.stageId))) + '</strong> · ' +
+      esc(type.label[state.lang]) + ' · Angular ' + state.version + '</p>' +
+      (aiPractice.error
+        ? '<p class="auth-error" role="alert">' + esc(aiPractice.error) + '</p>' : '') +
+      '<div class="actions"><button class="btn primary" type="button" id="aiPracticeGenerate"' +
+      (ready && !aiPractice.busy ? '' : ' disabled') + '>' +
+      (aiPractice.busy
+        ? (en ? 'AI is writing questions…' : 'AI sedang membuat soal…')
+        : (en ? 'Make questions' : 'Buat soal')) + '</button>' +
+      (ready ? '' : '<button class="btn" type="button" id="aiPracticeSettings2">' +
+        t().aiSettings + '</button>') + '</div></section>';
+    html += aiPracticeSessionHtml();
+    html += aiPracticeHistoryHtml();
+    return html;
+  }
+  function aiPracticeCall(prompt) {
+    var req = window.AQAI.chatRequest(state.ai.model, prompt);
+    req.options.headers.Authorization = 'Bearer ' + state.ai.key;
+    return fetch(req.url, req.options).then(function (r) {
+      return r.text().then(function (text) {
+        if (!r.ok) throw { status: r.status, text: text };
+        return JSON.parse(text);
+      });
+    }).then(function (data) {
+      var text = window.AQAI.extractText(data);
+      if (!text) throw { status: 0, text: 'empty response' };
+      return text;
+    });
+  }
+  function generateAiPractice() {
+    if (aiPractice.busy) return;
+    if (!state.ai.key || !state.ai.model) { openAiDialog(); return; }
+    var stage = stageById(aiPractice.stageId);
+    var order = currentLearningOrder();
+    var position = order.indexOf(stage.id);
+    var allowedIds = position === -1 ? [stage.id] : order.slice(0, position + 1);
+    var deps = WS.stageDependencies(stage.id);
+    var allowed = allowedIds.map(function (id) {
+      var item = stageById(id);
+      return { label: item._foundation ? 'F' + (item.id - 1000)
+          : 'Stage ' + item.id,
+        title: item.title[state.lang],
+        objectives: (id === stage.id || deps.indexOf(id) !== -1)
+          ? item.objectives[state.lang] : [] };
+    });
+    var adapted = adaptedStage(stage);
+    var prompt = window.AQAIPractice.buildPrompt({
+      lang: state.lang, version: state.version, type: aiPractice.type,
+      difficulty: aiPractice.difficulty, count: aiPractice.count,
+      focus: aiPractice.focus,
+      stage: { id: stage.id,
+        label: stage._foundation ? 'F' + (stage.id - 1000) : 'Stage ' + stage.id,
+        title: stage.title[state.lang],
+        objectives: stage.objectives[state.lang],
+        lessonSummary: stage.lesson[state.lang].join(' ').slice(0, 1600),
+        task: adapted.task[state.lang], pitfalls: stage.pitfalls[state.lang],
+        newConcepts: stage.foundation
+          ? stage.foundation.newConcepts[state.lang] : [],
+        newSyntax: stage.foundation
+          ? stage.foundation.newSyntax[state.lang] : [] },
+      allowed: allowed
+    });
+    var expected = { type: aiPractice.type, count: aiPractice.count };
+    aiPractice.busy = true; aiPractice.error = '';
+    renderMenu('ai-practice');
+    aiPracticeCall(prompt).then(function (text) {
+      var parsed = window.AQAIPractice.parseSet(text, expected);
+      if (parsed.ok) return parsed;
+      return aiPracticeCall(window.AQAIPractice.repairPrompt(text, parsed.error))
+        .then(function (repaired) {
+          return window.AQAIPractice.parseSet(repaired, expected);
+        });
+    }).then(function (parsed) {
+      aiPractice.busy = false;
+      if (!parsed.ok) {
+        aiPractice.error = state.lang === 'en'
+          ? 'AI returned broken question data twice, so nothing was shown. Press Make questions to try again. Detail: ' + parsed.error
+          : 'AI mengembalikan data soal yang rusak dua kali, jadi tidak ada soal yang ditampilkan. Tekan Buat soal untuk mencoba lagi. Detail: ' + parsed.error;
+        renderMenu('ai-practice');
+        return;
+      }
+      aiPractice.session = { stageId: stage.id, type: aiPractice.type,
+        difficulty: aiPractice.difficulty, version: state.version,
+        set: parsed.set, index: 0, answers: [], results: [],
+        hintsShown: [], finished: false, saved: false };
+      renderMenu('ai-practice');
+      refreshAllowance(true);
+      var session = document.querySelector('.ai-practice-session');
+      if (session) session.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }).catch(function (err) {
+      aiPractice.busy = false;
+      var info = window.AQAI.classifyError(err && err.status, err && err.text,
+        state.lang, window.AQAI.transport());
+      aiPractice.error = info.message;
+      renderMenu('ai-practice');
+      refreshAllowance(true);
+    });
+  }
+  function checkAiPracticeAnswer() {
+    var session = aiPractice.session;
+    if (!session || session.finished) return;
+    var index = session.index;
+    var question = session.set.questions[index];
+    var type = window.AQAIPractice.typeById(session.type);
+    var answer;
+    if (type.kind === 'choice') {
+      var picked = document.querySelector(
+        'input[name="aiPracticeAnswer"]:checked');
+      if (!picked) {
+        toast(state.lang === 'en' ? 'Choose one answer first.'
+          : 'Pilih satu jawaban dulu.');
+        return;
+      }
+      answer = parseInt(picked.value, 10);
+    } else {
+      var editor = $('aiPracticeCode');
+      answer = editor ? editor.value : '';
+      if (!answer.trim()) {
+        toast(state.lang === 'en' ? 'Write your code first.'
+          : 'Tulis kode kamu dulu.');
+        return;
+      }
+    }
+    var result = window.AQAIPractice.scoreQuestion(session.type, question, answer);
+    if (type.kind === 'code' && window.AQDiagnostics) {
+      var fileName = 'latihan.' + (question.language === 'typescript'
+        ? 'ts' : question.language);
+      var problems = window.AQDiagnostics.diagnoseFiles(
+        { minVersion: 7, checks: [] },
+        [{ name: fileName, code: answer }], state.lang, session.version, null)
+        .filter(function (problem) { return problem.severity === 'error'; });
+      result.problems = problems.map(function (problem) {
+        return problem.file + ':' + problem.range.line + ':' +
+          problem.range.column + ' ' + problem.message;
+      });
+      if (problems.length) {
+        result.correct = false;
+        result.score = Math.min(result.score, 60);
+      }
+    }
+    session.answers[index] = answer;
+    session.results[index] = result;
+    renderMenu('ai-practice');
+  }
+  function finishAiPractice() {
+    var session = aiPractice.session;
+    if (!session || session.saved) return;
+    var stage = stageById(session.stageId);
+    var correct = session.results.filter(function (r) { return r.correct; }).length;
+    var score = Math.round(session.results.reduce(function (sum, r) {
+      return sum + r.score; }, 0) / session.results.length);
+    state.aiPracticeHistory = window.AQAIPractice.sanitizeHistory(
+      (state.aiPracticeHistory || []).concat([{
+        at: new Date().toISOString(), stageId: stage.id,
+        stageLabel: stage._foundation ? 'F' + (stage.id - 1000)
+          : 'Stage ' + stage.id,
+        stageTitle: stage.title[state.lang], type: session.type,
+        difficulty: session.difficulty, version: session.version,
+        total: session.results.length, correct: correct, score: score
+      }]), state.ai.key);
+    session.saved = true;
+    session.finished = true;
+    store.save();
+    renderMenu('ai-practice');
+  }
+  function bindAiPracticeMenu() {
+    var search = $('aiPracticeSearch');
+    if (search) search.addEventListener('input', function () {
+      aiPractice.query = search.value;
+      var select = $('aiPracticeStage');
+      if (select) select.innerHTML = aiPracticeOptionsHtml();
+    });
+    var stageSelect = $('aiPracticeStage');
+    if (stageSelect) stageSelect.addEventListener('change', function () {
+      if (stageSelect.value) aiPractice.stageId = parseInt(stageSelect.value, 10);
+      renderMenu('ai-practice');
+      var again = $('aiPracticeStage'); if (again) again.focus();
+    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-ai-practice-type]'), function (button) {
+        button.addEventListener('click', function () {
+          aiPractice.type = button.getAttribute('data-ai-practice-type');
+          renderMenu('ai-practice');
+          var again = document.querySelector(
+            '[data-ai-practice-type="' + aiPractice.type + '"]');
+          if (again) again.focus();
+        });
+      });
+    var difficulty = $('aiPracticeDifficulty');
+    if (difficulty) difficulty.addEventListener('change', function () {
+      aiPractice.difficulty = difficulty.value; renderMenu('ai-practice');
+    });
+    var count = $('aiPracticeCount');
+    if (count) count.addEventListener('change', function () {
+      aiPractice.count = parseInt(count.value, 10); renderMenu('ai-practice');
+    });
+    var focus = $('aiPracticeFocus');
+    if (focus) focus.addEventListener('input', function () {
+      aiPractice.focus = focus.value;
+    });
+    ['aiPracticeSettings', 'aiPracticeSettings2'].forEach(function (id) {
+      var button = $(id);
+      if (button) button.addEventListener('click', openAiDialog);
+    });
+    var quota = $('aiPracticeQuotaRefresh');
+    if (quota) quota.addEventListener('click', function () {
+      quota.disabled = true;
+      refreshAllowance(true).finally(function () { quota.disabled = false; });
+    });
+    var generate = $('aiPracticeGenerate');
+    if (generate) generate.addEventListener('click', generateAiPractice);
+    var hint = $('aiPracticeHint');
+    if (hint) hint.addEventListener('click', function () {
+      var session = aiPractice.session;
+      if (!session) return;
+      var editor = $('aiPracticeCode');
+      if (editor) session.answers[session.index] = editor.value;
+      var picked = document.querySelector(
+        'input[name="aiPracticeAnswer"]:checked');
+      if (picked) session.answers[session.index] = parseInt(picked.value, 10);
+      session.hintsShown[session.index] =
+        Math.min(2, (session.hintsShown[session.index] || 0) + 1);
+      renderMenu('ai-practice');
+    });
+    var check = $('aiPracticeCheck');
+    if (check) check.addEventListener('click', checkAiPracticeAnswer);
+    var next = $('aiPracticeNext');
+    if (next) next.addEventListener('click', function () {
+      aiPractice.session.index++;
+      renderMenu('ai-practice');
+    });
+    var finish = $('aiPracticeFinish');
+    if (finish) finish.addEventListener('click', finishAiPractice);
+    ['aiPracticeNew', 'aiPracticeAgain'].forEach(function (id) {
+      var button = $(id);
+      if (button) button.addEventListener('click', function () {
+        aiPractice.session = null; aiPractice.error = '';
+        renderMenu('ai-practice');
+        var setup = document.querySelector('.ai-practice-setup');
+        if (setup) setup.scrollIntoView({
+          behavior: reducedMotion() ? 'auto' : 'smooth' });
+      });
+    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.ai-practice-code .chat-copy-btn'),
+      function (button) {
+        button.addEventListener('click', function () {
+          var block = button.closest('.chat-code-block');
+          var code = block && block.querySelector('pre code');
+          if (!code) return;
+          window.AQAI.copyCodeText(code.textContent).then(function (ok) {
+            button.textContent = ok
+              ? (state.lang === 'en' ? 'Copied' : 'Tersalin')
+              : (state.lang === 'en' ? 'Copy failed' : 'Gagal menyalin');
+            setTimeout(function () { button.textContent = 'Copy'; }, 1600);
+          });
+        });
+      });
+    if (state.ai.key) refreshAllowance(false);
+  }
+
   function renderMenu(menu) {
     state.menu = menu;
     renderChrome();
@@ -2139,7 +2655,9 @@
     $('stageView').hidden = true; $('menuView').hidden = false;
     var lang = state.lang, ref = window.AQReference, html = '';
 
-    if (menu === 'glossary') {
+    if (menu === 'ai-practice') {
+      html = aiPracticeHtml();
+    } else if (menu === 'glossary') {
       var glossary = window.AQGlossary;
       var selected = glossaryState.selected ? glossary.find(glossaryState.selected) : null;
       html = '<section class="hero"><div class="eyebrow">' + t().menus.glossary + '</div><h1>' +
@@ -2426,6 +2944,7 @@
     $('menuView').innerHTML = html;
     bindOpenStages($('menuView'));
     if (menu === 'glossary') bindGlossaryMenu();
+    if (menu === 'ai-practice') bindAiPracticeMenu();
     var openGlossary = $('openGlossaryBtn');
     if (openGlossary) openGlossary.addEventListener('click', function () {
       state.menu = 'glossary'; store.save(); renderMenu('glossary');
