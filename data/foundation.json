@@ -2,12 +2,12 @@
   "world": {
     "id": 0,
     "title": {
-      "id": "Fondasi Pemula Absolut",
-      "en": "Absolute Beginner Foundation"
+      "id": "Fondasi untuk Pemula",
+      "en": "Foundation for Beginners"
     },
     "description": {
-      "id": "24 micro-stage dari nol: browser, TypeScript dasar, component, binding, kondisi, daftar, komunikasi component, service, routing, form, HTTP, error, dan mini project sebelum 107 stage utama.",
-      "en": "24 micro-stages from zero before the 107 main stages."
+      "id": "24 foundation step dari nol: browser, TypeScript dasar, component, binding, kondisi, daftar, komunikasi component, service, routing, form, HTTP, error, dan mini project sebelum 107 stage utama.",
+      "en": "24 foundation steps from zero before the 107 main stages."
     }
   },
   "stages": [
@@ -22,12 +22,12 @@
         "id": [
           "Membedakan tugas HTML, CSS, dan JavaScript",
           "Membaca struktur halaman paling kecil",
-          "Menjelaskan browser menampilkan file menjadi halaman"
+          "Memahami cara browser menampilkan file menjadi halaman"
         ],
         "en": [
           "Distinguish HTML, CSS, and JavaScript jobs",
           "Read the smallest page structure",
-          "Explain how a browser turns files into a page"
+          "Understand how a browser turns files into a page"
         ]
       },
       "lesson": {
@@ -138,8 +138,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa menunjuk file mana yang mengatur struktur, tampilan, dan perilaku.",
-          "en": "You can point to which file controls structure, appearance, and behaviour."
+          "id": [
+            "Membedakan tugas HTML, CSS, dan JavaScript",
+            "Membaca struktur halaman paling kecil",
+            "Memahami cara browser menampilkan file menjadi halaman"
+          ],
+          "en": [
+            "Distinguish HTML, CSS, and JavaScript jobs",
+            "Read the smallest page structure",
+            "Understand how a browser turns files into a page"
+          ]
         },
         "analogy": {
           "id": "Seperti rumah: HTML adalah ruangan dan pintu, CSS adalah cat dan tata letak, JavaScript adalah saklar yang membuat lampu bereaksi.",
@@ -270,7 +278,7 @@
           ]
         },
         "bridge": {
-          "id": "Berikutnya: kenapa aplikasi modern sering tidak memuat ulang seluruh halaman, dan di mana Angular membantu.",
+          "id": "Berikutnya: kenapa aplikasi Angular bisa ganti halaman tanpa memuat ulang seluruh halaman, dan apa peran Angular di situ.",
           "en": "Next: why modern apps often avoid full page reloads, and where Angular helps."
         },
         "assumed": {
@@ -327,20 +335,22 @@
       },
       "objectives": {
         "id": [
-          "Menjelaskan SPA tanpa hype",
+          "Memahami apa itu SPA",
+          "Memahami peran Angular di aplikasi web",
           "Membedakan pindah halaman dan meminta data",
-          "Menyebut masalah yang Angular bantu rapikan"
+          "Memahami masalah yang Angular bantu rapikan"
         ],
         "en": [
-          "Explain SPA without hype",
+          "Understand what an SPA is",
+          "Understand Angular’s role in a web app",
           "Distinguish page navigation from data requests",
-          "Name problems Angular helps organize"
+          "Understand the problems Angular helps organize"
         ]
       },
       "lesson": {
         "id": [
-          "Website lama sering meminta halaman HTML baru dari server setiap kali user berpindah. Single Page Application (SPA) memuat aplikasi sekali, lalu mengganti bagian layar yang perlu berubah. URL tetap bisa berubah, tetapi browser tidak selalu memuat ulang seluruh halaman.",
-          "Angular adalah framework, yaitu kerangka kerja dengan aturan dan alat bawaan untuk membangun aplikasi web besar: component, routing, form, HTTP, dan pengujian punya pola yang konsisten. Angular bukan bahasa baru; kode utamanya TypeScript dan template mirip HTML.",
+          "Website biasa sering meminta halaman HTML baru dari server setiap kali user berpindah. Single Page Application (SPA) memuat aplikasi sekali, lalu mengganti bagian layar yang perlu berubah. URL tetap bisa berubah, tetapi browser tidak selalu memuat ulang seluruh halaman.",
+          "Angular adalah framework, yaitu framework dengan aturan dan alat bawaan untuk membangun aplikasi web besar: component, routing, form, HTTP, dan pengujian punya pola yang konsisten. Angular bukan bahasa baru; kode utamanya TypeScript dan template mirip HTML.",
           "SPA bukan selalu lebih baik. Untuk halaman artikel sederhana, website biasa bisa lebih ringan. Angular terasa berguna saat banyak layar, form, data, dan tim harus bekerja dengan pola yang sama."
         ],
         "en": [
@@ -354,8 +364,8 @@
         "title": "Satu kerangka, isi berganti",
         "code": "<nav>Home | Profile</nav>\n<main>\n  <h1>Home</h1>\n  <p>Isi halaman terpilih tampil di area ini.</p>\n</main>",
         "explain": {
-          "id": "Menu adalah kerangka yang tetap. Area main adalah tempat isi halaman berganti. Sintaks routing Angular dibahas khusus di F18.",
-          "en": "Menu is the stable shell. Main is where page content changes. Angular routing syntax is taught in F18."
+          "id": "Menu adalah kerangka yang tetap. Area main adalah tempat isi halaman berganti. Cara membuat menu yang benar-benar pindah halaman dibahas di F18.",
+          "en": "Menu is the stable shell. Main is where page content changes. Making the menu actually switch pages is taught in F18."
         }
       },
       "pitfalls": {
@@ -418,13 +428,23 @@
         ]
       },
       "versionNote": {
-        "id": "Ide SPA ada di Angular 7–22. Sintaks routing dan cara mendaftarkan route dibahas bertahap di F18 dan stage utama.",
-        "en": "SPA idea exists in Angular 7–22. Routing syntax and registration are taught in F18 and main stages."
+        "id": "Ide SPA ada di Angular 7–22. Cara membuat menu pindah halaman dibahas di F18.",
+        "en": "The SPA idea exists in Angular 7–22. Making menus switch pages is taught in F18."
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa menjelaskan SPA dan alasan memakai Angular dengan kalimat sederhana.",
-          "en": "You can explain SPA and why Angular is used simply."
+          "id": [
+            "Memahami apa itu SPA",
+            "Memahami peran Angular di aplikasi web",
+            "Membedakan pindah halaman dan meminta data",
+            "Memahami masalah yang Angular bantu rapikan"
+          ],
+          "en": [
+            "Understand what an SPA is",
+            "Understand Angular’s role in a web app",
+            "Distinguish page navigation from data requests",
+            "Understand the problems Angular helps organize"
+          ]
         },
         "analogy": {
           "id": "Seperti aplikasi di HP: kerangka aplikasi tetap terbuka, isi layar berganti saat berpindah menu.",
@@ -520,25 +540,25 @@
           },
           {
             "question": {
-              "id": "router-outlet adalah…",
-              "en": "router-outlet is…"
+              "id": "Saat pindah menu di SPA, yang biasanya berganti adalah…",
+              "en": "When you switch menus in an SPA, what usually changes?"
             },
             "options": {
               "id": [
-                "Tempat halaman terpilih tampil",
-                "Tombol login",
-                "File CSS"
+                "Area isi halaman",
+                "Seluruh browser",
+                "File CSS saja"
               ],
               "en": [
-                "Where selected page appears",
-                "Login button",
-                "CSS file"
+                "The page content area",
+                "The whole browser",
+                "Only the CSS file"
               ]
             },
             "answer": 0,
             "explain": {
-              "id": "Outlet adalah tempat isi route.",
-              "en": "Outlet hosts routed content."
+              "id": "Kerangka aplikasi tetap, area isi berganti.",
+              "en": "The app shell stays, the content area changes."
             }
           }
         ],
@@ -569,23 +589,19 @@
         "newConcepts": {
           "id": [
             "SPA",
-            "framework",
-            "router-outlet"
+            "framework"
           ],
           "en": [
             "SPA",
-            "framework",
-            "router-outlet"
+            "framework"
           ]
         },
         "newSyntax": {
           "id": [
-            "routerLink",
-            "<router-outlet />"
+            "Tidak ada sintaks baru"
           ],
           "en": [
-            "routerLink",
-            "<router-outlet />"
+            "No new syntax"
           ]
         },
         "exerciseAbility": {
@@ -704,8 +720,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa menyimpan teks, angka, dan true/false dengan type yang benar.",
-          "en": "You can store text, numbers, and booleans with correct types."
+          "id": [
+            "Menyimpan nilai dalam variable",
+            "Memakai type string, number, boolean",
+            "Membedakan const dan let"
+          ],
+          "en": [
+            "Store values in variables",
+            "Use string, number, boolean types",
+            "Distinguish const and let"
+          ]
         },
         "analogy": {
           "id": "Variable seperti kotak berlabel nama; type seperti label isi kotak: teks, angka, atau ya/tidak.",
@@ -987,8 +1011,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membedakan resep, data berkelompok, dan daftar.",
-          "en": "You can distinguish recipe, grouped data, and list."
+          "id": [
+            "Membaca function dengan input dan hasil",
+            "Membaca object sebagai data berkelompok",
+            "Membaca array sebagai daftar"
+          ],
+          "en": [
+            "Read functions with input/result",
+            "Read objects as grouped data",
+            "Read arrays as lists"
+          ]
         },
         "analogy": {
           "id": "Function seperti resep, object seperti kartu identitas, array seperti daftar belanja.",
@@ -1175,13 +1207,13 @@
       "objectives": {
         "id": [
           "Membaca class, property, dan method",
-          "Menjelaskan import dan export",
-          "Menjelaskan decorator sebagai metadata"
+          "Memahami import dan export",
+          "Memahami decorator sebagai metadata"
         ],
         "en": [
           "Read class, property, method",
-          "Explain import/export",
-          "Explain decorator as metadata"
+          "Understand import/export",
+          "Understand decorator as metadata"
         ]
       },
       "lesson": {
@@ -1273,13 +1305,21 @@
         ]
       },
       "versionNote": {
-        "id": "Class/import/decorator ada sejak Angular lama; standalone adalah cara pendaftaran modern yang dibahas setelah anatomi component.",
+        "id": "Class/import/decorator ada sejak Angular 7; standalone adalah cara pendaftaran sejak Angular 14 yang dibahas setelah anatomi component.",
         "en": "Classes/imports/decorators exist in old Angular; standalone registration comes later."
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membaca class berlabel @Component tanpa panik.",
-          "en": "You can read a @Component class calmly."
+          "id": [
+            "Membaca class, property, dan method",
+            "Memahami import dan export",
+            "Memahami decorator sebagai metadata"
+          ],
+          "en": [
+            "Read class, property, method",
+            "Understand import/export",
+            "Understand decorator as metadata"
+          ]
         },
         "analogy": {
           "id": "Class seperti cetakan kue, decorator seperti label pada cetakan yang memberi tahu dapur cara memakainya.",
@@ -1482,12 +1522,12 @@
       },
       "objectives": {
         "id": [
-          "Menyebut tugas src, main, app component, template, style, service, route",
+          "Memahami tugas src, main, app component, template, style, service, dan route",
           "Mengikuti alur mulai aplikasi dari main ke layar pertama",
           "Tidak membuka file acak saat mencari masalah"
         ],
         "en": [
-          "Name jobs of src, main, app component, template, style, service, route",
+          "Understand what src, main, app component, template, style, service, and route do",
           "Follow startup from main to first screen",
           "Avoid opening random files when debugging"
         ]
@@ -1578,13 +1618,21 @@
         ]
       },
       "versionNote": {
-        "id": "Angular lama memakai platformBrowserDynamic dan NgModule di main; peran pintunya sama. Detail bootstrap modern dibahas setelah component/service dikenal.",
+        "id": "Angular sebelum 14 memakai platformBrowserDynamic dan NgModule di main; peran pintunya sama. Detail bootstrap modern dibahas setelah component/service dikenal.",
         "en": "Older Angular bootstraps via NgModule; startup role is same."
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa mengikuti alur file dari aplikasi menyala sampai layar pertama.",
-          "en": "You can follow files from startup to first screen."
+          "id": [
+            "Memahami tugas src, main, app component, template, style, service, dan route",
+            "Mengikuti alur mulai aplikasi dari main ke layar pertama",
+            "Tidak membuka file acak saat mencari masalah"
+          ],
+          "en": [
+            "Understand what src, main, app component, template, style, service, and route do",
+            "Follow startup from main to first screen",
+            "Avoid opening random files when debugging"
+          ]
         },
         "analogy": {
           "id": "Seperti denah gedung: pintu masuk, lorong, ruangan, dan ruang arsip punya tugas berbeda.",
@@ -1776,12 +1824,12 @@
       },
       "objectives": {
         "id": [
-          "Menjelaskan selector, template, style, class",
+          "Memahami selector, template, style, class",
           "Membedakan property dan method",
           "Membaca component kecil dari atas ke bawah"
         ],
         "en": [
-          "Explain selector/template/style/class",
+          "Understand selector/template/style/class",
           "Distinguish property/method",
           "Read a small component top to bottom"
         ]
@@ -1885,13 +1933,21 @@
         ]
       },
       "versionNote": {
-        "id": "Anatomi ini sama di Angular lama dan modern. Standalone adalah metadata pendaftaran tambahan di Angular 14+, dibahas setelah component dipahami.",
+        "id": "Anatomi ini sama di Angular 7 sampai 22. Standalone adalah metadata pendaftaran tambahan di Angular 14+, dibahas setelah component dipahami.",
         "en": "Anatomy is stable; standalone registration is Angular 14+ and comes later."
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa menunjuk selector, template, style, property, dan method dalam component.",
-          "en": "You can identify selector/template/style/property/method."
+          "id": [
+            "Memahami selector, template, style, class",
+            "Membedakan property dan method",
+            "Membaca component kecil dari atas ke bawah"
+          ],
+          "en": [
+            "Understand selector/template/style/class",
+            "Distinguish property/method",
+            "Read a small component top to bottom"
+          ]
         },
         "analogy": {
           "id": "Seperti kartu nama digital: class adalah data pemilik, template adalah wajah kartu, style adalah desain kartu, selector adalah nama untuk memanggil kartu itu.",
@@ -2101,7 +2157,7 @@
       "lesson": {
         "id": [
           "Template adalah HTML yang bisa membaca data component. Interpolation ditulis dengan dua kurung kurawal {{ }}. Di dalamnya kita menulis nama property atau ekspresi kecil yang dibaca, bukan perintah mengubah data.",
-          "Jika class punya name = \"Rani\", template <p>Halo, {{ name }}</p> tampil sebagai Halo, Rani. Saat name berubah, Angular memperbarui teksnya. Inilah jembatan pertama dari data ke layar.",
+          "Jika class punya name = \"Rani\", template <p>Halo, {{ name }}</p> tampil sebagai Halo, Rani. Saat name berubah, Angular memperbarui teksnya. Begitu data berubah, teks di layar ikut berubah.",
           "Interpolation menghasilkan teks. Untuk mengisi property elemen seperti src gambar atau disabled tombol, nanti ada property binding. Jangan memakai {{ }} untuk semua hal."
         ],
         "en": [
@@ -2192,8 +2248,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa menampilkan data class sebagai teks di template.",
-          "en": "You can display class data as template text."
+          "id": [
+            "Menampilkan property dengan {{ }}",
+            "Membedakan teks tetap dan nilai dari class",
+            "Memperbaiki nama property yang salah"
+          ],
+          "en": [
+            "Display property with {{ }}",
+            "Distinguish fixed text from class value",
+            "Fix wrong property name"
+          ]
         },
         "analogy": {
           "id": "Seperti label nama yang isinya diambil dari kartu data, bukan ditulis ulang manual.",
@@ -2375,12 +2439,12 @@
         "id": [
           "Memakai [src], [alt], [disabled]",
           "Membedakan interpolation teks dan property binding",
-          "Menjelaskan arah data class ke elemen"
+          "Memahami arah data class ke elemen"
         ],
         "en": [
           "Use [src], [alt], [disabled]",
           "Distinguish text interpolation from property binding",
-          "Explain class-to-element direction"
+          "Understand class-to-element direction"
         ]
       },
       "lesson": {
@@ -2474,11 +2538,19 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa mengisi property elemen dari class dengan arah yang benar.",
-          "en": "You can bind element properties correctly."
+          "id": [
+            "Memakai [src], [alt], [disabled]",
+            "Membedakan interpolation teks dan property binding",
+            "Memahami arah data class ke elemen"
+          ],
+          "en": [
+            "Use [src], [alt], [disabled]",
+            "Distinguish text interpolation from property binding",
+            "Understand class-to-element direction"
+          ]
         },
         "analogy": {
-          "id": "Seperti mengisi kolom formulir dari kartu data: nilai mengalir masuk ke kolom.",
+          "id": "Seperti mengisi kolom form dari kartu data: nilai mengalir masuk ke kolom.",
           "en": "Like filling form fields from a data card, then explain the reason in your own words."
         },
         "diagram": {
@@ -2576,12 +2648,12 @@
               "id": [
                 "[disabled]",
                 "{{ disabled }} saja",
-                "routerLink"
+                "{{ name }}"
               ],
               "en": [
                 "[disabled]",
                 "{{ disabled }} only",
-                "routerLink"
+                "{{ name }}"
               ]
             },
             "answer": 0,
@@ -2658,12 +2730,12 @@
       "objectives": {
         "id": [
           "Memakai (click) untuk menjalankan method",
-          "Menjelaskan state sebagai data hidup",
+          "Memahami state sebagai data hidup",
           "Mengubah state lalu melihat template ikut berubah"
         ],
         "en": [
           "Use (click) to run method",
-          "Explain state as living data",
+          "Understand state as living data",
           "Change state and see template update"
         ]
       },
@@ -2758,8 +2830,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membuat tombol mengubah data dan layar.",
-          "en": "You can make a button change data and screen."
+          "id": [
+            "Memakai (click) untuk menjalankan method",
+            "Memahami state sebagai data hidup",
+            "Mengubah state lalu melihat template ikut berubah"
+          ],
+          "en": [
+            "Use (click) to run method",
+            "Understand state as living data",
+            "Change state and see template update"
+          ]
         },
         "analogy": {
           "id": "Seperti tombol lift: tekanan user adalah event, nomor lantai adalah state, layar nomor mengikuti state.",
@@ -2944,12 +3024,12 @@
       "objectives": {
         "id": [
           "Memakai [(ngModel)] pada input teks",
-          "Menjelaskan FormsModule sebagai syarat ngModel",
+          "Memahami FormsModule sebagai syarat ngModel",
           "Membedakan satu arah dan dua arah"
         ],
         "en": [
           "Use [(ngModel)] on text input",
-          "Explain FormsModule requirement",
+          "Understand FormsModule requirement",
           "Distinguish one-way/two-way"
         ]
       },
@@ -3039,13 +3119,21 @@
         ]
       },
       "versionNote": {
-        "id": "ngModel ada di Angular 7–22. Di Angular lama FormsModule diimpor lewat NgModule; di standalone lewat imports component.",
+        "id": "ngModel ada di Angular 7–22. Di Angular sebelum 14, FormsModule diimpor lewat NgModule; sejak Angular 14, standalone component mengimpornya lewat imports.",
         "en": "ngModel exists Angular 7–22; import location differs old/modern."
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membuat input teks mengubah property dan tampilan sekaligus.",
-          "en": "You can sync text input, property, and view."
+          "id": [
+            "Memakai [(ngModel)] pada input teks",
+            "Memahami FormsModule sebagai syarat ngModel",
+            "Membedakan satu arah dan dua arah"
+          ],
+          "en": [
+            "Use [(ngModel)] on text input",
+            "Understand FormsModule requirement",
+            "Distinguish one-way/two-way"
+          ]
         },
         "analogy": {
           "id": "Seperti cermin dua arah antara kolom isian dan kartu data: ubah satu, yang lain mengikuti.",
@@ -3244,7 +3332,7 @@
       "lesson": {
         "id": [
           "Kondisi menjawab pertanyaan ya/tidak: user sudah login atau belum, data sudah datang atau belum. Template menampilkan blok tertentu hanya bila jawabannya benar.",
-          "Angular modern menulis @if (isLoggedIn) { ... }. Angular lama menulis *ngIf=\"isLoggedIn\" pada elemen. Keduanya ide yang sama; sintaksnya berbeda zaman. Di latihan ini pilih sintaks sesuai versi targetmu, jangan mencampur keduanya dalam satu blok.",
+          "Angular 17+ menulis @if (isLoggedIn) { ... }. Angular sebelum 17 menulis *ngIf=\"isLoggedIn\" pada elemen. Keduanya ide yang sama; sintaksnya berbeda zaman. Di latihan ini pilih sintaks sesuai versi targetmu, jangan mencampur keduanya dalam satu blok.",
           "Kondisi membaca state boolean. Event bisa mengubah boolean itu, lalu blok tampil atau hilang mengikuti state."
         ],
         "en": [
@@ -3256,7 +3344,7 @@
       },
       "example": {
         "title": "Dua zaman, satu ide",
-        "code": "<!-- Angular modern -->\n@if (isLoggedIn) { <p>Selamat datang</p> }\n\n<!-- Angular lama -->\n<p *ngIf=\"isLoggedIn\">Selamat datang</p>",
+        "code": "<!-- Angular 17+ -->\n@if (isLoggedIn) { <p>Selamat datang</p> }\n\n<!-- sebelum Angular 17 -->\n<p *ngIf=\"isLoggedIn\">Selamat datang</p>",
         "explain": {
           "id": "Pilih satu bentuk sesuai versi; jangan pakai keduanya untuk blok yang sama.",
           "en": "Choose one form by version."
@@ -3319,13 +3407,21 @@
         ]
       },
       "versionNote": {
-        "id": "@if tersedia Angular 17+. *ngIf tersedia sejak Angular lama dan masih dikenal di kode lama.",
+        "id": "@if tersedia Angular 17+. *ngIf ada sejak Angular 7 dan masih ada di kode sebelum Angular 17.",
         "en": "@if Angular 17+; *ngIf legacy."
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa menampilkan blok berdasarkan boolean state.",
-          "en": "You can show a block from boolean state."
+          "id": [
+            "Menampilkan blok hanya saat kondisi benar",
+            "Membedakan @if modern dan *ngIf lama",
+            "Memakai boolean state untuk kondisi"
+          ],
+          "en": [
+            "Show block only when condition true",
+            "Distinguish modern @if and legacy *ngIf",
+            "Use boolean state for condition"
+          ]
         },
         "analogy": {
           "id": "Seperti papan “Buka” yang hanya digantung saat toko benar-benar buka.",
@@ -3511,19 +3607,19 @@
         "id": [
           "Menampilkan array sebagai daftar",
           "Membedakan @for modern dan *ngFor lama",
-          "Menjelaskan track sebagai identitas item"
+          "Memahami track sebagai identitas item"
         ],
         "en": [
           "Display array as list",
           "Distinguish modern @for and legacy *ngFor",
-          "Explain track as item identity"
+          "Understand track as item identity"
         ]
       },
       "lesson": {
         "id": [
           "Daftar berasal dari array. Template tidak ditulis ulang manual untuk tiap item; Angular mengulang satu pola template untuk setiap item array.",
-          "Angular modern menulis @for (task of tasks; track task) { <li>{{ task }}</li> }. Angular lama menulis <li *ngFor=\"let task of tasks\">{{ task }}</li>. Track memberi identitas agar Angular tahu item mana yang sama saat daftar berubah.",
-          "Di dalam pengulangan, task adalah item saat ini. Interpolation menampilkan item itu. Jika array kosong, tidak ada item yang diulang; keadaan kosong dibahas saat mini project."
+          "Angular 17+ menulis @for (task of tasks; track task) { <li>{{ task }}</li> }. Angular sebelum 17 menulis <li *ngFor=\"let task of tasks\">{{ task }}</li>. Track memberi identitas agar Angular tahu item mana yang sama saat daftar berubah.",
+          "Di dalam pengulangan, task adalah item saat ini. Interpolation menampilkan item itu. Jika array kosong, tidak ada item yang diulang; empty state dibahas saat mini project."
         ],
         "en": [
           "Lists come from arrays. Angular repeats one template pattern per item.",
@@ -3602,8 +3698,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa mengubah array menjadi daftar layar.",
-          "en": "You can turn an array into a screen list."
+          "id": [
+            "Menampilkan array sebagai daftar",
+            "Membedakan @for modern dan *ngFor lama",
+            "Memahami track sebagai identitas item"
+          ],
+          "en": [
+            "Display array as list",
+            "Distinguish modern @for and legacy *ngFor",
+            "Understand track as item identity"
+          ]
         },
         "analogy": {
           "id": "Seperti mencetak label dari daftar nama: satu pola label, banyak hasil.",
@@ -3790,19 +3894,19 @@
       "objectives": {
         "id": [
           "Memakai selector component anak di template parent",
-          "Menjelaskan parent dan child",
+          "Memahami parent dan child",
           "Mengimpor component anak pada standalone modern"
         ],
         "en": [
           "Use child selector in parent template",
-          "Explain parent/child",
+          "Understand parent/child",
           "Import child in modern standalone"
         ]
       },
       "lesson": {
         "id": [
           "Parent adalah component yang memakai component lain. Child adalah component yang dipakai di dalam template parent. Hubungannya seperti halaman yang memasang kartu: halaman parent, kartu child.",
-          "Child dipakai lewat selector-nya, misalnya <app-badge />. Pada Angular modern standalone, parent mengimpor BadgeComponent agar selector dikenal. Pada Angular lama, keduanya didaftarkan di NgModule yang sama.",
+          "Child dipakai lewat selector-nya, misalnya <app-badge />. Pada standalone component (Angular 14+), parent mengimpor BadgeComponent agar selector dikenal. Pada Angular sebelum 14, keduanya didaftarkan di NgModule yang sama.",
           "Memecah layar menjadi child membuat tiap potongan fokus. Parent mengatur susunan besar; child mengurus tampilannya sendiri."
         ],
         "en": [
@@ -3885,13 +3989,21 @@
         ]
       },
       "versionNote": {
-        "id": "Standalone imports Angular 14+. Angular lama mendaftarkan parent dan child di NgModule.",
+        "id": "Standalone imports Angular 14+. Angular sebelum 14 mendaftarkan parent dan child di NgModule.",
         "en": "Standalone imports Angular 14+; legacy NgModule."
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa memasang component anak di halaman parent.",
-          "en": "You can mount a child component in a parent page."
+          "id": [
+            "Memakai selector component anak di template parent",
+            "Memahami parent dan child",
+            "Mengimpor component anak pada standalone modern"
+          ],
+          "en": [
+            "Use child selector in parent template",
+            "Understand parent/child",
+            "Import child in modern standalone"
+          ]
         },
         "analogy": {
           "id": "Seperti halaman majalah yang memasang kartu kecil; kartu bisa dipakai di halaman lain.",
@@ -4002,7 +4114,7 @@
             },
             "answer": 0,
             "explain": {
-              "id": "Imports menyatakan dependensi template.",
+              "id": "Imports menyatakan dependency template.",
               "en": "Imports declares template dependency."
             }
           }
@@ -4077,12 +4189,12 @@
         "id": [
           "Membuat @Input pada child",
           "Mengirim nilai parent dengan [title]",
-          "Menjelaskan arah data turun"
+          "Memahami arah data turun"
         ],
         "en": [
           "Create @Input on child",
           "Send parent value with [title]",
-          "Explain downward direction"
+          "Understand downward direction"
         ]
       },
       "lesson": {
@@ -4181,8 +4293,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa mengirim data parent ke child dan menampilkannya.",
-          "en": "You can send parent data to child and display it."
+          "id": [
+            "Membuat @Input pada child",
+            "Mengirim nilai parent dengan [title]",
+            "Memahami arah data turun"
+          ],
+          "en": [
+            "Create @Input on child",
+            "Send parent value with [title]",
+            "Understand downward direction"
+          ]
         },
         "analogy": {
           "id": "Seperti orang tua memberi label nama ke kartu anak; kartu menampilkan label itu.",
@@ -4284,12 +4404,12 @@
             "options": {
               "id": [
                 "{{ title }}",
-                "routerLink",
+                "[title]",
                 "FormsModule"
               ],
               "en": [
                 "{{ title }}",
-                "routerLink",
+                "[title]",
                 "FormsModule"
               ]
             },
@@ -4479,8 +4599,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membuat child memberi kabar ke parent.",
-          "en": "You can make child notify parent, then explain the reason in your own words."
+          "id": [
+            "Membuat @Output EventEmitter",
+            "Emit event saat tombol child diklik",
+            "Parent mendengarkan dengan (saved)"
+          ],
+          "en": [
+            "Create @Output EventEmitter",
+            "Emit on child button click",
+            "Parent listens with (saved)"
+          ]
         },
         "analogy": {
           "id": "Seperti anak menekan bel; orang tua mendengar dan memutuskan tindakan.",
@@ -4670,12 +4798,12 @@
       },
       "objectives": {
         "id": [
-          "Menjelaskan service di luar component",
+          "Memahami service di luar component",
           "Membuat @Injectable providedIn root",
           "Component menerima service lewat constructor"
         ],
         "en": [
-          "Explain service outside component",
+          "Understand service outside component",
           "Create @Injectable providedIn root",
           "Component receives service via constructor"
         ]
@@ -4779,8 +4907,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa memisahkan data/logika bersama ke service dan memakainya di component.",
-          "en": "You can separate shared logic/data into service."
+          "id": [
+            "Memahami service di luar component",
+            "Membuat @Injectable providedIn root",
+            "Component menerima service lewat constructor"
+          ],
+          "en": [
+            "Understand service outside component",
+            "Create @Injectable providedIn root",
+            "Component receives service via constructor"
+          ]
         },
         "analogy": {
           "id": "Seperti dapur bersama: banyak meja component bisa meminta makanan dari dapur service yang sama.",
@@ -5079,8 +5215,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membaca dan membuat navigasi dua halaman.",
-          "en": "You can read/build two-page navigation."
+          "id": [
+            "Membaca tabel route path ke component",
+            "Memakai routerLink dan router-outlet",
+            "Membedakan route dan HTTP request"
+          ],
+          "en": [
+            "Read route table path-to-component",
+            "Use routerLink/router-outlet",
+            "Distinguish route from HTTP request"
+          ]
         },
         "analogy": {
           "id": "Seperti papan petunjuk gedung: alamat ruangan menentukan ruangan mana yang dibuka.",
@@ -5377,11 +5521,19 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membuat form satu input yang menolak kosong.",
-          "en": "You can build one-input form rejecting empty."
+          "id": [
+            "Menghubungkan input dengan ngModel",
+            "Menampilkan pesan saat input kosong",
+            "Menangani submit form"
+          ],
+          "en": [
+            "Connect input with ngModel",
+            "Show message when empty",
+            "Handle form submit"
+          ]
         },
         "analogy": {
-          "id": "Seperti formulir kertas dengan kolom wajib: petugas memeriksa sebelum menerima.",
+          "id": "Seperti form kertas dengan kolom wajib: petugas memeriksa sebelum menerima.",
           "en": "Like paper form with required field checked before acceptance."
         },
         "diagram": {
@@ -5581,7 +5733,7 @@
       "lesson": {
         "id": [
           "API adalah pintu layanan data di server. HTTP request adalah permintaan dari aplikasi ke server, misalnya GET /api/users untuk meminta daftar user. Response adalah jawaban server: data berhasil atau error.",
-          "Di Angular, HttpClient dipakai untuk request HTTP. get<User[]> berarti response diharapkan berupa array User. Hasilnya tidak datang seketika; aplikasi berlangganan dengan subscribe untuk menerima data saat tiba.",
+          "Di Angular, HttpClient dipakai untuk request HTTP. get<User[]> berarti response diharapkan berupa array User. Hasilnya tidak datang seketika; aplikasi subscribe dengan subscribe untuk menerima data saat tiba.",
           "Untuk fondasi ini cukup satu pola: service meminta data, component subscribe, hasil dimasukkan ke state, template menampilkan. RxJS mendalam dibahas setelah pola request/response ini dikenal."
         ],
         "en": [
@@ -5669,8 +5821,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa meminta data API dan memasukkan response ke state.",
-          "en": "You can request API data into state."
+          "id": [
+            "Membedakan request dan response",
+            "Memakai HttpClient GET bertipe sederhana",
+            "Subscribe untuk menerima hasil"
+          ],
+          "en": [
+            "Distinguish request/response",
+            "Use typed HttpClient GET",
+            "Subscribe to receive result"
+          ]
         },
         "analogy": {
           "id": "Seperti memesan makanan: request adalah pesanan, response adalah makanan datang atau kabar dapur gagal.",
@@ -5971,8 +6131,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membuat layar API yang jujur saat menunggu, berhasil, dan gagal.",
-          "en": "You can build honest API screen states."
+          "id": [
+            "Menampilkan loading saat menunggu",
+            "Menampilkan error saat gagal",
+            "Menampilkan daftar saat data tiba"
+          ],
+          "en": [
+            "Show loading while waiting",
+            "Show error on failure",
+            "Show list when data arrives"
+          ]
         },
         "analogy": {
           "id": "Seperti status pengiriman paket: sedang dikirim, sampai, atau gagal kirim.",
@@ -6262,8 +6430,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa memperbaiki error nama dengan membaca petunjuknya.",
-          "en": "You can fix name error from clues, then explain the reason in your own words."
+          "id": [
+            "Membaca file, baris, dan pesan error",
+            "Memperbaiki nama property yang tidak dikenal",
+            "Memeriksa ulang setelah perbaikan kecil"
+          ],
+          "en": [
+            "Read file/line/message",
+            "Fix unknown property name",
+            "Recheck after small fix"
+          ]
         },
         "analogy": {
           "id": "Seperti alamat paket salah nama jalan: perbaiki nama jalannya, bukan membangun ulang rumah.",
@@ -6467,7 +6643,7 @@
           "This mini project combines trained ideas only: ngModel, event, array state, list, empty condition.",
           "Type task, click Add, method validates, pushes array, clears input. List updates.",
           "Empty array shows message; filled array shows list.",
-          "The mini project combines only familiar pieces: input synchronization, an event, validation, array state, a condition, and a repeated list. Each piece keeps the job learned in its own micro-stage."
+          "The mini project combines only familiar pieces: input synchronization, an event, validation, array state, a condition, and a repeated list. Each piece keeps the job learned in its own foundation step."
         ]
       },
       "example": {
@@ -6564,8 +6740,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa membuat aplikasi daftar kecil yang bekerja dari konsep fondasi.",
-          "en": "You can build working small list app from foundation concepts."
+          "id": [
+            "Menggabungkan input, event, state, daftar, kondisi",
+            "Menambah tugas dari input",
+            "Menampilkan pesan saat daftar kosong"
+          ],
+          "en": [
+            "Combine input/event/state/list/condition",
+            "Add task from input",
+            "Show empty-list message"
+          ]
         },
         "analogy": {
           "id": "Seperti papan tugas: tulis kartu, tempel ke papan, papan kosong diberi tanda.",
@@ -6694,7 +6878,7 @@
           "id": [
             "Input -> event -> state -> daftar",
             "Tolak kosong",
-            "Keadaan kosong ditampilkan"
+            "Empty state ditampilkan"
           ],
           "en": [
             "Input->event->state->list",
@@ -6755,12 +6939,12 @@
       "objectives": {
         "id": [
           "Menggabungkan service, child @Input/@Output, daftar, form sederhana",
-          "Menjelaskan alur data katalog kecil",
+          "Memahami alur data katalog kecil",
           "Siap masuk Stage 1 utama sebagai pendalaman interpolation"
         ],
         "en": [
           "Combine service, child Input/Output, list, simple form",
-          "Explain small catalog data flow",
+          "Understand small catalog data flow",
           "Ready for main Stage 1 interpolation deepening"
         ]
       },
@@ -6768,7 +6952,7 @@
         "id": [
           "Katalog kecil ini menggabungkan fondasi tanpa konsep baru besar: service menyediakan produk, parent menampilkan daftar, child menerima produk lewat @Input, child memberi kabar pilih lewat @Output, form sederhana menyaring nama.",
           "Alur data harus bisa diceritakan: service memberi array, parent menyimpan state, template mengulang child, child menampilkan input, klik child emit, parent mengubah pesan terpilih. Jika alur ini jelas, stage utama tinggal memperdalam tiap bagian.",
-          "Setelah ini Stage 1 utama bukan lompatan: interpolation sudah dikenal, component sudah dikenal, state sudah dikenal. Stage utama menambah ekspresi template yang lebih kaya dan jebakannya."
+          "Setelah ini Stage 1 utama bukan lompatan: interpolation sudah dikenal, component sudah dikenal, state sudah dikenal. Stage utama menambah template expression yang lebih kaya dan jebakannya."
         ],
         "en": [
           "Small catalog combines foundation: service products, parent list, child Input, child Output, simple filter form.",
@@ -6889,8 +7073,16 @@
       },
       "foundation": {
         "outcome": {
-          "id": "Kamu bisa menceritakan dan membangun alur aplikasi kecil dari service ke child dan kembali ke parent.",
-          "en": "You can explain/build small app flow service-child-parent."
+          "id": [
+            "Menggabungkan service, child @Input/@Output, daftar, form sederhana",
+            "Memahami alur data katalog kecil",
+            "Siap masuk Stage 1 utama sebagai pendalaman interpolation"
+          ],
+          "en": [
+            "Combine service, child Input/Output, list, simple form",
+            "Understand small catalog data flow",
+            "Ready for main Stage 1 interpolation deepening"
+          ]
         },
         "analogy": {
           "id": "Seperti toko kecil: gudang service, etalase parent, kartu produk child, pembeli memberi kabar pilihan.",
@@ -7023,7 +7215,7 @@
             },
             "options": {
               "id": [
-                "Interpolation dan ekspresi template",
+                "Interpolation dan template expression",
                 "Database",
                 "CSS saja"
               ],
@@ -7055,7 +7247,7 @@
           ]
         },
         "bridge": {
-          "id": "Jembatan ke Stage 1 utama: kamu sudah memakai interpolation; berikutnya ekspresi ternary, hitungan, dan batas aman template.",
+          "id": "Langkah berikutnya, Stage 1 utama: kamu sudah memakai interpolation; berikutnya template expression: ternary, hitungan, dan batas amannya.",
           "en": "Bridge to main Stage 1: interpolation known; next ternary/math/safe limits."
         },
         "assumed": {

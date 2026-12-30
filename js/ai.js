@@ -123,17 +123,17 @@
       'and merely running is not enough (architecture, security, performance, accessibility matter). ' +
       'Selected Angular version: ' + ctx.version + '. Stage ' +
       (ctx.stage.label || ctx.stage.id) + ': ' + ctx.stage.title + '.\n' +
-      'Learning path: ' + (ctx.learningPath || 'not chosen') +
-      (ctx.refreshTrack ? ' (' + ctx.refreshTrack + ' track)' : '') + '.\n' +
-      (ctx.learningPath === 'beginner' || ctx.stage.foundation
-        ? 'BEGINNER RULE: assume no prior Angular knowledge beyond the listed prerequisites. ' +
-          'Explain in zero-jargon simple language, define every technical term immediately, ' +
-          'give exactly one small next step, use a tiny example, and do not jump to later concepts ' +
-          '(signals, RxJS operators, NgRx, SSR, architecture) unless this stage explicitly teaches them. ' +
-          'If a prerequisite is not mastered, gently point back to it before adding new ideas.\n'
-        : 'REFRESH RULE: be concise, but never skip prerequisites. Connect new syntax to the older pattern when relevant and respect the target Angular era.\n') +
+      'Learning path: one sequential path for everyone (24 foundation foundation steps, then 107 main stages in prerequisite order)' +
+      (ctx.position && ctx.position.position
+        ? '; learner is at step ' + ctx.position.position + '/' + ctx.position.total
+        : '') + '.\n' +
+      'BEGINNER RULE: assume no prior Angular knowledge beyond the listed prerequisites. ' +
+      'Explain in simple language, keep Angular technical terms in English (template expression, property binding, component, signal, standalone, and so on) and explain what each term means instead of force-translating it, ' +
+      'give exactly one small next step, use a tiny example, and do not jump to later concepts ' +
+      '(signals, RxJS operators, NgRx, SSR, architecture) unless this stage explicitly teaches them. ' +
+      'If a prerequisite is not mastered, gently point back to it before adding new ideas.\n' +
       'Prerequisites: ' + truncate((ctx.stage.prerequisites || []).join('; '), 700) + '\n' +
-      'Why this stage now: ' + truncate(ctx.stage.whyNow || '', 500) + '\n' +
+      'Why this material is learned here: ' + truncate(ctx.stage.whyNow || '', 500) + '\n' +
       (ctx.stage.foundationGuide
         ? 'Foundation guide: outcome=' + truncate(ctx.stage.foundationGuide.outcome, 300) +
           '; assumed=' + truncate((ctx.stage.foundationGuide.assumed || []).join(', '), 300) +
@@ -408,6 +408,83 @@
     }).sort(function (a, b) { return a.id.localeCompare(b.id); });
   }
 
+  function escapeHtml(text) {
+    return String(text == null ? '' : text)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* Chat markdown, sengaja kecil: fence ```lang ... ``` jadi code block
+     dengan tombol Copy, `inline` jadi inline code, sisanya teks biasa.
+     Semua isi di-escape dulu; kode tidak pernah dieksekusi. Riwayat lama
+     yang berisi fence dirender dengan fungsi yang sama. */
+  function renderInline(text) {
+    return escapeHtml(text).replace(/`([^`\n]+)`/g,
+      '<code class="chat-inline-code">$1</code>');
+  }
+  function renderChatHtml(content, lang) {
+    var copyLabel = lang === 'en' ? 'Copy' : 'Copy';
+    var lines = String(content == null ? '' : content).split('\n');
+    var html = '', text = [], i = 0;
+    function flushText() {
+      if (!text.length) return;
+      var joined = text.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      joined.split(/\n\n+/).forEach(function (para) {
+        if (para.trim()) {
+          html += '<p>' + para.split('\n').map(renderInline).join('<br>') + '</p>';
+        }
+      });
+      text = [];
+    }
+    while (i < lines.length) {
+      var open = lines[i].match(/^```([\w#+.-]*)\s*$/);
+      if (!open) { text.push(lines[i]); i++; continue; }
+      flushText();
+      var language = open[1] || 'code';
+      var code = [];
+      i++;
+      while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+        code.push(lines[i]); i++;
+      }
+      if (i < lines.length) i++; // closing fence (unclosed fence: sampai akhir)
+      html += '<div class="chat-code-block"><div class="chat-code-head">' +
+        '<span class="chat-code-lang">' + escapeHtml(language) + '</span>' +
+        '<button class="chat-copy-btn" type="button">' + copyLabel +
+        '</button></div><pre><code>' + escapeHtml(code.join('\n')) +
+        '</code></pre></div>';
+    }
+    flushText();
+    return html;
+  }
+
+  /* Salin teks persis. Clipboard API dulu; bila gagal/tidak ada, fallback
+     textarea + execCommand. Mengembalikan Promise<boolean>. */
+  function copyCodeText(text, nav, doc) {
+    nav = nav || (typeof navigator !== 'undefined' ? navigator : null);
+    doc = doc || (typeof document !== 'undefined' ? document : null);
+    function fallback() {
+      if (!doc || !doc.createElement || !doc.body) return false;
+      try {
+        var ta = doc.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        doc.body.appendChild(ta);
+        ta.select();
+        var ok = doc.execCommand && doc.execCommand('copy');
+        doc.body.removeChild(ta);
+        return !!ok;
+      } catch (e) { return false; }
+    }
+    if (nav && nav.clipboard && nav.clipboard.writeText) {
+      return nav.clipboard.writeText(text).then(
+        function () { return true; },
+        function () { return fallback(); });
+    }
+    return Promise.resolve(fallback());
+  }
+
   var api = { BASE: BASE, ALLOWANCE_URL: ALLOWANCE_URL,
     LOCAL_ENDPOINTS: LOCAL_ENDPOINTS, DIRECT_ENDPOINTS: DIRECT_ENDPOINTS,
     usesLocalProxy: usesLocalProxy, endpoint: endpoint, transport: transport,
@@ -417,7 +494,9 @@
     chatRequest: chatRequest, parseAllowance: parseAllowance,
     classifyError: classifyError, extractText: extractText,
     extractModels: extractModels, extractModelDetails: extractModelDetails,
-    capabilityLabels: capabilityLabels, truncate: truncate };
+    capabilityLabels: capabilityLabels, truncate: truncate,
+    escapeHtml: escapeHtml, renderChatHtml: renderChatHtml,
+    copyCodeText: copyCodeText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AQAI = api;
 })(typeof window !== 'undefined' ? window : globalThis);

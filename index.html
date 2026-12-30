@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Angular Quest Pro</title>
-<meta name="description" content="Local Angular learning quest for absolute beginners and refresh learners: Angular 7-22, Indonesian/English, multi-file editor with diagnostics.">
+<meta name="description" content="Local Angular learning quest for beginners: one sequential path from foundation to finish, Angular 7-22, Indonesian/English, multi-file editor with diagnostics.">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -42,7 +42,7 @@
 <section id="authView" class="auth-view" hidden>
   <div class="auth-card card">
     <h1>Angular Quest Pro</h1>
-    <p class="muted" id="authNote">Di Windows: ekstrak zip, double-click start-windows.bat, aplikasi lokal terbuka di browser. Masuk dengan akun lokalmu, lalu pilih jalur pemula absolut atau refresh. Progress tersimpan otomatis di komputer ini dan dilanjutkan saat kamu login lagi.</p>
+    <p class="muted" id="authNote">Di Windows: ekstrak zip, double-click start-windows.bat, aplikasi lokal terbuka di browser. Masuk dengan akun lokalmu, lalu mulai dari Fondasi 1 dan ikuti satu jalur belajar berurutan sampai selesai. Progress tersimpan otomatis di komputer ini dan dilanjutkan saat kamu login lagi.</p>
     <div class="segmented auth-tabs" role="group" aria-label="Auth mode">
       <button id="authLoginTab" type="button" aria-pressed="true">Login</button>
       <button id="authRegisterTab" type="button" aria-pressed="false">Register</button>
@@ -95,11 +95,15 @@
     </div>
   </form>
 </dialog>
+<dialog id="stagePreviewDialog" aria-labelledby="stagePreviewTitle">
+  <div class="dialog-card" id="stagePreviewCard"></div>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="glossaryTooltip" class="glossary-tooltip" role="tooltip" hidden></div>
 <script src="data/curriculum.bundle.js"></script>
 <script src="js/checker.js"></script>
 <script src="js/diagnostics.js"></script>
+<script src="js/version-adapt.js"></script>
 <script src="js/workspace.js"></script>
 <script src="js/reference.js"></script>
 <script src="js/glossary.js"></script>
