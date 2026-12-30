@@ -377,15 +377,15 @@ test('learning path cards stay balanced and aligned', () => {
   const css = read('../css/app.css');
   const app = read('../js/app.js');
   assert.match(css,
-    /\.path-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:1rem;\s*margin-top:1\.2rem;align-items:stretch\}/,
+    /\.path-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:var\(--space-section\);\s*margin-top:var\(--space-section\);align-items:stretch\}/,
     'desktop path cards use two equal stretched columns');
   assert.match(css,
-    /\.path-grid>\.panel\.path-card\{margin-top:0;height:100%;padding:1\.5rem\}/,
+    /\.path-grid>\.panel\.path-card\{margin-top:0;height:100%;padding:var\(--space-panel\)\}/,
     'panel sibling margin cannot push the second card down');
-  assert.match(css, /\.path-card\{display:flex;flex-direction:column;gap:\.65rem;min-width:0\}/);
+  assert.match(css, /\.path-card\{display:flex;flex-direction:column;gap:var\(--space-3\);min-width:0\}/);
   assert.match(css, /\.path-card h2\{margin:0;line-height:1\.3\}/);
   assert.match(css, /\.path-card p\{margin:0\}/);
-  assert.match(css, /\.path-card>\.btn\.wide\{width:100%;margin-top:auto\}/,
+  assert.match(css, /\.path-card>\.btn\.wide\{width:100%;margin-top:auto;padding-top:\.7rem;padding-bottom:\.7rem\}/,
     'both actions are full width and pinned to the same card bottom');
   assert.match(css,
     /@media \(max-width:720px\)\{\s*\.path-grid\{grid-template-columns:minmax\(0,1fr\)\}/,
@@ -394,6 +394,31 @@ test('learning path cards stay balanced and aligned', () => {
     2, 'beginner and refresh actions use identical wide-button markup');
   assert.match(css, /\.glossary-toolbar\{[^}]*align-items:start\}/,
     'glossary search and category labels start on the same line');
+});
+
+test('spacing scale gives sections and page bottom breathing room', () => {
+  const css = read('../css/app.css');
+  for (const token of ['--space-1:.5rem', '--space-2:.75rem', '--space-3:1rem',
+    '--space-4:1.25rem', '--space-5:1.5rem', '--space-6:2rem',
+    '--space-section:clamp(1.25rem,2vw,1.75rem)',
+    '--space-panel:clamp(1.15rem,1.5vw,1.75rem)',
+    '--space-page-bottom:clamp(2.5rem,5vw,4rem)']) {
+    assert.ok(css.includes(token), token);
+  }
+  assert.match(css, /\.layout\{[^}]*gap:var\(--space-section\)[^}]*padding:var\(--space-section\) var\(--page-pad\) var\(--space-page-bottom\)\}/,
+    'page bottom padding is larger than section spacing');
+  assert.match(css, /#stageView,#menuView\{display:flex;flex-direction:column;gap:var\(--space-section\);/,
+    'view container owns the gap between every section');
+  assert.match(css, /#stageView>\*,#menuView>\*\{margin-top:0;margin-bottom:0\}/,
+    'section margins cannot collapse or double the container gap');
+  assert.match(css, /\.panel\{[^}]*padding:var\(--space-panel\)/,
+    'panels share one internal padding token');
+  assert.match(css, /\.grid\{[^}]*gap:var\(--space-section\)[^}]*margin-top:var\(--space-section\)/,
+    'lesson/editor grid uses the section rhythm');
+  assert.match(css, /\.sidebar\{[^}]*padding-bottom:var\(--space-5\)[^}]*scroll-padding-bottom:var\(--space-5\)/,
+    'sidebar content does not end flush with its scroll bottom');
+  assert.match(css, /@media \(max-width:980px\)\{\s*:root\{--space-section:1\.25rem;--space-page-bottom:2\.5rem\}/,
+    'mobile keeps a smaller but still visible bottom space');
 });
 
 test('design system keeps buttons, menus, and cards aligned', () => {
