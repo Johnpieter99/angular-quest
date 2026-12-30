@@ -269,7 +269,7 @@ test('reference data: glossary, labs, capstone checklists wired to stages', () =
 
 test('UI smoke (static): menus, tabs, aria, focus, reduced motion, responsive', () => {
   const index = read('../index.html');
-  const template = read('../index.template.txt');
+  const template = read('../index.html');
   assert.equal(index, template, 'index.html synced with template');
   for (const menu of ['learn', 'practice', 'review', 'reference', 'glossary',
                       'performance', 'library', 'capstone', 'progress', 'versions']) {

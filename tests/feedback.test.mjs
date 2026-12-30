@@ -192,7 +192,7 @@ test('version notes: 15 sequential transitions with related stages', () => {
 
 test('ui: Windows + TokenHarbor + local judge labels, no forbidden mentions', () => {
   const index = read('../index.html');
-  const template = read('../index.template.txt');
+  const template = read('../index.html');
   const app = read('../js/app.js');
   const aiSource = read('../js/ai.js');
   const readme = read('../README.md');

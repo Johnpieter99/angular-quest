@@ -18,7 +18,8 @@ for (let i = 1; i <= 11; i++) {
   worlds.push(JSON.parse(read(
     `../data/world-${String(i).padStart(2, '0')}.json`)));
 }
-const stages = worlds.flatMap(w => w.stages);
+const foundation = JSON.parse(read('../data/foundation.json'));
+const stages = foundation.stages.concat(worlds.flatMap(w => w.stages));
 const stageById = id => stages.find(s => s.id === id);
 const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
@@ -571,7 +572,7 @@ test('AI chat UI wiring: bubbles, composer, quick prompts, clear, cancel, retry,
   const css = read('../css/app.css');
   const readme = read('../README.md');
   for (const needle of [
-    "t().aiPanelTitle + ' · Stage ' + s.id",
+    "t().aiPanelTitle + ' · '",
     'id="aiChatLog" class="ai-chat-log" role="log" aria-live="polite"',
     'ai-chat-message ', 'chatMessageHtml', 'ai-chat-empty',
     'id="aiChatForm" class="ai-chat-composer"',
@@ -634,7 +635,7 @@ test('documentation: README is complete, professional, Windows-only, and honest'
   ]) assert.ok(readme.includes(heading), heading);
   for (const feature of [
     '107 stage', '11 world', 'Angular 7 sampai 22', '15 transisi',
-    '106 entri', 'Performance Lab', 'Library Lab', '6 capstone',
+    '122 entri', 'Performance Lab', 'Library Lab', '6 capstone',
     'Scan / Submit API', 'label kemampuan', 'proxy lokal',
     'logout', 'ekspor', 'impor', 'start-windows.bat',
     'angular-quest.db', 'npm test', 'server_e2e.py'
@@ -695,7 +696,7 @@ test('security curriculum: official Angular model and professional appsec covera
     'dependency-audit', 'input-validation']) {
     assert.ok(glossary.find(term), `glossary ${term}`);
   }
-  assert.equal(glossary.ENTRIES.length, 106);
+  assert.equal(glossary.ENTRIES.length, 122);
 });
 
 test('security checker and rubric reject dangerous frontend patterns', () => {
