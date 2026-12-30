@@ -806,18 +806,31 @@ test('security checker and rubric reject dangerous frontend patterns', () => {
   assert.match(findings, /noopener noreferrer/);
 });
 
-test('foundation flow is full width with separate arrows, roomy grid', () => {
+test('flow strips scroll sideways inside their panel, steps never squeeze', () => {
   const css = read('../css/app.css');
   const app = read('../js/app.js');
   assert.match(app, /foundation-flow/);
   assert.match(app, /flow-arrow/);
   assert.match(app, /flow-num/);
-  assert.match(css, /\.flow-diagram\{display:flex;align-items:stretch/);
-  assert.match(css, /\.flow-step\{flex:1 1 0;min-width:0/);
-  assert.match(css, /\.flow-arrow\{flex:0 0 auto;align-self:center/);
+  // Strip scroll di dalam panel, bisa difokus keyboard.
+  assert.match(app, /class="flow-scroll" tabindex="0" role="region"/);
+  assert.match(css, /\.flow-scroll\{overflow-x:auto;overflow-y:hidden;max-width:100%/);
+  assert.match(css, /\.flow-scroll::-webkit-scrollbar\{height:12px\}/);
+  // Langkah lebar minimum lega dan konsisten; strip melebar, bukan langkah menyempit.
+  assert.match(css, /\.flow-diagram\{display:flex;align-items:stretch;[\s\S]*?min-width:100%\}/);
+  assert.match(css, /\.flow-step\{flex:1 0 200px;min-height:104px/);
+  assert.match(css, /\.flow-arrow\{flex:0 0 1\.75rem;display:grid;place-items:center;align-self:center/);
+  assert.doesNotMatch(css, /\.flow-step\{flex:1 1 0/);
+  // Mobile tetap strip horizontal, bukan tumpukan vertikal.
+  assert.doesNotMatch(css, /\.flow-diagram\{flex-direction:column\}/);
+  assert.doesNotMatch(css, /\.flow-arrow\{align-self:center;transform:rotate\(90deg\)\}/);
+  // Mouse bisa drag strip-nya.
+  assert.match(app, /bindFlowScroll/);
+  assert.match(app, /strip\.scrollLeft = startScroll/);
+  // Alur penilaian memakai strip yang sama.
+  assert.match(css, /\.assess-flow\{display:flex;[\s\S]*?min-width:100%\}/);
+  assert.match(css, /\.assess-flow li\{position:relative;flex:1 0 220px/);
   assert.match(css, /\.foundation-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
-  assert.match(css, /@media \(max-width:980px\)\{[\s\S]*\.flow-diagram\{flex-direction:column\}/);
-  assert.match(css, /\.flow-arrow\{align-self:center;transform:rotate\(90deg\)\}/);
   assert.doesNotMatch(css, /\.flow-diagram li:not\(:last-child\)::after\{content:" →"/);
 });
 
