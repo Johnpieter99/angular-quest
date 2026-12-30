@@ -155,10 +155,6 @@ th{background:var(--surface-2)}
   html{scroll-behavior:auto}.progress i,#toast{transition:none}
 }
 
-.flow-steps{display:flex;gap:.7rem;align-items:center;flex-wrap:nowrap;overflow-x:auto;
-  margin:1rem 0 0;padding-bottom:.35rem;font-weight:750;color:var(--muted);white-space:nowrap}
-.flow-steps>*{flex:0 0 auto}
-.flow-steps .flow-on{color:var(--teal)}
 .version-warning{color:#ffd98a;font-weight:650}
 .file-tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin:.8rem 0;align-items:stretch}
 .file-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
@@ -572,9 +568,8 @@ details.prerequisite-panel>:last-child{margin-bottom:1.1rem}
    strip-nya yang digeser, halaman tidak ikut overflow. */
 .foundation-analogy{margin:.8rem 0}
 .foundation-flow{margin:.8rem 0;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
-.flow-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:.7rem}
+.flow-head{margin-bottom:.7rem}
 .flow-head h3{margin:0}
-.flow-hint{color:var(--muted);font-size:.88rem;font-weight:650}
 .flow-scroll{overflow-x:auto;overflow-y:hidden;max-width:100%;
   padding:.25rem .25rem .9rem;scroll-padding-inline:.25rem;
   overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;

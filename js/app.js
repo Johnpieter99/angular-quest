@@ -24,7 +24,7 @@
   var WS = window.AQWorkspace;
 
   var I18N = {
-    id: { sub: 'Lab belajar lokal · Belajar → Latihan → Feedback', search: 'Cari stage', level: 'Level',
+    id: { search: 'Cari stage', level: 'Level',
       reset: 'Reset progres', import: 'Impor',
       menus: { learn: 'Belajar', practice: 'Latihan', 'ai-practice': 'Latihan bareng AI', review: 'Review', reference: 'Referensi', glossary: 'Kamus Istilah',
         performance: 'Performance Lab', library: 'Library Lab', capstone: 'Proyek / Capstone', progress: 'Progress', versions: 'Catatan Perubahan Versi' },
@@ -42,7 +42,7 @@
       noProblems: 'Tidak ada masalah. Kode bersih menurut kriteria stage ini.',
       checkerNote: 'Hakim utama adalah sistem lokal: compiler TypeScript asli (sintaks + tipe file .ts), diagnostik template/struktur/versi Angular 7–22, kriteria perilaku, dan rubric kualitas. Ini bukan Angular compiler (ngtsc) penuh: tidak ada template type-check ala type-check block/AOT/Ivy emit, dan preview hanya statis. AI 9Router adalah tutor tambahan, bukan hakim tunggal.',
       editorHint: 'Ctrl+Enter untuk cek. Tab mengindentasi, Shift+Tab mengurangi indentasi; tekan Escape lalu Tab untuk keluar dari editor. Saat fokus di tab file, panah kiri/kanan berpindah file.',
-      ladderTitle: 'Urutan belajar: fondasi sampai selesai',
+      ladderTitle: 'Urutan belajar',
       reviewTitle: 'Review & pengulangan', timeline: 'Perjalanan Angular 7 → 22', cheat: 'Cheat sheet cepat',
       glossary: 'Glossary istilah Angular', capstones: 'Proyek capstone',
       searchRef: 'Cari timeline, cheat sheet, glossary…', attemptsEmpty: 'Belum ada percobaan. Tekan “Cek kode saya”.',
@@ -91,7 +91,7 @@
       practiceWith: 'Latihan pakai Angular', compareRange: 'Bandingkan rentang versi', from: 'Dari', to: 'Sampai',
       sources: 'Sumber resmi', checkedAt: 'Dicek 2026-12-30. Fakta versi dari dokumentasi resmi; penjelasan dampak adalah kesimpulan belajar.',
       assessTitle: 'Cara stage ini dinilai', overall: 'Skor keseluruhan lokal' },
-    en: { sub: 'Local learning lab · Learn → Practice → Feedback', search: 'Search stages', level: 'Level',
+    en: { search: 'Search stages', level: 'Level',
       reset: 'Reset progress', import: 'Import',
       menus: { learn: 'Learn', practice: 'Practice', 'ai-practice': 'Practice with AI', review: 'Review', reference: 'Reference', glossary: 'Glossary',
         performance: 'Performance Lab', library: 'Library Lab', capstone: 'Projects / Capstone', progress: 'Progress', versions: 'Version Change Notes' },
@@ -109,7 +109,7 @@
       noProblems: 'No problems. Code is clean by this stage\u2019s criteria.',
       checkerNote: 'The main judge is the local system: the real TypeScript compiler (syntax + types for .ts files), template/structure/Angular 7–22 version diagnostics, behaviour criteria, and a quality rubric. This is not the full Angular compiler (ngtsc): no type-check-block template checking/AOT/Ivy emit, and preview is static only. 9Router AI is an additional tutor, not the sole judge.',
       editorHint: 'Ctrl+Enter to check. Tab indents, Shift+Tab outdents; press Escape then Tab to leave the editor. While focus is on a file tab, arrow keys move between files.',
-      ladderTitle: 'Learning order: foundation to finish',
+      ladderTitle: 'Learning order',
       reviewTitle: 'Review & repetition', timeline: 'Angular 7 → 22 journey', cheat: 'Quick cheat sheets',
       glossary: 'Angular glossary', capstones: 'Capstone projects',
       searchRef: 'Search timeline, cheat sheets, glossary…', attemptsEmpty: 'No attempts yet. Press “Check my code”.',
@@ -322,11 +322,6 @@
     var order = currentLearningOrder();
     return WS.adjacentStageIds(order, stageId);
   }
-  function pathLabel() {
-    return state.lang === 'en'
-      ? 'One learning order for everyone'
-      : 'Satu urutan belajar untuk semua';
-  }
   var toastTimer = null;
   function toast(msg) { var el = $('toast'); el.textContent = msg; el.className = 'show';
     clearTimeout(toastTimer);
@@ -340,7 +335,6 @@
 
   function renderChrome() {
     document.documentElement.lang = state.lang;
-    $('brandSub').textContent = t().sub;
     $('searchLabel').textContent = t().search;
     $('levelLabel').textContent = t().level;
     $('resetBtn').textContent = t().reset;
@@ -354,8 +348,8 @@
       ? 'Loading the local app and checking login status…'
       : 'Memuat aplikasi lokal dan memeriksa status login…';
     $('authNote').textContent = state.lang === 'en'
-      ? 'On Windows: extract the zip, double-click start-windows.bat, and the local app opens in your browser. Sign in with your local account; progress is saved automatically on this computer and resumed when you log in again.'
-      : 'Di Windows: ekstrak zip, double-click start-windows.bat, aplikasi lokal terbuka di browser. Masuk dengan akun lokalmu; progress tersimpan otomatis di komputer ini dan dilanjutkan saat kamu login lagi.';
+      ? 'On Windows: extract the zip and double-click start-windows.bat. Sign in with your local account; progress is saved on this computer and resumed when you log in again.'
+      : 'Di Windows: ekstrak zip, lalu double-click start-windows.bat. Masuk dengan akun lokalmu; progress tersimpan di komputer ini dan dilanjutkan saat kamu login lagi.';
     $('authLocalNote').textContent = state.lang === 'en'
       ? 'Local account, not cloud. Passwords are stored hashed in the local database. Moving computers: use progress Export/Import.'
       : 'Akun lokal, bukan cloud. Password disimpan ter-hash di database lokal. Pindah komputer: pakai Export/Import progres.';
@@ -407,7 +401,7 @@
     var pct = pathStages.length ? Math.round(done / pathStages.length * 100) : 0;
     $('progressBar').setAttribute('aria-valuenow', pct);
     $('progressBar').firstElementChild.style.width = pct + '%';
-    $('progressText').textContent = pathLabel() + ' · ' +
+    $('progressText').textContent =
       (state.lang === 'en' ? 'Foundation ' : 'Fondasi ') + foundationDone + '/' +
       FOUNDATION_STAGES.length + ' · ' +
       (state.lang === 'en' ? 'Main ' : 'Utama ') + mainDone + '/' + STAGES.length +
@@ -624,21 +618,16 @@
     var steps = en ? [
       'Foundation (24 small steps): browser roles, TypeScript basics, component anatomy, data direction, conditions, lists, child communication, service, routing, forms, HTTP, errors, two mini projects.',
       'Main stages 1–107 in prerequisite order: components and bindings first, then services, standalone/bootstrap/inject(), routing, HTTP, forms, RxJS, control flow and signals, then testing, responsive design, accessibility, performance, security, architecture, and library publishing last.',
-      'The Angular version dropdown (7–22) only changes which syntax the material, starter, hints, and checker use. It is not a separate path.'
+      'The Angular version dropdown (7–22) only changes which syntax the material, starter, hints, and checker use. '
     ] : [
       'Fondasi (24 langkah kecil): peran browser, TypeScript dasar, anatomi component, arah data, kondisi, daftar, komunikasi child, service, routing, form, HTTP, error, dan dua mini project.',
       'Stage utama 1–107 dalam urutan prasyarat: component dan binding dulu, lalu service, standalone/bootstrap/inject(), routing, HTTP, form, RxJS, control flow dan signal, lalu testing, responsive design, accessibility, performance, security, arsitektur, dan penerbitan library terakhir.',
-      'Dropdown versi Angular (7–22) hanya mengubah sintaks yang dipakai materi, starter, hint, dan checker. Itu bukan jalur terpisah.'
+      'Dropdown versi Angular (7–22) hanya mengubah sintaks yang dipakai materi, starter, hint, dan checker. '
     ];
-    return '<section class="hero path-hero"><div class="eyebrow">' +
-      (en ? 'Start here · one path for everyone' : 'Mulai dari sini · satu jalur untuk semua') +
-      '</div><h1>' +
-      (en ? 'Learn Angular from zero, step by step, to the end'
-          : 'Belajar Angular dari nol, langkah demi langkah, sampai selesai') +
-      '</h1><p>' + (en
-        ? 'No path to choose and nothing to skip: one concept, one small example, one small exercise, then the next concept. Every term is explained before it is used.'
-        : 'Tidak ada jalur yang perlu dipilih dan tidak ada yang dilompati: satu konsep, satu contoh kecil, satu latihan kecil, lalu konsep berikutnya. Setiap istilah dijelaskan sebelum dipakai.') +
-      '</p><div class="meta"><span class="pill">' +
+    return '<section class="hero path-hero"><h1>' +
+      (en ? 'Foundation 1–24, then Stages 1–107'
+          : 'Fondasi 1–24, lalu Stage 1–107') +
+      '</h1><div class="meta"><span class="pill">' +
       (en ? 'Foundation ' : 'Fondasi ') + foundationDone + '/' + FOUNDATION_STAGES.length +
       '</span><span class="pill">' + (en ? 'Main ' : 'Utama ') + mainDone + '/' +
       STAGES.length + '</span><span class="pill">Angular ' + state.version + '</span></div></section>' +
@@ -649,10 +638,10 @@
       '</h2><p>' + esc(steps[0]) + '</p>' +
       '<ul class="checklist"><li>' + FOUNDATION_STAGES.length +
       (en ? ' foundation steps' : ' langkah fondasi') + '</li><li>' +
-      (en ? 'One new concept per step, checked with a small quiz'
-          : 'Satu konsep baru per langkah, dicek dengan kuis kecil') + '</li><li>' +
-      (en ? 'AI tutor explains in simple language, technical terms stay in English'
-          : 'Tutor AI menjelaskan dengan bahasa sederhana, istilah teknis tetap English') +
+      (en ? 'Each step ends with a small quiz'
+          : 'Tiap langkah ditutup kuis kecil') + '</li><li>' +
+      (en ? 'Chat AI can explain the active stage'
+          : 'Chat AI bisa menjelaskan stage yang sedang dibuka') +
       '</li></ul><button class="btn primary wide" type="button" data-start-learning="' +
       resumeId + '">' + (hasProgress
         ? (en ? 'Continue where I left off' : 'Lanjut dari posisi terakhir')
@@ -662,8 +651,7 @@
       (en ? 'Then all 107 main stages' : 'Lalu semua 107 stage utama') +
       '</h2><p>' + esc(steps[1]) + '</p>' +
       '<ul class="checklist"><li>' +
-      (en ? 'Prerequisite order, no forward jumps' : 'Urutan prasyarat, tanpa lompatan ke depan') +
-      '</li><li>' + esc(steps[2]) + '</li><li>' +
+      esc(steps[2]) + '</li><li>' +
       (en ? 'You may open any stage to look back; progress is never deleted'
           : 'Stage mana pun boleh dibuka untuk melihat/mengulang; progress tidak pernah dihapus') +
       '</li></ul><button class="btn primary wide" type="button" data-start-learning="' +
@@ -705,10 +693,9 @@
         ? ' · ' + doneDeps + '/' + deps.length + (en ? ' done' : ' selesai') : '') +
       '</span></summary>' +
       '<p class="muted">' + (en
-        ? 'This list only shows what this stage builds on, so nothing feels like it comes out of nowhere. Clicking an item opens a short preview — your current stage and progress stay where they are.'
-        : 'Daftar ini hanya menunjukkan bahan yang dipakai stage ini, supaya tidak ada konsep yang muncul tiba-tiba. Klik item untuk melihat ringkasannya — stage yang sedang kamu buka dan progress kamu tidak berubah.') +
-      '</p><p><strong>' + (en ? 'Why you learn this here: ' : 'Kenapa materi ini dipelajari di sini: ') +
-      '</strong>' + esc(WS.whyStageNow(s, state, lang)) + '</p>' +
+        ? 'Click an item for a short preview. Your current stage and progress do not change.'
+        : 'Klik item untuk ringkasannya. Stage yang sedang kamu buka dan progress kamu tidak berubah.') +
+      '</p>' +
       (deps.length ? '<ul class="prerequisite-list">' +
         deps.map(function (depId) {
           var dep = stageById(depId);
@@ -722,15 +709,15 @@
               : (en ? 'not done yet' : 'belum selesai')) +
             (noteByStage[depId] ? ' — ' + esc(noteByStage[depId]) : '') + '</span></li>';
         }).join('') + '</ul>' : '<p class="muted">' +
-        (en ? 'Nothing before this stage. This is a starting point.'
-          : 'Tidak ada stage sebelumnya. Ini titik mulai.') + '</p>') +
+        (en ? 'Nothing before this stage.'
+          : 'Tidak ada stage sebelumnya.') + '</p>') +
       (substeps.length ? '<h3>' + (en ? 'Parts of this stage' : 'Bagian-bagian stage ini') +
         '</h3><ol class="substep-list">' + substeps.map(function (step) {
           return '<li>' + linkText(step, linkCtx) + '</li>';
         }).join('') + '</ol>' : '') +
       (nextStage ? '<p class="bridge-note"><strong>' +
         (en ? 'Next step: ' : 'Langkah berikutnya: ') + '</strong>' +
-        esc(nextStage.title[lang]) + ' — ' + esc(WS.whyStageNow(nextStage, state, lang)) +
+        stageLabel(nextStage) + ' · ' + esc(nextStage.title[lang]) +
         '</p>' : '') + '</details>';
   }
   /* Short preview of an earlier stage. Opening it never moves the learner:
@@ -802,11 +789,9 @@
       (en ? 'Everyday analogy' : 'Analogi sehari-hari') +
       '</h3><p>' + linkText(f.analogy[lang], linkCtx) + '</p></div>' +
       '<div class="foundation-flow"><div class="flow-head"><h3>' +
-      (en ? 'Flow' : 'Alur') + '</h3><span class="flow-hint">' +
-      (en ? 'Scroll sideways to see every step' : 'Geser ke samping untuk melihat semua langkah') +
-      '</span></div>' +
+      (en ? 'Flow' : 'Alur') + '</h3></div>' +
       '<div class="flow-scroll" tabindex="0" role="region" aria-label="' +
-      esc(en ? 'Flow steps, scroll sideways' : 'Langkah alur, geser ke samping') + '">' +
+      esc(en ? 'Flow steps' : 'Langkah alur') + '">' +
       '<ol class="flow-diagram">' + f.diagram[lang].map(function (step, i) {
         return (i ? '<li class="flow-arrow" aria-hidden="true">→</li>' : '') +
           '<li class="flow-step"><span class="flow-num">' + (i + 1) + '</span>' +
@@ -921,7 +906,7 @@
         : 'World ' + s._world.id + ' · ' + esc(s._world.title[lang]) +
           ' · Stage ' + s.id) +
       ' · ' + (lang === 'en' ? 'Step ' : 'Langkah ') + position.position + '/' +
-      position.total + ' · ' + esc(pathLabel()) + '</div><h1>' + esc(s.title[lang]) + '</h1>' +
+      position.total + '</div><h1>' + esc(s.title[lang]) + '</h1>' +
       '<p>' + esc(s.objectives[lang][0]) + '</p><div class="meta">' +
       '<span class="pill">' + typeLabel(s) + '</span><span class="pill">' + s.xp + ' XP</span>' +
       '<span class="pill">±' + s.minutes + ' ' + t().minutes + '</span>' +
@@ -932,11 +917,9 @@
       foundationPanelHtml(s, linkCtx) + prerequisitePanelHtml(s, linkCtx) +
       versionPanelHtml(s) +
 
-      '<div class="flow-steps" aria-label="Learning flow"><span class="flow-on">' + t().learn + '</span><span aria-hidden="true">→</span>' +
-      '<span>' + t().practice + '</span><span aria-hidden="true">→</span><span>' + t().feedback + '</span></div>' +
       '<section class="assess-card" aria-label="' + esc(t().assessTitle) + '"><h2>' + t().assessTitle + '</h2>' +
       '<div class="flow-scroll" tabindex="0" role="region" aria-label="' +
-      esc(lang === 'en' ? 'Assessment steps, scroll sideways' : 'Langkah penilaian, geser ke samping') + '">' +
+      esc(lang === 'en' ? 'Assessment steps' : 'Langkah penilaian') + '">' +
       '<ol class="assess-flow">' +
       '<li><strong>1 · Compiler</strong><span>' + (lang === 'en' ? 'TypeScript syntax + types, template/structure/version diagnostics' : 'Sintaks + tipe TypeScript, diagnostik template/struktur/versi') + '</span></li>' +
       '<li><strong>2 · ' + (lang === 'en' ? 'Criteria' : 'Kriteria') + '</strong><span>' + (lang === 'en' ? 'Behaviour, not exact match; hardcode/cheat fails' : 'Perilaku, bukan exact match; hardcode/cheat gagal') + '</span></li>' +
@@ -947,9 +930,15 @@
         : 'Kode kamu tidak harus sama persis dengan referensi, dan sekadar jalan juga belum cukup. Sistem lokal adalah hakim utama; AI 9Router di bawah adalah tutor tambahan.') + '</p></section>' +
 
       '<div class="grid"><article class="panel lesson"><h2>' + t().learn + '</h2>' +
-      '<p class="stage-intro">' + linkText(WS.stageIntro(s, lang), linkCtx) + '</p>' +
+      (s._foundation ? '' : '<p class="stage-intro">' + linkText(WS.stageIntro(s, lang), linkCtx) + '</p>') +
       '<h3>' + t().objectives + '</h3><ul class="checklist">' +
       s.objectives[lang].map(function (o) { return '<li>' + linkText(o, linkCtx) + '</li>'; }).join('') + '</ul>' +
+      (!s._foundation && window.AQAnalogies &&
+          window.AQAnalogies.analogyFor(s.id, lang)
+        ? '<div class="foundation-box foundation-analogy"><h3>' +
+          (lang === 'en' ? 'Everyday analogy' : 'Analogi sehari-hari') +
+          '</h3><p>' + linkText(window.AQAnalogies.analogyFor(s.id, lang), linkCtx) +
+          '</p></div>' : '') +
       '<h3>' + t().example + ': ' + esc(adapted.example.title) + '</h3><pre><code>' + esc(adapted.example.code) + '</code></pre>' +
       '<p>' + linkText(adapted.example.explain[lang], linkCtx) + '</p>' +
       s.lesson[lang].map(function (p) {
@@ -959,8 +948,7 @@
       }).join('') +
       '<div class="pitfalls"><h3>' + t().pitfalls + '</h3><ul class="checklist">' +
       s.pitfalls[lang].map(function (p) { return '<li>' + linkText(p, linkCtx) + '</li>'; }).join('') + '</ul></div>' +
-      '<h3>' + t().versionNote + '</h3><p>' + linkText(s.versionNote[lang], linkCtx) + '</p>' +
-      '<h3>' + t().summary + '</h3><p>' + esc(s.objectives[lang].join(' · ')) + '</p></article>' +
+      '<h3>' + t().versionNote + '</h3><p>' + linkText(s.versionNote[lang], linkCtx) + '</p></article>' +
 
       '<section class="panel practice" id="practicePanel"><h2>' + t().practice + '</h2>' +
       '<h3>' + t().task + '</h3><p>' + linkText(adapted.task[lang], linkCtx) + '</p>' +
@@ -1594,8 +1582,7 @@
         !state.completed[s.id]);
     var title = t().aiPanelTitle + ' · ' +
       (s._foundation ? (state.lang === 'en' ? 'Foundation ' : 'Fondasi ') : 'Stage ') +
-      stageLabel(s) + ' — ' + s.title[state.lang] + ' · Angular ' + state.version +
-      ' · ' + pathLabel();
+      stageLabel(s) + ' — ' + s.title[state.lang] + ' · Angular ' + state.version;
     return '<section class="panel ai-panel ai-chat-panel" id="aiPanel" aria-label="' +
       esc(title) + '">' +
       '<div class="ai-chat-head"><div><h2>' + esc(title) + '</h2>' +
@@ -2283,8 +2270,7 @@
     var en = state.lang === 'en';
     var ready = !!(state.ai.key && state.ai.model);
     var type = window.AQAIPractice.typeById(aiPractice.type);
-    var html = '<section class="hero"><div class="eyebrow">' +
-      t().menus['ai-practice'] + '</div><h1>' + t().menus['ai-practice'] +
+    var html = '<section class="hero"><h1>' + t().menus['ai-practice'] +
       '</h1><p>' + (en
         ? 'Pick the material and exercise type. AI writes the questions from that material only, using the Angular version selected above. Answers are checked locally.'
         : 'Pilih materi dan jenis latihannya. AI membuat soal hanya dari materi itu, memakai versi Angular yang dipilih di atas. Jawaban diperiksa di aplikasi ini.') +
@@ -2631,7 +2617,7 @@
     } else if (menu === 'glossary') {
       var glossary = window.AQGlossary;
       var selected = glossaryState.selected ? glossary.find(glossaryState.selected) : null;
-      html = '<section class="hero"><div class="eyebrow">' + t().menus.glossary + '</div><h1>' +
+      html = '<section class="hero"><h1>' +
         (lang === 'en' ? 'Angular glossary' : 'Kamus istilah Angular') + '</h1><p>' +
         (lang === 'en'
           ? 'Forgot what a term means? Search here, or hover/click a highlighted term in lesson material. Every entry explains meaning, purpose, when to use it, an example, pitfalls, and related stages.'
@@ -2684,7 +2670,7 @@
       var list = orderIds.map(stageById).filter(function (s) {
         return practiceFilter === 'all' || s.type === practiceFilter;
       });
-      html = '<section class="hero"><div class="eyebrow">' + t().menus.practice + '</div><h1>' +
+      html = '<section class="hero"><h1>' +
         t().practiceTitle + '</h1><p>' + t().practiceIntro + '</p></section>' +
         '<div class="filter-row" role="group" aria-label="' + t().practiceTitle + '">' +
         types.map(function (x) {
@@ -2694,7 +2680,7 @@
         list.map(function (s) { return stageRow(s, t().openPractice); }).join('') + '</ul></section>';
     } else if (menu === 'review') {
       var queue = WS.reviewQueue(ALL_STAGES, state);
-      html = '<section class="hero"><div class="eyebrow">' + t().menus.review + '</div><h1>' +
+      html = '<section class="hero"><h1>' +
         t().reviewTitle + '</h1><p>' + queue.retry.length + ' ' +
         (lang === 'en' ? 'to retry' : 'untuk dicoba lagi') + ' · ' + queue.due.length + ' ' +
         (lang === 'en' ? 'due for repetition' : 'waktunya diulang') + '</p></section>';
@@ -2727,7 +2713,7 @@
         'Step 4 — Signals and control flow after the classic patterns, with syntax following the Angular version picked in the dropdown.',
         'Step 5 — Professional: deep testing, responsive/accessibility, performance/security, architecture, library last. Angular 22 after signals/forms.'
       ];
-      html = '<section class="hero"><div class="eyebrow">' + t().menus.reference + '</div><h1>' +
+      html = '<section class="hero"><h1>' +
         t().ladderTitle + '</h1><ol class="checklist">' +
         ladderSteps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></section>' +
         '<section class="panel"><p>' + (lang === 'en'
@@ -2752,7 +2738,7 @@
     } else if (menu === 'performance' || menu === 'library') {
       var isPerf = menu === 'performance';
       var labs = isPerf ? ref.performanceLab : ref.libraryLab;
-      html = '<section class="hero"><div class="eyebrow">' + t().menus[menu] + '</div><h1>' +
+      html = '<section class="hero"><h1>' +
         (isPerf ? t().perfTitle : t().libTitle) + '</h1><p>' + t().labIntro + '</p></section>';
       if (isPerf) {
         html += '<section class="panel">' + ref.performance.map(function (c) {
@@ -2766,7 +2752,7 @@
           relatedStages(lab.stageIds) + '</section>';
       }).join('');
     } else if (menu === 'capstone') {
-      html = '<section class="hero"><div class="eyebrow">' + t().menus.capstone + '</div><h1>' +
+      html = '<section class="hero"><h1>' +
         t().capstones + '</h1><p>' + t().capstoneIntro + '</p></section>' +
         ref.capstones.map(function (c, i) {
           var saved = state.capstones[i] || {};
@@ -2803,7 +2789,7 @@
         }
         return opts;
       }
-      html = '<section class="hero"><div class="eyebrow">' + t().menus.versions + '</div><h1>' +
+      html = '<section class="hero"><h1>' +
         t().versionsTitle + '</h1><p>' + t().versionsIntro + '</p>' +
         '<div class="meta"><span class="pill">' + t().practiceWith + ': Angular ' + state.version +
         '</span></div></section>' +
@@ -2852,8 +2838,8 @@
       var stats = WS.progressStats(STAGES, WORLDS, state);
       var foundationStats = WS.progressStats(FOUNDATION_STAGES, [FOUNDATION_WORLD], state);
       var orderIds = currentLearningOrder();
-      html = '<section class="hero"><div class="eyebrow">' + t().menus.progress + '</div><h1>' +
-        t().progressTitle + '</h1><p>' + esc(pathLabel()) + ' · ' +
+      html = '<section class="hero"><h1>' +
+        t().progressTitle + '</h1><p>' +
         (lang === 'en' ? 'Foundation ' : 'Fondasi ') + foundationStats.done + '/' +
         foundationStats.total + ' · ' + (lang === 'en' ? 'Main ' : 'Utama ') +
         stats.done + '/' + stats.total + ' · ' + totalXp() + ' XP · ' +
@@ -2861,11 +2847,11 @@
         '<div class="progress-ring" style="--pct:' + stats.pct + '" role="img" aria-label="' +
         stats.pct + '%"><span>' + stats.pct + '%</span></div></section>' +
         '<section class="panel"><h2>' +
-        (lang === 'en' ? 'One learning order for everyone' : 'Satu urutan belajar untuk semua') +
+        (lang === 'en' ? 'Learning order' : 'Urutan belajar') +
         '</h2><p class="muted">' + (lang === 'en'
-          ? 'Everyone follows the same order: 24 foundation steps, then the 107 main stages in prerequisite order. Opening a stage to look back never deletes completed stages, drafts, attempts, chats, or quiz answers. The Angular ' +
+          ? '24 foundation steps, then 107 main stages. Opening a stage to look back never deletes completed stages, drafts, attempts, chats, or quiz answers. The Angular ' +
             state.version + ' dropdown only changes the syntax shown.'
-          : 'Semua orang mengikuti urutan yang sama: 24 langkah fondasi, lalu 107 stage utama dalam urutan prasyarat. Membuka stage untuk melihat/mengulang tidak menghapus stage selesai, draft, percobaan, chat, atau jawaban kuis. Dropdown Angular ' +
+          : '24 langkah fondasi, lalu 107 stage utama. Membuka stage untuk melihat/mengulang tidak menghapus stage selesai, draft, percobaan, chat, atau jawaban kuis. Dropdown Angular ' +
             state.version + ' hanya mengubah sintaks yang ditampilkan.') +
         '</p></section>' +
         '<section class="panel"><div class="stat-grid">' +
@@ -3464,10 +3450,32 @@
     $('mainMenu').hidden = true; $('topActions').hidden = true;
     $('authUsername').focus();
   }
-  function hasLocalProgress() {
-    return ['completed', 'drafts', 'attempts', 'capstones', 'labs', 'aiChats'].some(function (k) {
-      return state[k] && Object.keys(state[k]).length;
-    });
+  /* Progress nyata = ada hasil belajar tersimpan. Sekadar pernah membuka
+     stage (started/current/lastStage) bukan progress: akun baru atau akun
+     yang statenya hanya berisi posisi harus mulai dari Fondasi 1, bukan
+     lompat ke posisi terakhir browser/akun lama. */
+  function hasMeaningfulProgress(data) {
+    if (!data || typeof data !== 'object') return false;
+    var objectKeys = ['completed', 'drafts', 'attempts', 'capstones', 'labs',
+      'aiChats', 'foundationQuiz', 'hintsUsed', 'reviewed', 'solutionViewed'];
+    return objectKeys.some(function (k) {
+      return data[k] && typeof data[k] === 'object' &&
+        Object.keys(data[k]).length > 0;
+    }) || (Array.isArray(data.aiPracticeHistory) &&
+      data.aiPracticeHistory.length > 0);
+  }
+  function hasLocalProgress() { return hasMeaningfulProgress(state); }
+  function normalizeAccountPosition(data) {
+    var out = Object.assign({}, data || {});
+    if (!hasMeaningfulProgress(out)) {
+      out.started = false;
+      out.current = 1001;
+      out.lastStage = 1001;
+      out.lastMainStage = null;
+      out.lastFoundationStage = null;
+      out.menu = 'learn';
+    }
+    return out;
   }
   function adoptAccountState(serverState, isNewAccount) {
     var ai = state.ai;
@@ -3495,15 +3503,21 @@
           }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
         });
         merged.aiChats = WS.sanitizeAiChats(merged.aiChats);
+        if (!hasMeaningfulProgress(serverState)) {
+          merged.current = local.current;
+          merged.lastStage = local.lastStage;
+          merged.started = local.started;
+        }
       }
-      state = mergeState(Object.assign({}, merged, { ai: ai }));
+      state = mergeState(Object.assign({}, normalizeAccountPosition(merged),
+        { ai: ai }));
     } else if (hasLocalProgress() && confirm(state.lang === 'en'
-        ? (isNewAccount
-            ? 'This is a new/empty account. Import progress from this browser into it? Cancel starts clean.'
-            : 'This account has no saved progress. Import progress from this browser? Cancel starts clean.')
-        : (isNewAccount
-            ? 'Ini akun baru/kosong. Impor progres dari browser ini ke akun tersebut? Batal berarti mulai bersih.'
-            : 'Akun ini belum punya progres tersimpan. Impor progres dari browser ini? Batal berarti mulai bersih.'))) {
+        ? 'This account has no saved progress. Import progress from this browser and continue at ' +
+          stageLabel(stageById(local.current || 1001)) +
+          '? Cancel starts at Foundation 1.'
+        : 'Akun ini belum punya progres tersimpan. Impor progres dari browser ini dan lanjut di ' +
+          stageLabel(stageById(local.current || 1001)) +
+          '? Batal berarti mulai dari Fondasi 1.')) {
       state = mergeState(Object.assign({}, local, { ai: ai }));
     } else {
       state = mergeState({ lang: state.lang, version: state.version, ai: ai });
@@ -3574,11 +3588,8 @@
       return r.json();
     }).then(function (d) {
       window.AQ_USER = d.username;
-      if (d.state && Object.keys(d.state).length) {
-        var ai = state.ai;
-        state = mergeState(Object.assign({}, d.state, { ai: ai }));
-        $('versionSelect').value = state.version;
-      }
+      adoptAccountState(d.state || {}, false);
+      store.save();
       showApp();
     }).catch(function () { showAuth(); });
   }

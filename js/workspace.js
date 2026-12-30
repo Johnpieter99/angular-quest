@@ -739,24 +739,115 @@
     return { ok: errors.length === 0, errors: errors };
   }
 
-  /* Pembuka konkret tiap stage: menyebut isi materi itu sendiri, bukan
-     kalimat meta tentang urutan. Diambil dari paragraf pertama lesson;
-     SPA ditulis eksplisit agar orang awam langsung paham. */
+  /* Pembuka stage: contoh/masalah nyata dulu, lalu konsepnya dalam
+     kalimat pendek. Bukan tumpukan definisi dan bukan kalimat meta
+     "Di materi ini kamu belajar: ...". Fondasi ditulis tangan agar
+     bahasa manusianya sederhana; stage utama memakai kalimat pertama
+     lesson yang memang berupa skenario nyata, dengan override untuk
+     kalimat pertama yang terlalu panjang. */
+  var FOUNDATION_INTROS = {
+    1001: ['Browser membuka website dan menampilkan isinya di layar. HTML dipakai untuk membuat isi seperti judul, paragraf, dan tombol. CSS mengatur tampilan, JavaScript membuat halaman bisa bereaksi.',
+      'A browser opens a website and shows its content on screen. HTML makes content such as headings, paragraphs, and buttons. CSS controls how it looks, and JavaScript makes it react.'],
+    1002: ['Kamu klik menu, lalu isi layar berganti tanpa halaman dimuat ulang dari awal. Aplikasi seperti itu disebut SPA. Angular membantu mengatur pergantian isi tersebut.',
+      'You click a menu and the screen content changes without reloading the whole page. That kind of app is an SPA. Angular helps manage those content changes.'],
+    1003: ['Nama pengguna perlu disimpan supaya bisa ditampilkan lagi. Variable menyimpan nilai itu, dan type menjaga jenisnya: teks, angka, atau ya/tidak.',
+      'A user name needs to be stored so it can be shown again. A variable stores the value, and its type keeps track of whether it is text, a number, or yes/no.'],
+    1004: ['Harga total dihitung berkali-kali dengan cara yang sama. Function membuat hitungan itu cukup ditulis sekali. Data produk yang berkelompok disimpan sebagai object, dan daftar produk sebagai array.',
+      'A total price is calculated the same way again and again. A function lets you write that calculation once. Grouped product data lives in an object, and a product list lives in an array.'],
+    1005: ['Kartu produk yang sama dipakai di banyak tempat. Class adalah cetakan untuk membuat kartu seperti itu. Import dan export dipakai untuk meminjam kode dari file lain, sedangkan decorator memberi label informasi pada class.',
+      'The same product card is used in many places. A class is the mould for making cards like that. Import and export borrow code from other files, and a decorator adds an information label to a class.'],
+    1006: ['Project Angular punya banyak file, jadi kamu perlu tahu file mana mengerjakan apa. File main memulai aplikasi, component mengatur layar, dan service mengurus data bersama.',
+      'An Angular project has many files, so you need to know which file does what. The main file starts the app, components handle screens, and services handle shared data.'],
+    1007: ['Kartu profil adalah satu potongan layar. Di dalam component, class menyimpan data, template menentukan tampilan, style mengatur warna dan jarak, dan selector adalah nama untuk memakai component itu.',
+      'A profile card is one piece of a screen. Inside a component, the class holds data, the template decides what shows, styles control colour and spacing, and the selector is the name used to place the component.'],
+    1008: ['Nama pengguna bisa berubah, jadi nama itu tidak ditulis tetap di HTML. Interpolation {{ }} menampilkan nilai property dari class ke layar.',
+      'A user name can change, so it should not be fixed in the HTML. Interpolation {{ }} shows a property value from the class on screen.'],
+    1009: ['Foto produk datang dari data, bukan ditulis tetap di HTML. Property binding mengisi property elemen seperti src dan disabled dari class.',
+      'A product photo comes from data, not fixed HTML. Property binding fills element properties such as src and disabled from the class.'],
+    1010: ['Tombol diklik, lalu angka di layar naik. Event binding menjalankan method saat klik terjadi, dan state yang berubah membuat tampilan ikut berubah.',
+      'A button is clicked and the number on screen goes up. Event binding runs a method on click, and the changed state updates what you see.'],
+    1011: ['Kamu mengetik nama di input, lalu teks di bawahnya ikut berubah. Two-way binding membuat input dan property selalu sama.',
+      'You type a name into an input and the text below changes with it. Two-way binding keeps the input and the property in sync.'],
+    1012: ['Tombol tertentu hanya boleh muncul setelah pengguna login. Kondisi menentukan bagian layar mana yang tampil dan mana yang disembunyikan.',
+      'Some buttons should only appear after the user logs in. A condition decides which part of the screen shows and which part stays hidden.'],
+    1013: ['Produk di toko bisa ada lima puluh, jadi kartunya tidak ditulis satu per satu. Template yang sama diulang untuk setiap item di array.',
+      'A shop may have fifty products, so you do not write each card by hand. The same template repeats for every item in the array.'],
+    1014: ['Kartu produk dipakai di halaman katalog dan halaman promo. Kartu itu dibuat sebagai child component, lalu parent memasangnya di template.',
+      'A product card is used on the catalogue page and the promo page. The card becomes a child component, and the parent places it in its template.'],
+    1015: ['Parent punya nama produk, sedangkan kartu anak yang menampilkannya. @Input adalah cara parent mengirim data itu ke child.',
+      'The parent has the product name, and the child card displays it. @Input is how the parent sends that data to the child.'],
+    1016: ['Tombol Simpan ada di kartu anak, tetapi parent yang harus tahu saat tombol itu diklik. @Output adalah cara child memberi kabar ke parent.',
+      'The Save button sits in the child card, but the parent needs to know when it is clicked. @Output is how the child tells the parent.'],
+    1017: ['Daftar produk dipakai oleh beberapa component sekaligus. Service adalah tempat menyimpan data dan logika bersama itu, di luar component.',
+      'Several components use the same product list. A service is where that shared data and logic live, outside the components.'],
+    1018: ['Kamu klik menu, alamat berubah, dan isi layar berganti tanpa muat ulang. Routing memilih component halaman berdasarkan URL tersebut.',
+      'You click a menu, the address changes, and the screen content swaps without a reload. Routing picks the page component from that URL.'],
+    1019: ['Pengguna mengisi nama, lalu menekan tombol simpan. Form menghubungkan input ke data, memeriksa isian kosong, dan menangani submit.',
+      'The user fills in a name and presses save. A form connects inputs to data, checks for empty fields, and handles submit.'],
+    1020: ['Aplikasi butuh daftar produk dari server. Request adalah permintaan yang dikirim aplikasi, dan response adalah jawaban dari server.',
+      'The app needs a product list from the server. A request is what the app sends, and a response is the server answer.'],
+    1021: ['Data dari server tidak selalu langsung datang. Layar perlu menampilkan loading saat menunggu, data saat berhasil, dan pesan error saat gagal.',
+      'Server data does not always arrive instantly. The screen needs loading while waiting, data on success, and an error message on failure.'],
+    1022: ['Kode error itu biasa, bukan tanda kamu gagal. Baca file, baris, dan pesan errornya, lalu perbaiki satu penyebab dulu.',
+      'Code errors are normal, not a sign you failed. Read the file, line, and error message, then fix one cause first.'],
+    1023: ['Sekarang gabungkan yang sudah kamu pelajari jadi satu aplikasi kecil. Hasilnya daftar tugas yang bisa ditambah dari input.',
+      'Now combine what you have learned into one small app. The result is a task list you can add to from an input.'],
+    1024: ['Terakhir, buat katalog kecil yang utuh. Service menyediakan produk, parent menampilkan daftar, dan child menampilkan tiap kartu produk.',
+      'Finally, build one complete small catalogue. A service provides products, the parent shows the list, and a child shows each product card.']
+  };
+  var MAIN_INTRO_OVERRIDES = {
+    7: ['Data dari server sering belum datang saat halaman pertama tampil. Safe navigation ?. menjaga template tetap aman, dan async pipe menampilkan data begitu tiba.',
+      'Server data often has not arrived when the page first shows. Safe navigation ?. keeps the template safe, and the async pipe shows the data as soon as it arrives.'],
+    12: ['Pengguna memilih tiga bintang di component rating, tetapi parent yang harus menyimpan rating itu. @Output adalah cara child memberi kabar ke parent.',
+      'The user picks three stars in the rating component, but the parent must save that rating. @Output is how the child tells the parent.'],
+    24: ['Daftar produk butuh data dari server, lengkap dengan kata pencarian dan halaman. HttpClient mengirim request itu dengan tipe data yang jelas.',
+      'A product list needs server data, including a search term and page number. HttpClient sends that request with clear data types.'],
+    100: ['Fitur pesanan yang utuh memakai banyak konsep sekaligus: route, API, state, error, dan tampilan cepat. Capstone ini merangkai semuanya jadi satu fitur.',
+      'A complete orders feature uses many concepts at once: routes, API, state, errors, and a fast screen. This capstone combines them into one feature.'],
+    20: ['Kartu produk dan modal yang sama dipakai berulang kali. Di stage ini kamu merangkainya menjadi library component mini.',
+      'The same product card and modal get reused again and again. In this stage you assemble them into a mini component library.'],
+    40: ['Halaman checkout harus lengkap dan aman: hanya pengguna login yang boleh masuk, form harus benar, dan total tidak boleh salah. Stage ini merangkai semuanya.',
+      'A checkout page must be complete and safe: only logged-in users get in, the form must be right, and the total must not be wrong. This stage puts it all together.'],
+    49: ['Keranjang diubah dari banyak halaman, lalu totalnya tiba-tiba salah dan tidak ada yang tahu perubahan mana penyebabnya. NgRx membuat setiap perubahan state tercatat dan bisa dilacak.',
+      'The cart changes from many pages, then the total is suddenly wrong and nobody knows which change caused it. NgRx makes every state change recorded and traceable.'],
+    51: ['Dulu, memakai satu component berarti ikut membawa NgModule besar berisi banyak hal yang tidak dipakai. Standalone component menyebut kebutuhannya sendiri, jadi lebih ringan dan jelas.',
+      'Before, using one component meant dragging in a big NgModule full of unused things. A standalone component names its own needs, so it stays lighter and clearer.'],
+    53: ['Constructor yang panjang hanya untuk menerima service itu melelahkan dibaca. inject() mengambil service dengan cara yang lebih ringkas.',
+      'A long constructor that only receives services is tiring to read. inject() gets a service in a shorter way.'],
+    54: ['Halaman tertentu hanya boleh dibuka pengguna yang sudah login. Request API juga harus membawa token tanpa ditulis ulang di mana-mana. Guard dan interceptor fungsional menangani dua hal itu.',
+      'Some pages should only open for logged-in users. API requests also need a token without repeating it everywhere. Functional guards and interceptors handle both.'],
+    60: ['Fitur lama masih memakai NgModule dan *ngFor, sedangkan standar sekarang standalone dan control flow baru. Stage ini memigrasikannya langkah demi langkah.',
+      'An old feature still uses NgModule and *ngFor, while the current standard is standalone with new control flow. This stage migrates it step by step.'],
+    85: ['Halaman dari server tampil cepat, tetapi tombolnya diklik tidak terjadi apa-apa. Itu tanda hydration belum beres, dan stage ini cara memeriksanya.',
+      'The server page shows fast, but clicking its button does nothing. That means hydration is not finished, and this stage shows how to check it.'],
+    87: ['Pengguna jahat menulis komentar berisi kode, lalu browser pengguna lain menjalankannya. Itu XSS, dan Angular punya cara bawaan untuk mencegahnya.',
+      'A malicious user writes a comment containing code, and another user browser runs it. That is XSS, and Angular has built-in ways to prevent it.'],
+    90: ['Satu fitur bisa lambat sekaligus tidak aman. Stage ini mengaudit keduanya, lalu memperbaiki yang paling berdampak dulu.',
+      'One feature can be slow and unsafe at the same time. This stage audits both, then fixes the biggest problems first.'],
+    104: ['Form yang baik terasa mudah sebelum diisi: setiap kolom jelas labelnya dan errornya gampang ditemukan. Stage ini membuat form, tabel, dan dashboard yang aksesibel.',
+      'A good form feels easy before you fill it in: every field has a clear label and errors are easy to find. This stage builds accessible forms, tables, and dashboards.'],
+    107: ['Angular 22 membawa cara baru untuk form, change detection, dan data async. Stage ini memigrasikan aplikasi Angular 21 ke cara baru itu tanpa menulis ulang semuanya.',
+      'Angular 22 brings new ways to handle forms, change detection, and async data. This stage migrates an Angular 21 app to those ways without rewriting everything.']
+  };
   function stageIntro(stage, lang) {
     var en = lang === 'en';
     if (!stage) return '';
-    if (stage.id === 1002) return en
-      ? 'In this material you learn why an Angular app can change pages without a full reload, what Angular does for you, and what happens when you click a menu: the URL changes and the content area swaps.'
-      : 'Di materi ini kamu belajar kenapa aplikasi Angular bisa ganti halaman tanpa reload penuh, apa peran Angular, dan apa yang terjadi saat kamu klik menu: URL berubah, lalu isi layar berganti.';
+    var fixed = FOUNDATION_INTROS[stage.id] || MAIN_INTRO_OVERRIDES[stage.id];
+    if (fixed) return fixed[en ? 1 : 0];
     var lesson = stage.lesson && stage.lesson[en ? 'en' : 'id'];
     var first = Array.isArray(lesson) && lesson[0] ? String(lesson[0]) : '';
     var sentences = first.match(/[^.!?]+[.!?]+/g) || [first];
-    var text = sentences.slice(0, 2).join(' ').trim();
+    var text = (sentences[0] || '').trim();
+    /* Kalimat pertama yang sangat pendek ditambah kalimat konsep
+       berikutnya: masalah dulu, lalu konsepnya. Maksimal dua kalimat. */
+    if (text.length < 70 && sentences[1]) {
+      text = (text + ' ' + sentences[1].trim()).trim();
+    }
     if (!text) {
       var objectives = stage.objectives && stage.objectives[en ? 'en' : 'id'];
       text = objectives && objectives[0] ? String(objectives[0]) + '.' : '';
     }
-    return (en ? 'In this material you learn: ' : 'Di materi ini kamu belajar: ') + text;
+    return text;
   }
 
   function whyStageNow(stage, state, lang) {
