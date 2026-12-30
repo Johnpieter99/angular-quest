@@ -4,7 +4,7 @@ Angular Quest adalah aplikasi belajar Angular yang berjalan lokal di Windows. Ap
 
 Masalah yang ingin diselesaikan sederhana: membaca dokumentasi dari awal sering terasa berat, sedangkan latihan tanpa penjelasan membuat orang hanya menebak. Angular Quest memakai urutan belajar yang jelas: **satu masalah, satu konsep, satu contoh kecil, satu latihan kecil, cek paham, lalu lanjut**. Pemahaman stage berikutnya tidak boleh bergantung pada stage yang belum diajarkan.
 
-Semua materi, editor, checker, akun, dan progress berjalan di komputer sendiri. Koneksi internet hanya diperlukan bila pengguna memakai Chat AI TokenHarbor atau membuka tautan sumber resmi dari menu catatan versi.
+Semua materi, editor, checker, akun, dan progress berjalan di komputer sendiri. Koneksi ke 9Router hanya diperlukan bila pengguna memakai Chat AI atau membuka tautan sumber resmi dari menu catatan versi.
 
 ## Untuk siapa aplikasi ini
 
@@ -50,6 +50,10 @@ Angka di tabel adalah isi paket saat ini, bukan target atau janji pengembangan b
 
 *Editor multi-file dan Problems menunjukkan lokasi error agar perbaikan tidak menebak.*
 
+![Modal pengaturan AI 9Router Angular Quest](docs/assets/ai-9router.png)
+
+*Pengaturan AI 9Router: Base URL, API key, dropdown model hasil scan, dan label kemampuan model terpilih. Screenshot memakai data contoh lokal, bukan data live 9Router pengguna.*
+
 ![Menu Latihan bareng AI Angular Quest](docs/assets/ai-practice.png)
 
 *Latihan bareng AI: pilih materi F1–F24 atau Stage 1–107, pilih jenis latihan, lalu AI membuat soal dari materi itu.*
@@ -64,8 +68,8 @@ Angka di tabel adalah isi paket saat ini, bukan target atau janji pengembangan b
 
 - Windows.
 - Browser modern.
-- Python 3 untuk server lokal, akun, progress tersimpan di database lokal, dan proxy TokenHarbor.
-- Koneksi internet hanya untuk Chat AI TokenHarbor dan tautan sumber eksternal.
+- Python 3 untuk server lokal, akun, progress tersimpan di database lokal, dan proxy 9Router.
+- Koneksi ke 9Router hanya untuk Chat AI dan tautan sumber eksternal.
 
 Tidak perlu menjalankan `npm install` untuk belajar. Node.js hanya diperlukan bila ingin menjalankan test pengembang.
 
@@ -78,7 +82,7 @@ Tidak perlu menjalankan `npm install` untuk belajar. Node.js hanya diperlukan bi
 5. Buat akun lokal atau masuk dengan akun yang sudah dibuat.
 6. Klik **Mulai Fondasi 1**. Semua orang mengikuti urutan yang sama: 24 langkah fondasi, lalu 107 stage utama sampai selesai. Dropdown versi Angular (7–22) hanya mengubah sintaks yang dipakai materi dan latihan, bukan urutan belajarnya.
 
-Biarkan jendela hitam tetap terbuka selama belajar. Jendela itu adalah server lokal yang menyajikan aplikasi, menyimpan akun/progress, dan meneruskan permintaan TokenHarbor. Jendela boleh diminimalkan. Bila ditutup, aplikasi berhenti sampai `start-windows.bat` dijalankan lagi.
+Biarkan jendela hitam tetap terbuka selama belajar. Jendela itu adalah server lokal yang menyajikan aplikasi, menyimpan akun/progress, dan meneruskan permintaan 9Router. Jendela boleh diminimalkan. Bila ditutup, aplikasi berhenti sampai `start-windows.bat` dijalankan lagi.
 
 Bila Python 3 belum ditemukan, file start membuka aplikasi sebagai tamu dan menampilkan penjelasan di jendela tersebut. Mode tamu tetap dapat dipakai untuk melihat materi dan berlatih, tetapi akun serta database progress lokal memerlukan Python 3. Setelah Python terpasang, tutup mode tamu lalu double-click `start-windows.bat` lagi.
 
@@ -96,7 +100,7 @@ Cara memperbarui yang aman:
 
 Mengekstrak ke folder baru akan membuat database akun baru yang kosong. Bila itu terjadi, progress lama masih berada di folder lama; pengguna dapat kembali memakai folder lama atau mengimpor file ekspor progress ke folder baru.
 
-API key TokenHarbor disimpan di penyimpanan lokal browser untuk alamat `http://localhost:5173`, bukan di folder aplikasi. Selama browser dan profil browser yang sama dipakai, memperbarui folder aplikasi tidak mengharuskan pengguna memasukkan key lagi.
+API key 9Router disimpan di penyimpanan lokal browser untuk alamat `http://localhost:5173`, bukan di folder aplikasi. Selama browser dan profil browser yang sama dipakai, memperbarui folder aplikasi tidak mengharuskan pengguna memasukkan key lagi.
 
 ## Cara belajar di setiap stage
 
@@ -345,49 +349,44 @@ Alurnya: pilih materi, pilih jenis, tekan **Buat soal**, kerjakan satu per satu,
 
 AI diminta mengembalikan JSON terstruktur. Aplikasi memvalidasi jumlah soal, pilihan, kunci, hint, penjelasan, starter, solusi, dan pola pemeriksaan sebelum soal ditampilkan. Bila JSON rusak, aplikasi meminta AI memperbaikinya sekali. Bila masih rusak, soal tidak ditampilkan dan error dijelaskan.
 
-Menu ini memakai API key, model, dan kuota TokenHarbor yang sama dengan Chat AI. Bila key atau model belum ada, menu tetap terbuka dan menjelaskan langkah menghubungkannya; aplikasi tidak pura-pura membuat soal AI. Riwayat latihan selesai menyimpan materi, jenis, skor, dan tanggal per akun atau guest, tanpa menyimpan API key.
+Menu ini memakai Base URL, API key, dan model 9Router yang sama dengan Chat AI. Bila key atau model belum ada, menu tetap terbuka dan menjelaskan langkah menghubungkannya; aplikasi tidak pura-pura membuat soal AI. Riwayat latihan selesai menyimpan materi, jenis, skor, dan tanggal per akun atau guest, tanpa menyimpan API key.
 
-## TokenHarbor: API key, model, dan kuota
+## 9Router: connect, API key, dan model
 
-Chat AI dan Latihan bareng AI memakai **satu API key TokenHarbor milik pengguna sendiri**. Aplikasi tidak membawa API key bawaan dan tidak menyediakan banyak key atau rotasi key.
+Chat AI dan Latihan bareng AI hanya connect ke **9Router** milik pengguna sendiri. Aplikasi tidak membawa API key bawaan dan tidak menyediakan banyak key atau rotasi key.
 
-### Memasukkan key dan memindai model
+### Cara connect 9Router
 
-1. Buka pengaturan AI dari Chat AI.
-2. Masukkan atau tempel satu API key TokenHarbor.
-3. Aplikasi otomatis memindai daftar model dan kuota dari API.
-4. Bila perlu memindai ulang, tekan **Scan / Submit API**.
-5. Pilih model dari daftar hasil scan.
+1. Jalankan 9Router di komputer pengguna.
+2. Buka dashboard 9Router di `http://localhost:20128`.
+3. Hubungkan provider yang ingin dipakai di dalam 9Router.
+4. Buat atau salin API key dari menu **Endpoint & Key** di 9Router.
+5. Di Angular Quest, buka pengaturan AI. Base URL default adalah `http://localhost:20128/v1`; ganti hanya bila 9Router berjalan di alamat lain.
+6. Tempel API key 9Router, lalu klik **Scan / Submit API**.
+7. Pilih model dari dropdown hasil scan, lalu simpan.
 
-Daftar model hanya berasal dari respons API TokenHarbor untuk key tersebut. Aplikasi tidak memakai daftar model buatan sendiri dan tidak meminta pengguna mengetik nama model secara manual. Bila API hanya mengembalikan satu model, model itu dipilih otomatis. Model yang pernah dipilih dipertahankan bila masih dikembalikan oleh scan berikutnya.
+Daftar model hanya berasal dari respons `GET {base}/models` untuk key tersebut. Aplikasi tidak memakai daftar model buatan sendiri dan tidak meminta pengguna mengetik nama model secara manual. Bila API hanya mengembalikan satu model, model itu dipilih otomatis. Model yang pernah dipilih dipertahankan bila masih dikembalikan oleh scan berikutnya.
 
-Setiap kartu model menampilkan status tersedia dari API, cakupan Pass bila API memberikannya, metadata relevan, dan label kemampuan. Label seperti Teks/Chat, Gambar, Video, Audio/Voice, input/output audio, speech-to-text, text-to-speech, Embedding, Reasoning, dan Tools hanya ditampilkan bila metadata API benar-benar menunjukkan kemampuan tersebut.
+Label kemampuan tampil di dropdown model, ringkasan **Kemampuan model terpilih**, dan kartu model. Label seperti Teks/Chat, Gambar, Video, Voice/Audio, speech-to-text, text-to-speech, Embedding, Reasoning, dan Tools hanya ditampilkan bila metadata API benar-benar menunjukkan kemampuan tersebut.
 
-Bila metadata kemampuan tidak tersedia, aplikasi menampilkan tulisan **“API tidak memberikan informasi kemampuan/fungsi model ini.”** Kemampuan tidak ditebak dari nama model. Label kemampuan hanya informasi; label Gambar, Video, atau Audio tidak mengaktifkan pembuatan gambar, video, atau suara di Angular Quest.
+Bila metadata kemampuan tidak tersedia, aplikasi menampilkan tulisan **“API tidak memberi info kemampuan model ini.”** Kemampuan tidak ditebak dari nama model. Label kemampuan hanya informasi; label Gambar, Video, atau Voice tidak mengaktifkan pembuatan gambar, video, atau voice di Angular Quest.
 
 ### Kuota
 
-Pengaturan AI dan Chat AI menampilkan bar kuota TokenHarbor yang tersisa. Free allowance dan Pass ditampilkan terpisah bila akun memiliki keduanya. Status kuota habis, belum aktif, dan waktu reset dalam WIB ditampilkan bila data tersebut diberikan API.
-
-Kuota diperbarui saat key dimasukkan, pengaturan dibuka dengan key tersimpan, setelah panggilan AI, atau ketika pengguna menekan tombol refresh. Aplikasi tidak melakukan polling terus-menerus. Bila kuota tidak dapat dibaca, aplikasi menyatakannya secara jelas dan tidak mengarang angka.
+Kuota tidak diberikan 9Router ke Angular Quest, jadi aplikasi tidak menampilkan angka kuota tebakan. Cek pemakaian langsung di dashboard 9Router.
 
 ### Proxy lokal dan CORS
 
-Browser dapat memblokir panggilan langsung dari aplikasi lokal ke TokenHarbor karena aturan CORS. Untuk menghindari masalah itu, jalur utama melalui `start-windows.bat` memakai proxy lokal same-origin.
+Jalur utama melalui `start-windows.bat` memakai proxy lokal same-origin agar browser tidak terhalang CORS. Server lokal hanya meneruskan dua permintaan ke Base URL 9Router yang diisi pengguna:
 
-Server lokal hanya meneruskan tiga permintaan tetap:
+- `GET {base}/models` untuk scan model.
+- `POST {base}/chat/completions` untuk Chat AI dan Latihan bareng AI.
 
-- Daftar model TokenHarbor.
-- Allowance atau kuota TokenHarbor.
-- Chat completions TokenHarbor.
-
-Server tidak menerima alamat upstream bebas dari browser. Header `Authorization` diteruskan hanya ke endpoint TokenHarbor yang tetap tersebut. API key tidak disimpan atau ditulis ke log oleh server lokal. Status dan isi error dari TokenHarbor diteruskan agar aplikasi dapat membedakan key ditolak, model tidak tersedia, kuota habis, rate limit, timeout, dan masalah internet.
-
-Mode tamu yang membuka file aplikasi secara langsung dapat mencoba endpoint TokenHarbor sebagai fallback, tetapi browser mungkin memblokirnya karena CORS. Jalur yang disarankan tetap melalui `start-windows.bat`.
+Base URL divalidasi: hanya `http`/`https`, tanpa username/password, dan path hanya kosong atau `/v1`. API key tidak disimpan atau ditulis ke log oleh server lokal. Bila 9Router mati atau Base URL salah, aplikasi menampilkan error yang jelas dan checker lokal tetap jalan.
 
 ### Penyimpanan API key
 
-API key dan model pilihan disimpan di penyimpanan lokal browser. Logout hanya mengakhiri sesi akun/progress; key dan model tidak dihapus. Setelah login lagi, pengguna tidak perlu memasukkan key ulang selama memakai browser dan profil yang sama.
+Base URL, API key, dan model pilihan disimpan di penyimpanan lokal browser. Logout hanya mengakhiri sesi akun/progress; key dan model tidak dihapus. Setelah login lagi, pengguna tidak perlu memasukkan key ulang selama memakai browser dan profil yang sama.
 
 API key tidak dimasukkan ke:
 
@@ -457,8 +456,8 @@ Antarmuka dan materi tersedia dalam bahasa Indonesia dan English. Penjelasan Ind
 - Server tidak menyajikan file database, `server.py`, folder test, atau folder tools melalui HTTP.
 - Respons server memakai header keamanan dasar, termasuk `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, dan Content Security Policy.
 - Preview HTML/CSS berjalan dalam sandbox tanpa script dan markup dibersihkan sebelum ditampilkan.
-- API key hanya disimpan di browser lokal dan diteruskan server lokal ke endpoint tetap TokenHarbor.
-- Saat pengguna mengirim Chat AI, pertanyaan dan konteks stage/kode yang relevan dikirim ke TokenHarbor agar model dapat menjawab. Pengguna tidakควร memasukkan rahasia perusahaan, password, atau data pribadi sensitif ke chat.
+- API key hanya disimpan di browser lokal dan diteruskan server lokal ke endpoint models/chat 9Router pada Base URL yang diisi pengguna.
+- Saat pengguna mengirim Chat AI, pertanyaan dan konteks stage/kode yang relevan dikirim ke 9Router agar model dapat menjawab. Pengguna tidakควร memasukkan rahasia perusahaan, password, atau data pribadi sensitif ke chat.
 - Pertanyaan dan jawaban AI yang sama dapat disimpan dalam cache lokal browser untuk menghindari panggilan berulang.
 - Reset progress menghapus progress dan cache AI lokal sesuai konfirmasi di aplikasi. Reset tidak boleh dianggap sebagai cara menghapus API key; key dikelola dari pengaturan AI.
 
@@ -515,7 +514,7 @@ angular-quest-pro/
 Fungsi file penting:
 
 - `start-windows.bat` memulai server lokal di Windows dan membuka browser.
-- `server.py` menyajikan aplikasi, mengelola akun/progress SQLite, dan menjalankan proxy TokenHarbor dengan endpoint tetap.
+- `server.py` menyajikan aplikasi, mengelola akun/progress SQLite, dan menjalankan proxy 9Router untuk endpoint models/chat ke Base URL yang diisi pengguna.
 - `index.html` adalah halaman aplikasi dan file source utama; tidak ada template duplikat.
 - `data/foundation.json` adalah sumber 24 langkah fondasi. `data/world-*.json` adalah sumber kurikulum utama per world.
 - `data/curriculum.bundle.js` adalah bundle kurikulum hasil generate untuk pemakaian offline. File ini masuk zip Windows, tetapi tidak masuk repo.
@@ -525,7 +524,7 @@ Fungsi file penting:
 - `js/diagnostics.js` menghasilkan diagnostik berlokasi dan aturan versi Angular.
 - `js/compiler.js` memuat TypeScript compiler lokal saat pemeriksaan pertama.
 - `js/feedback.js` menyusun penilaian berlapis, rubric kualitas, dan perbandingan referensi.
-- `js/ai.js` mengatur prompt Chat AI, parsing model/kuota, label kemampuan, cache, dan klasifikasi error TokenHarbor.
+- `js/ai.js` mengatur prompt Chat AI, parsing model, label kemampuan, cache, dan klasifikasi error 9Router.
 - `js/ai-practice.js` mengatur jenis Latihan bareng AI, prompt soal terstruktur, validasi JSON, scoring lokal, dan sanitasi riwayat latihan.
 - `js/glossary.js` berisi Kamus Istilah, pencarian, dan penanda istilah di materi.
 - `js/reference.js` berisi timeline versi, transisi versi, cheat sheet, lab, dan capstone.
@@ -569,14 +568,14 @@ py -3 tests\server_e2e.py
 
 `npm test` membangun ulang artifact generated, lalu menjalankan test audit, pemula/dependency, aplikasi, feedback, dan kualitas. Test mencakup fondasi 24 langkah, urutan belajar satu jalur, tidak ada prasyarat dari masa depan, migrasi progress lama tanpa hapus data, solusi dan starter setiap stage, compiler, diagnostik versi, matriks adaptasi Angular 7/13/14/16/17/19/22, glossary, mode versi, dropdown, inventaris kontrol, layout, Chat AI, Latihan bareng AI, scan model, label kemampuan, persistensi API key setelah logout-login, ekspor/impor, repo hygiene, screenshot README, dan dokumentasi.
 
-Test proxy Python memakai upstream mock, sehingga tidak memerlukan API key TokenHarbor asli. Server E2E memeriksa register, penyimpanan progress, restart server, login, pemulihan draft, isolasi akun, dan password yang tidak tersimpan sebagai teks biasa.
+Test proxy Python memakai upstream mock, sehingga tidak memerlukan API key 9Router asli. Server E2E memeriksa register, penyimpanan progress, restart server, login, pemulihan draft, isolasi akun, dan password yang tidak tersimpan sebagai teks biasa.
 
 ## Batas aplikasi
 
 - Checker bukan Angular compiler `ngtsc` penuh; tidak ada template type-check block, AOT, atau emit Ivy.
 - Preview hanya menampilkan HTML/CSS statis dan tidak menjalankan logika Angular.
 - Editor belum memiliki IntelliSense atau autocomplete.
-- Chat AI dan Latihan bareng AI memerlukan internet, API key TokenHarbor yang valid, model yang tersedia untuk akun pengguna, dan kuota yang cukup. Kualitas soal AI bergantung pada model yang dipilih; validasi aplikasi menolak struktur soal yang rusak, tetapi tidak dapat menjamin setiap soal sempurna.
+- Chat AI dan Latihan bareng AI memerlukan internet, API key 9Router yang valid, model yang tersedia untuk akun pengguna, dan kuota yang cukup. Kualitas soal AI bergantung pada model yang dipilih; validasi aplikasi menolak struktur soal yang rusak, tetapi tidak dapat menjamin setiap soal sempurna.
 - Proxy lokal menyelesaikan masalah CORS pada jalur server Windows, tetapi tidak dapat memperbaiki key salah, model tidak tersedia, kuota habis, rate limit, atau internet mati.
 - Label kemampuan model bergantung pada metadata yang benar-benar dikembalikan API. Aplikasi tidak menebak kemampuan dari nama model.
 - Akun bersifat lokal. Tidak ada sinkronisasi cloud, pemulihan password melalui email, atau berbagi progress antarperangkat secara otomatis.
@@ -610,13 +609,13 @@ Bila aplikasi diperbarui dengan menimpa folder lama, database lama tetap dipakai
 
 ### API key sudah dimasukkan, tetapi model tidak muncul
 
-Tekan **Scan / Submit API** untuk memindai ulang. Pastikan aplikasi dibuka melalui `start-windows.bat`, bukan file HTML langsung, agar proxy lokal anti-CORS aktif. Periksa koneksi internet dan pastikan key TokenHarbor masih valid.
+Tekan **Scan / Submit API** untuk memindai ulang. Pastikan aplikasi dibuka melalui `start-windows.bat`, bukan file HTML langsung, agar proxy lokal anti-CORS aktif. Periksa koneksi internet dan pastikan key 9Router masih valid.
 
 Daftar model memang tidak dapat diisi manual. Bila API tidak mengembalikan model untuk key tersebut, aplikasi menampilkan empty state atau error dari API, bukan daftar buatan sendiri.
 
 ### Kuota tidak terbaca
 
-Tekan tombol refresh kuota atau **Scan / Submit API**. Bila tetap gagal, baca pesan error yang ditampilkan: key dapat ditolak, allowance belum aktif, kuota habis, TokenHarbor sedang membatasi permintaan, atau internet tidak terhubung. Aplikasi tidak menampilkan angka kuota tebakan.
+Kuota tidak diberikan 9Router ke Angular Quest. Cek pemakaian di dashboard 9Router `http://localhost:20128`.
 
 ### Chat AI gagal menjawab
 
@@ -628,17 +627,17 @@ Tutup tab aplikasi, pastikan server dari folder yang sudah diperbarui sedang ber
 
 ### Lupa password akun lokal
 
-Tidak ada pemulihan password melalui email karena akun hanya berada di komputer pengguna. Bila file ekspor progress tersedia, buat akun lokal baru lalu impor progress tersebut. API key TokenHarbor tidak ikut hilang hanya karena membuat akun lokal baru, selama browser dan profil yang sama dipakai.
+Tidak ada pemulihan password melalui email karena akun hanya berada di komputer pengguna. Bila file ekspor progress tersedia, buat akun lokal baru lalu impor progress tersebut. API key 9Router tidak ikut hilang hanya karena membuat akun lokal baru, selama browser dan profil yang sama dipakai.
 
 ## Pertanyaan singkat
 
 ### Apakah harus punya API key untuk belajar?
 
-Tidak. Materi, latihan, editor, checker lokal, Kamus Istilah, lab, capstone, dan progress tetap berfungsi tanpa API key. Key hanya diperlukan untuk Chat AI TokenHarbor.
+Tidak. Materi, latihan, editor, checker lokal, Kamus Istilah, lab, capstone, dan progress tetap berfungsi tanpa API key. Key hanya diperlukan untuk Chat AI 9Router.
 
 ### Apakah belajar memerlukan internet?
 
-Tidak untuk materi dan checker lokal. Internet diperlukan untuk Chat AI, pemindaian model/kuota TokenHarbor, dan membuka tautan sumber resmi.
+Tidak untuk materi dan checker lokal. Internet diperlukan untuk Chat AI, pemindaian model 9Router, dan membuka tautan sumber resmi.
 
 ### Apakah jawaban harus sama dengan solusi referensi?
 
@@ -650,7 +649,7 @@ Boleh. Navigasi dan pencarian stage dapat dipakai untuk membuka topik yang dibut
 
 ### Di mana data saya disimpan?
 
-Progress akun disimpan dalam `angular-quest.db` di folder aplikasi. Progress tamu, API key, model pilihan, dan cache AI disimpan di penyimpanan lokal browser. Saat Chat AI dikirim, konteks yang relevan dikirim ke TokenHarbor untuk dijawab model.
+Progress akun disimpan dalam `angular-quest.db` di folder aplikasi. Progress tamu, API key, model pilihan, dan cache AI disimpan di penyimpanan lokal browser. Saat Chat AI dikirim, konteks yang relevan dikirim ke 9Router untuk dijawab model.
 
 ### Bagaimana cara memindahkan progress?
 

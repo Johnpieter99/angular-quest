@@ -11,14 +11,14 @@ Everyone follows one learning order: 24 foundation steps (F1–F24, IDs 1001–1
 | TypeScript foundations (types, interfaces, generics, unions) | F3–F5, World 1 (8–9), typed forms 39, strict TS 77 |
 | Component, template, binding, directives, pipes | World 1–2 |
 | Lifecycle, @Input/@Output, content projection, ViewChild | World 2 (11–16) |
-| Service & dependency injection (tokens, providers, inject) | World 3 (21–23), 53 |
+| Service & dependency injection (tokens, providers, inject) | World 3 (21–23), 53 right after 21 in learning order |
 | NgModule and standalone, bootstrap | 51–52, migration boss 60 |
 | Routing, guards, resolvers, lazy loading | World 4 (31–34), 82–83 |
 | Forms: template-driven, reactive, validators sync/async, FormArray, typed forms, professional form boss | World 4 (35–40) |
 | HttpClient, interceptors, error handling, caching, environment/config | World 3 (24–29) |
 | RxJS operators, subjects, store pattern, NgRx concepts | World 5 |
 | State architecture (service vs signals vs NgRx) | 45, 49–50, 70, 94 |
-| Modern Angular: standalone, inject, functional guards/interceptors, required inputs, NgOptimizedImage, @defer, control flow | World 6 |
+| Modern Angular: standalone, inject, functional guards/interceptors, required inputs, NgOptimizedImage, @defer, control flow | 51–54 right after services in learning order; 55–60 later |
 | Signals: signal/computed/effect, input/model/output, linkedSignal, resource, interop, zoneless | World 7 |
 | Testing: TestBed, mocks, HttpTestingController, fakeAsync, harness, Playwright, coverage, CI gates | World 8 |
 | CLI/build/bundle budgets, environment | 28, 82, 90, reference timeline |
