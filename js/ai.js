@@ -1,36 +1,22 @@
-/* Angular Quest — tutor AI TokenHarbor (lapisan tambahan opsional).
+/* Angular Quest — tutor AI 9Router (lapisan tambahan opsional).
    Sistem lokal tetap hakim utama; AI hanya menjelaskan, memberi hint,
-   me-review, dan membandingkan. Satu API key milik tes, disimpan hanya
-   di browser lokal dan tidak masuk ekspor/log/zip.
-
-   Jalur utama Windows: aplikasi dibuka dari server lokal, lalu browser
-   memanggil proxy same-origin /api/tokenharbor/* agar tidak kena CORS.
-   Server lokal meneruskan Authorization hanya ke endpoint tetap
-   TokenHarbor. Mode tamu dari file memakai endpoint TokenHarbor langsung
-   sebagai fallback dan bisa diblokir CORS browser.
-
-   Endpoint upstream terverifikasi dari dokumentasi resmi TokenHarbor
-   (FAQ + docs/api/allowance, dicek 2026-12-30): base OpenAI-compatible
-   https://tokenharbor.ai/v1, POST /chat/completions, GET /models, dan
-   allowance read-only GET https://tokenharbor.ai/api/cli/free-tier.
-   Dokumentasi /v1/models (dicek 2026-12-30) menjamin id/object/created/
-   owned_by + reasoning + covered_by_plans. Kemampuan/modalitas hanya
-   dilabeli bila field metadata eksplisit memang hadir di respons API;
-   nama model tidak pernah dipakai untuk mengarang kemampuan. */
+   me-review, dan membandingkan. Satu API key 9Router milik tes,
+   disimpan hanya di browser lokal, tidak masuk ekspor/log/zip.
+   Base URL default http://localhost:20128/v1 (OpenAI-compatible):
+   GET {base}/models untuk scan, POST {base}/chat/completions untuk chat.
+   Lewat server lokal, browser memanggil proxy same-origin
+   /api/9router/* dan server meneruskan hanya ke base yang user isi.
+   Kemampuan model hanya dilabeli dari metadata API eksplisit; nama
+   model tidak pernah dipakai mengarang kemampuan. Kuota hanya
+   ditampilkan bila 9Router memberi info; selain itu ditulis jelas
+   tidak diberikan. */
 (function (global) {
   'use strict';
 
-  var BASE = 'https://tokenharbor.ai/v1';
-  var ALLOWANCE_URL = 'https://tokenharbor.ai/api/cli/free-tier';
+  var BASE = 'http://localhost:20128/v1';
   var LOCAL_ENDPOINTS = {
-    models: '/api/tokenharbor/models',
-    allowance: '/api/tokenharbor/allowance',
-    chat: '/api/tokenharbor/chat/completions'
-  };
-  var DIRECT_ENDPOINTS = {
-    models: BASE + '/models',
-    allowance: ALLOWANCE_URL,
-    chat: BASE + '/chat/completions'
+    models: '/api/9router/models',
+    chat: '/api/9router/chat/completions'
   };
   var MODES = ['ask', 'explain', 'hint', 'review', 'error', 'compare'];
   var QUICK_PROMPTS = {
@@ -65,8 +51,34 @@
       (hostname === 'localhost' || hostname === '127.0.0.1' ||
        hostname === '[::1]' || hostname === '::1');
   }
-  function endpoint(kind, locationLike) {
-    return (usesLocalProxy(locationLike) ? LOCAL_ENDPOINTS : DIRECT_ENDPOINTS)[kind];
+  /* Base URL 9Router dari user: http/https saja, tanpa username/password,
+     path hanya kosong atau /v1. Mengembalikan base ternormalisasi / ''. */
+  function validateBaseUrl(value) {
+    var raw = String(value || '').trim().replace(/\/+$/, '');
+    var url;
+    try { url = new URL(raw); } catch (e) { return ''; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    if (url.username || url.password || url.search || url.hash) return '';
+    if (url.pathname !== '' && url.pathname !== '/' &&
+        url.pathname !== '/v1') return '';
+    var host = url.hostname.toLowerCase();
+    if (host === '169.254.169.254' || host === 'metadata.google.internal') {
+      return '';
+    }
+    return url.origin + '/v1';
+  }
+  function endpoint(kind, locationLike, base) {
+    if (usesLocalProxy(locationLike)) return LOCAL_ENDPOINTS[kind] || '';
+    var cleanBase = validateBaseUrl(base) || BASE;
+    return kind === 'models' ? cleanBase + '/models'
+      : kind === 'chat' ? cleanBase + '/chat/completions' : '';
+  }
+  function providerHeaders(base, key) {
+    var headers = { Authorization: 'Bearer ' + key };
+    if (usesLocalProxy()) {
+      headers['X-AQ-Base-Url'] = validateBaseUrl(base) || BASE;
+    }
+    return headers;
   }
   function transport(locationLike) {
     return usesLocalProxy(locationLike) ? 'proxy' : 'direct';
@@ -192,9 +204,9 @@
     return head + body;
   }
 
-  function chatRequest(model, prompt, locationLike) {
+  function chatRequest(model, prompt, locationLike, base) {
     return {
-      url: endpoint('chat', locationLike),
+      url: endpoint('chat', locationLike, base),
       options: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -243,55 +255,62 @@
   function classifyError(status, bodyText, lang, transportKind) {
     var en = lang === 'en';
     var text = String(bodyText || '');
-    if (/tokenharbor_proxy_timeout/.test(text) || status === 504) {
+    if (/9router_timeout/.test(text) || status === 504) {
       return { kind: 'proxy-timeout', retryable: true, message: en
-        ? 'The local server waited too long for TokenHarbor. Check the internet connection, then try again. The local checker keeps working.'
-        : 'Server lokal menunggu TokenHarbor terlalu lama. Cek koneksi internet, lalu coba lagi. Checker lokal tetap jalan.' };
+        ? 'The local server waited too long for 9Router. Check the internet connection, then try again. The local checker keeps working.'
+        : '9Router tidak menjawab. Pastikan 9Router jalan dan Base URL benar, lalu coba lagi. Checker lokal tetap jalan.' };
     }
-    if (/tokenharbor_proxy_unreachable/.test(text) || status === 502) {
+    if (/9router_unreachable/.test(text) || status === 502) {
       return { kind: 'proxy-unreachable', retryable: true, message: en
-        ? 'The local server could not reach TokenHarbor. Check the internet connection and keep the local server window open, then try again.'
-        : 'Server lokal tidak berhasil menghubungi TokenHarbor. Cek koneksi internet dan biarkan jendela server lokal terbuka, lalu coba lagi.' };
+        ? 'The local server could not reach 9Router. Check the internet connection and keep the local server window open, then try again.'
+        : '9Router tidak terjangkau. Jalankan 9Router, cek Base URL, dan biarkan jendela server lokal terbuka, lalu coba lagi.' };
     }
     if (status === 401 || status === 403 && /unauthorized|api.?key|email_verification/i.test(text)) {
       return { kind: 'auth', retryable: false, message: en
-        ? 'TokenHarbor rejected the API key (or the account email is not verified yet). Check the key in AI settings; the local checker keeps working without AI.'
-        : 'TokenHarbor menolak API key (atau email akun belum terverifikasi). Cek key di pengaturan AI; checker lokal tetap jalan tanpa AI.' };
+        ? '9Router rejected the API key (or the account email is not verified yet). Check the key in AI settings; the local checker keeps working without AI.'
+        : '9Router menolak API key (atau email akun belum terverifikasi). Cek key di pengaturan AI; checker lokal tetap jalan tanpa AI.' };
     }
     if (status === 429) {
       return { kind: 'rate', retryable: true, message: en
-        ? 'TokenHarbor rate/allowance limit reached. Wait a bit, then press Try again. The local checker still works and can pass stages.'
-        : 'Batas TokenHarbor tercapai. Tunggu sebentar, lalu tekan Coba lagi. Checker lokal tetap jalan dan stage tetap bisa lulus tanpa AI.' };
+        ? '9Router rate/allowance limit reached. Wait a bit, then press Try again. The local checker still works and can pass stages.'
+        : 'Batas 9Router tercapai. Tunggu sebentar, lalu tekan Coba lagi. Checker lokal tetap jalan dan stage tetap bisa lulus tanpa AI.' };
     }
     if (status === 402 || /allowance|exhausted|insufficient|balance/i.test(text)) {
       return { kind: 'allowance', retryable: true, message: en
-        ? 'TokenHarbor allowance/balance appears exhausted for this model. Check the quota bar and reset time; the local checker keeps working.'
-        : 'Kuota/saldo TokenHarbor untuk model ini tampaknya habis. Lihat bar kuota dan waktu reset; checker lokal tetap jalan.' };
+        ? '9Router allowance/balance appears exhausted for this model. Check the quota bar and reset time; the local checker keeps working.'
+        : 'Kuota/saldo 9Router untuk model ini tampaknya habis. Lihat bar kuota dan waktu reset; checker lokal tetap jalan.' };
     }
     if (status === 404 || /model/i.test(text) && status >= 400 && status < 500) {
       return { kind: 'model', retryable: false, message: en
-        ? 'That model was not accepted. Open AI settings and choose a model from the list loaded from your TokenHarbor API key.'
-        : 'Model itu tidak diterima. Buka pengaturan AI dan pilih model dari daftar yang dibaca dari API key TokenHarbor kamu.' };
+        ? 'That model was not accepted. Open AI settings and choose a model from the list loaded from your 9Router API key.'
+        : 'Model itu tidak diterima. Buka pengaturan AI dan pilih model dari daftar yang dibaca dari API key 9Router kamu.' };
     }
     if (!status) {
       if (transportKind === 'direct') {
         return { kind: 'network', retryable: true, message: en
-          ? 'Guest file mode calls TokenHarbor directly and the browser blocked it (network/CORS). Open the app through start-windows.bat so the local server proxy is used. The local checker keeps working.'
-          : 'Mode tamu dari file memanggil TokenHarbor langsung dan browser memblokirnya (jaringan/CORS). Buka aplikasi lewat start-windows.bat agar proxy server lokal dipakai. Checker lokal tetap jalan.' };
+          ? 'Guest file mode calls 9Router directly and the browser blocked it (network/CORS). Open the app through start-windows.bat so the local server proxy is used. The local checker keeps working.'
+          : 'Mode tamu dari file memanggil 9Router langsung dan browser memblokirnya (jaringan/CORS). Buka aplikasi lewat start-windows.bat agar proxy server lokal dipakai. Checker lokal tetap jalan.' };
       }
       return { kind: 'network', retryable: true, message: en
         ? 'The local AI proxy could not be reached. Keep the local server window open, then try again. The local checker keeps working.'
         : 'Proxy AI lokal tidak terjangkau. Biarkan jendela server lokal terbuka, lalu coba lagi. Checker lokal tetap jalan.' };
     }
     return { kind: 'server', retryable: status >= 500, message: en
-      ? 'TokenHarbor returned HTTP ' + status + '. The local checker keeps working; try again later.'
-      : 'TokenHarbor membalas HTTP ' + status + '. Checker lokal tetap jalan; coba lagi nanti.' };
+      ? '9Router returned HTTP ' + status + '. The local checker keeps working; try again later.'
+      : '9Router membalas HTTP ' + status + '. Checker lokal tetap jalan; coba lagi nanti.' };
   }
 
   function extractText(data) {
     if (!data || !Array.isArray(data.choices) || !data.choices.length) return '';
     var msg = data.choices[0] && data.choices[0].message;
-    return msg && typeof msg.content === 'string' ? msg.content : '';
+    if (!msg) return '';
+    if (typeof msg.content === 'string') return msg.content;
+    if (Array.isArray(msg.content)) {
+      return msg.content.map(function (part) {
+        return part && typeof part.text === 'string' ? part.text : '';
+      }).join('');
+    }
+    return '';
   }
   function extractModels(data) {
     var list = data && Array.isArray(data.data) ? data.data : [];
@@ -301,8 +320,8 @@
   }
 
 
-  /* Detail model dari metadata API yang eksplisit. Field resmi TokenHarbor:
-     id/object/created/owned_by/reasoning/covered_by_plans. Field modalitas
+  /* Detail model dari metadata API yang eksplisit. Field resmi 9Router:
+     id/object/created/owned_by/reasoning. Field modalitas
      generik (modalities/input_modalities/output_modalities/capabilities/
      architecture/supported_*) hanya dibaca bila API benar-benar mengirimnya. */
   function collectCapabilityTokens(model) {
@@ -338,12 +357,15 @@
   function capabilityLabels(model, lang) {
     var en = lang === 'en';
     var tokens = collectCapabilityTokens(model);
-    var joined = ' ' + tokens.join(' ') + ' ';
+    var joined = ' ' + tokens.join(' ').replace(/_/g, ' ') + ' ';
     function has(pattern) { return pattern.test(joined); }
     var labels = [];
     function push(id, enLabel) { labels.push(en ? enLabel : id); }
-    if (has(/\b(text|chat|completion|language|messages?)\b/)) push('Teks/Chat', 'Text/Chat');
-    if (has(/image[_ ]?(generation|output)|output[_ ]?image|images_generations/)) {
+    var textJoined = joined.replace(/speech to text|text to speech|capabilities text/g, ' ');
+    if (/\b(text|chat|completion|language|messages?)\b/.test(textJoined)) {
+      push('Teks/Chat', 'Text/Chat');
+    }
+    if (has(/image generation|output modalities image|output image|images generations/)) {
       push('Gambar (output)', 'Image (output)');
     } else if (has(/\b(image|vision)\b|input[_ ]?image|image[_ ]?input/)) {
       push('Gambar', 'Image');
@@ -356,13 +378,13 @@
     if (has(/text[_ ]?to[_ ]?speech|\btts\b/)) {
       push('Text-to-speech', 'Text-to-speech'); audioSpecific = true;
     }
-    if (has(/input[_ ]?audio|audio[_ ]?input|voice[_ ]?input|input[_ ]?voice/)) {
+    if (has(/input modalities audio|input audio|input voice|capabilities audio input/)) {
       push('Input audio/voice', 'Audio/voice input'); audioSpecific = true;
     }
-    if (has(/output[_ ]?audio|audio[_ ]?output|voice[_ ]?output|output[_ ]?voice/)) {
+    if (has(/output modalities audio|output audio|output voice|capabilities audio output/)) {
       push('Output audio/voice', 'Audio/voice output'); audioSpecific = true;
     }
-    if (!audioSpecific && has(/\b(audio|voice|speech)\b|supports_audio/)) {
+    if (!audioSpecific && has(/\b(audio|voice|speech)\b|supports audio/)) {
       push('Audio/Voice', 'Audio/Voice');
     }
     if (has(/\bembedding(s)?\b/)) push('Embedding', 'Embedding');
@@ -389,7 +411,7 @@
       ['object', 'created', 'owned_by', 'modalities', 'modality',
         'input_modalities', 'output_modalities', 'capabilities', 'type',
         'category', 'architecture', 'supported_endpoints',
-        'supported_features', 'features', 'reasoning', 'covered_by_plans']
+        'supported_features', 'features', 'reasoning']
         .forEach(function (field) {
           if (m[field] !== undefined) raw[field] = m[field];
         });
@@ -399,9 +421,6 @@
         created: typeof m.created === 'number' ? m.created : null,
         status: 'available',
         capabilities: capabilityLabels(m, lang),
-        coveredByPlans: Array.isArray(m.covered_by_plans)
-          ? m.covered_by_plans.filter(function (x) { return typeof x === 'string'; })
-          : (m.covered_by_plans === null ? null : undefined),
         reasoning: m.reasoning && typeof m.reasoning === 'object' ? m.reasoning : null,
         raw: raw
       };
@@ -424,7 +443,7 @@
   }
   function renderChatHtml(content, lang) {
     var copyLabel = lang === 'en' ? 'Copy' : 'Copy';
-    var lines = String(content == null ? '' : content).split('\n');
+    var lines = String(content == null ? '' : content).replace(/\r\n?/g, '\n').split('\n');
     var html = '', text = [], i = 0;
     function flushText() {
       if (!text.length) return;
@@ -437,13 +456,14 @@
       text = [];
     }
     while (i < lines.length) {
-      var open = lines[i].match(/^```([\w#+.-]*)\s*$/);
+      var open = lines[i].match(/^\s*(```+|~~~+)\s*([\w#+.-]*)[^\n]*$/);
       if (!open) { text.push(lines[i]); i++; continue; }
       flushText();
-      var language = open[1] || 'code';
+      var fence = open[1];
+      var language = open[2] || 'code';
       var code = [];
       i++;
-      while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+      while (i < lines.length && !/^\s*(```+|~~~+)\s*$/.test(lines[i])) {
         code.push(lines[i]); i++;
       }
       if (i < lines.length) i++; // closing fence (unclosed fence: sampai akhir)
@@ -464,8 +484,9 @@
     doc = doc || (typeof document !== 'undefined' ? document : null);
     function fallback() {
       if (!doc || !doc.createElement || !doc.body) return false;
+      var ta = null;
       try {
-        var ta = doc.createElement('textarea');
+        ta = doc.createElement('textarea');
         ta.value = text;
         ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
@@ -473,9 +494,14 @@
         doc.body.appendChild(ta);
         ta.select();
         var ok = doc.execCommand && doc.execCommand('copy');
-        doc.body.removeChild(ta);
         return !!ok;
       } catch (e) { return false; }
+      finally {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+        else if (ta && doc.body.removeChild) {
+          try { doc.body.removeChild(ta); } catch (e) {}
+        }
+      }
     }
     if (nav && nav.clipboard && nav.clipboard.writeText) {
       return nav.clipboard.writeText(text).then(
@@ -485,9 +511,11 @@
     return Promise.resolve(fallback());
   }
 
-  var api = { BASE: BASE, ALLOWANCE_URL: ALLOWANCE_URL,
-    LOCAL_ENDPOINTS: LOCAL_ENDPOINTS, DIRECT_ENDPOINTS: DIRECT_ENDPOINTS,
+  var api = { BASE: BASE,
+    LOCAL_ENDPOINTS: LOCAL_ENDPOINTS,
     usesLocalProxy: usesLocalProxy, endpoint: endpoint, transport: transport,
+    BASE: BASE,
+    validateBaseUrl: validateBaseUrl, providerHeaders: providerHeaders,
     MODES: MODES, QUICK_PROMPTS: QUICK_PROMPTS, quickPrompt: quickPrompt,
     shouldSendOnEnter: shouldSendOnEnter,
     hashString: hashString, cacheKey: cacheKey, buildPrompt: buildPrompt,

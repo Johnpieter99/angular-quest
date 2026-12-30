@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Angular Quest Pro</title>
 <meta name="description" content="Local Angular learning quest for beginners: one sequential path from foundation to finish, Angular 7-22, Indonesian/English, multi-file editor with diagnostics.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23dd0031%27/%3E%3Ctext x=%2732%27 y=%2744%27 font-size=%2736%27 font-family=%27Arial%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3EA%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -76,20 +77,27 @@
   </main>
 </div>
 <dialog id="aiDialog" aria-labelledby="aiTitle">
+  <button class="dialog-close" type="button" id="aiDialogClose" aria-label="Tutup">&times;</button>
   <form method="dialog" class="dialog-card" id="aiForm">
-    <h2 id="aiTitle">Tutor AI TokenHarbor</h2>
+    <h2 id="aiTitle">Tutor AI 9Router</h2>
     <p class="muted" id="aiNote"></p>
-    <p class="muted small" id="aiAutoNote">Setelah API key diisi, daftar model dan kuota dibaca otomatis dari TokenHarbor berdasarkan key kamu. Lewat server lokal Windows, panggilan memakai proxy lokal agar tidak kena CORS.</p>
-    <label><span id="aiKeyLabel">API key TokenHarbor (satu key milikmu)</span><input id="aiKey" type="password" autocomplete="off" placeholder="tempel key TokenHarbor kamu"></label>
-    <label><span id="aiModelLabel">Model dari API TokenHarbor</span><select id="aiModel" disabled><option value="">Masukkan API key dulu — model dibaca otomatis dari API</option></select></label>
+    <p class="muted small" id="aiAutoNote">Cara connect: jalankan 9Router, buka dashboard http://localhost:20128, hubungkan provider di 9Router, buat/salin API key dari menu Endpoint &amp; Key, tempel di sini, lalu klik Scan. Setelah key diisi, daftar model dibaca otomatis dari 9Router.</p>
+    <label><span id="aiBaseLabel">Base URL 9Router</span><input id="aiBase" type="url" autocomplete="off" value="http://localhost:20128/v1" placeholder="http://localhost:20128/v1"></label>
+    <label><span id="aiKeyLabel">API key 9Router (satu key milikmu)</span><input id="aiKey" type="password" autocomplete="off" placeholder="tempel key 9Router kamu"></label>
+    <label><span id="aiModelLabel">Model dari API 9Router</span><select id="aiModel" disabled><option value="">Masukkan API key dulu — model dibaca otomatis dari API</option></select></label>
+    <section class="ai-model-summary" aria-labelledby="aiModelSummaryTitle">
+      <h3 id="aiModelSummaryTitle">Kemampuan model terpilih</h3>
+      <div id="aiModelSummary"><p class="muted small">Scan API key dulu. Label kemampuan tiap model tampil di sini dan di dropdown, hanya dari metadata API.</p></div>
+      <p class="muted small" id="aiCapabilityNote">Label ini hanya informasi dari API. Angular Quest tetap memakai model untuk teks/chat belajar; label gambar, video, atau voice tidak mengaktifkan pembuatan gambar, video, atau voice di aplikasi ini.</p>
+    </section>
     <div class="actions">
       <button class="btn" type="button" id="aiLoadModels">Scan / Submit API</button>
-      <button class="btn" type="button" id="quotaRefreshDialog">Refresh kuota</button>
+      <button class="btn" type="button" id="quotaRefreshDialog">Info kuota</button>
     </div>
     <p id="aiDialogStatus" class="muted small" role="status"></p>
     <section aria-labelledby="aiModelsTitle"><h3 id="aiModelsTitle">Model dari hasil scan API</h3>
     <div id="aiModelDetails" class="ai-model-details"><p class="muted small">Masukkan API key atau tekan Scan / Submit API. Daftar model dan label kemampuan hanya berasal dari metadata yang benar-benar dikembalikan API.</p></div></section>
-    <div class="quota-box"><strong id="aiQuotaLabel">Kuota TokenHarbor tersisa</strong><div data-quota></div></div>
+    <div class="quota-box"><strong id="aiQuotaLabel">Kuota 9Router</strong><div data-quota></div></div>
     <div class="dialog-actions">
       <button class="btn ghost" type="button" id="aiCancel">Batal</button>
       <button class="btn primary" type="button" id="aiSave">Simpan lokal</button>
@@ -97,6 +105,7 @@
   </form>
 </dialog>
 <dialog id="stagePreviewDialog" aria-labelledby="stagePreviewTitle">
+  <button class="dialog-close" type="button" id="stagePreviewClose" aria-label="Tutup">&times;</button>
   <div class="dialog-card" id="stagePreviewCard"></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>

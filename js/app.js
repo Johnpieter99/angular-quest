@@ -37,18 +37,18 @@
       passed: 'Lulus! Diagnostik bersih.', notYet: 'Belum lulus — perbaiki yang merah, lalu cek lagi.',
       next: 'Stage berikutnya →', prev: '← Stage sebelumnya', versionNote: 'Catatan versi',
       unavailable: 'Fitur ini belum ada di Angular versi pilihanmu. Baca catatan versi untuk alternatif/migrasinya, atau ganti versi di atas.',
-      aiNote: 'Satu API key TokenHarbor milikmu. Begitu key diisi, model dan kuota dibaca otomatis dari API berdasarkan key itu. Key hanya disimpan di browser lokal ini, tidak ikut ekspor progres/log, dan diteruskan server lokal hanya ke TokenHarbor. Tanpa key pun checker lokal tetap bisa meloloskan stage.',
+      aiNote: 'Satu API key 9Router milikmu. Begitu key diisi, model dibaca otomatis dari API berdasarkan key itu. Key hanya disimpan di browser lokal ini, tidak ikut ekspor progres/log, dan diteruskan server lokal hanya ke 9Router. Tanpa key pun checker lokal tetap bisa meloloskan stage.',
       done: 'selesai', minutes: 'menit', boss: 'BOSS', typeFix: 'Perbaiki error', typeComplete: 'Lengkapi kode', typeWrite: 'Tulis sendiri',
       noProblems: 'Tidak ada masalah. Kode bersih menurut kriteria stage ini.',
-      checkerNote: 'Hakim utama adalah sistem lokal: compiler TypeScript asli (sintaks + tipe file .ts), diagnostik template/struktur/versi Angular 7–22, kriteria perilaku, dan rubric kualitas. Ini bukan Angular compiler (ngtsc) penuh: tidak ada template type-check ala type-check block/AOT/Ivy emit, dan preview hanya statis. AI TokenHarbor adalah tutor tambahan, bukan hakim tunggal.',
+      checkerNote: 'Hakim utama adalah sistem lokal: compiler TypeScript asli (sintaks + tipe file .ts), diagnostik template/struktur/versi Angular 7–22, kriteria perilaku, dan rubric kualitas. Ini bukan Angular compiler (ngtsc) penuh: tidak ada template type-check ala type-check block/AOT/Ivy emit, dan preview hanya statis. AI 9Router adalah tutor tambahan, bukan hakim tunggal.',
       editorHint: 'Ctrl+Enter untuk cek. Tab mengindentasi, Shift+Tab mengurangi indentasi; tekan Escape lalu Tab untuk keluar dari editor. Saat fokus di tab file, panah kiri/kanan berpindah file.',
       ladderTitle: 'Urutan belajar: fondasi sampai selesai',
       reviewTitle: 'Review & pengulangan', timeline: 'Perjalanan Angular 7 → 22', cheat: 'Cheat sheet cepat',
       glossary: 'Glossary istilah Angular', capstones: 'Proyek capstone',
       searchRef: 'Cari timeline, cheat sheet, glossary…', attemptsEmpty: 'Belum ada percobaan. Tekan “Cek kode saya”.',
       score: 'Skor', confirmReset: 'Reset semua progres lokal?', confirmSolution: 'Lihat solusi sekarang? Coba hint dulu kalau bisa.',
-      exported: 'Progres diekspor (tanpa API key).', imported: 'Progres diimpor.', aiNeedKey: 'Isi API key TokenHarbor dulu di Chat AI / tombol AI.',
-      aiWorking: 'AI TokenHarbor sedang menjawab…', aiFail: 'AI gagal dipanggil. Checker lokal tetap jalan.',
+      exported: 'Progres diekspor (tanpa API key).', imported: 'Progres diimpor.', aiNeedKey: 'Isi API key 9Router dulu di Chat AI / tombol AI.',
+      aiWorking: 'AI 9Router sedang menjawab…', aiFail: 'AI gagal dipanggil. Checker lokal tetap jalan.',
       summary: 'Inti stage ini', continueAt: 'Terakhir kamu sampai Stage', continueBtn: 'Lanjut belajar',
       practiceTitle: 'Latihan coding', practiceIntro: 'Pilih jenis latihan. Status, jumlah percobaan, dan skor terbaikmu nyata dari progress.',
       all: 'Semua', openPractice: 'Latihan stage ini', best: 'terbaik', tries: 'percobaan',
@@ -62,7 +62,7 @@
       notes: 'Catatanmu', progressTitle: 'Progress kamu',
       statsDone: 'Stage selesai', statsAttempts: 'Total percobaan', statsHints: 'Hint dipakai', statsBest: 'Rata-rata skor terbaik',
       perWorld: 'Progress per world', backup: 'Backup progress', continueStage: 'Lanjut ke stage terakhir',
-      localJudge: 'Hasil sistem lokal (hakim utama)', aiTutor: 'Masukan AI TokenHarbor (tutor tambahan)',
+      localJudge: 'Hasil sistem lokal (hakim utama)', aiTutor: 'Masukan AI 9Router (tutor tambahan)',
       strengths: 'Yang sudah bagus', improvements: 'Yang bisa diperbaiki', exactTitle: 'Yang memang wajib persis',
       referenceTitle: 'Perbandingan solusi referensi (setelah lolos)', referenceWhy: 'Kenapa referensi dipilih begitu',
       alternatives: 'Alternatif yang tetap valid', yourCode: 'Kode kamu', referenceCode: 'Solusi referensi',
@@ -77,10 +77,10 @@
       aiClear: 'Hapus riwayat', aiClearConfirm: 'Hapus semua riwayat chat AI untuk stage ini?',
       aiComposerHint: 'Enter untuk kirim · Shift+Enter untuk baris baru',
       aiContext: 'Konteks otomatis: materi stage, kode terbaru, hasil checker, dan versi Angular terpilih.',
-      aiNoKey: 'API key TokenHarbor belum diisi. Stage tetap bisa dicek dan lulus oleh sistem lokal.',
-      aiKeyReady: 'Key TokenHarbor tersimpan lokal', aiModelMissing: 'model belum dipilih',
-      aiSettings: 'Pengaturan AI & kuota', quotaTitle: 'Kuota TokenHarbor tersisa',
-      quotaFree: 'Free allowance', quotaPlan: 'Pass', quotaReset: 'Reset', quotaRefresh: 'Refresh kuota',
+      aiNoKey: 'API key 9Router belum diisi. Stage tetap bisa dicek dan lulus oleh sistem lokal.',
+      aiKeyReady: 'Key 9Router tersimpan lokal', aiModelMissing: 'model belum dipilih',
+      aiSettings: 'Pengaturan AI 9Router', quotaTitle: 'Kuota 9Router',
+      quotaRefresh: 'Info kuota',
       quotaUnknown: 'Kuota belum terbaca. Tekan Refresh kuota; angka tidak dikarang.',
       quotaInactive: 'Window kuota belum aktif (belum ada request pertama).',
       quotaExhausted: 'habis', quotaRemaining: 'tersisa', cached: 'dari cache lokal (tidak memanggil API)',
@@ -104,18 +104,18 @@
       passed: 'Passed! Diagnostics clean.', notYet: 'Not yet — fix the red parts, then check again.',
       next: 'Next stage →', prev: '← Previous stage', versionNote: 'Version note',
       unavailable: 'This feature does not exist in your selected Angular version yet. Read the version note for the alternative/migration, or switch version above.',
-      aiNote: 'One TokenHarbor API key of yours. As soon as it is entered, models and quota are read automatically from the API for that key. It is stored only in this local browser, never exported/logged, and forwarded by the local server only to TokenHarbor. Without a key the local checker can still pass stages.',
+      aiNote: 'One 9Router API key of yours. As soon as it is entered, models are read automatically from the API for that key. It is stored only in this local browser, never exported/logged, and forwarded by the local server only to 9Router. Without a key the local checker can still pass stages.',
       done: 'done', minutes: 'min', boss: 'BOSS', typeFix: 'Fix the error', typeComplete: 'Complete the code', typeWrite: 'Write it yourself',
       noProblems: 'No problems. Code is clean by this stage\u2019s criteria.',
-      checkerNote: 'The main judge is the local system: the real TypeScript compiler (syntax + types for .ts files), template/structure/Angular 7–22 version diagnostics, behaviour criteria, and a quality rubric. This is not the full Angular compiler (ngtsc): no type-check-block template checking/AOT/Ivy emit, and preview is static only. TokenHarbor AI is an additional tutor, not the sole judge.',
+      checkerNote: 'The main judge is the local system: the real TypeScript compiler (syntax + types for .ts files), template/structure/Angular 7–22 version diagnostics, behaviour criteria, and a quality rubric. This is not the full Angular compiler (ngtsc): no type-check-block template checking/AOT/Ivy emit, and preview is static only. 9Router AI is an additional tutor, not the sole judge.',
       editorHint: 'Ctrl+Enter to check. Tab indents, Shift+Tab outdents; press Escape then Tab to leave the editor. While focus is on a file tab, arrow keys move between files.',
       ladderTitle: 'Learning order: foundation to finish',
       reviewTitle: 'Review & repetition', timeline: 'Angular 7 → 22 journey', cheat: 'Quick cheat sheets',
       glossary: 'Angular glossary', capstones: 'Capstone projects',
       searchRef: 'Search timeline, cheat sheets, glossary…', attemptsEmpty: 'No attempts yet. Press “Check my code”.',
       score: 'Score', confirmReset: 'Reset all local progress?', confirmSolution: 'Show the solution now? Try a hint first if you can.',
-      exported: 'Progress exported (without API key).', imported: 'Progress imported.', aiNeedKey: 'Enter your TokenHarbor API key in AI Chat / the AI button first.',
-      aiWorking: 'TokenHarbor AI is answering…', aiFail: 'AI call failed. The local checker keeps working.',
+      exported: 'Progress exported (without API key).', imported: 'Progress imported.', aiNeedKey: 'Enter your 9Router API key in AI Chat / the AI button first.',
+      aiWorking: '9Router AI is answering…', aiFail: 'AI call failed. The local checker keeps working.',
       summary: 'Core of this stage', continueAt: 'You last reached Stage', continueBtn: 'Continue learning',
       practiceTitle: 'Coding practice', practiceIntro: 'Pick a practice type. Status, attempt counts, and best scores are real, from your progress.',
       all: 'All', openPractice: 'Practice this stage', best: 'best', tries: 'attempts',
@@ -129,7 +129,7 @@
       notes: 'Your notes', progressTitle: 'Your progress',
       statsDone: 'Stages done', statsAttempts: 'Total attempts', statsHints: 'Hints used', statsBest: 'Average best score',
       perWorld: 'Progress per world', backup: 'Progress backup', continueStage: 'Continue at last stage',
-      localJudge: 'Local system result (main judge)', aiTutor: 'TokenHarbor AI input (additional tutor)',
+      localJudge: 'Local system result (main judge)', aiTutor: '9Router AI input (additional tutor)',
       strengths: 'What is already good', improvements: 'What can improve', exactTitle: 'What must match exactly',
       referenceTitle: 'Reference solution comparison (after passing)', referenceWhy: 'Why the reference was chosen',
       alternatives: 'Alternatives that stay valid', yourCode: 'Your code', referenceCode: 'Reference solution',
@@ -144,10 +144,10 @@
       aiClear: 'Clear history', aiClearConfirm: 'Clear all AI chat history for this stage?',
       aiComposerHint: 'Enter to send · Shift+Enter for a new line',
       aiContext: 'Automatic context: stage lesson, latest code, checker result, and selected Angular version.',
-      aiNoKey: 'No TokenHarbor API key yet. Stages can still be checked and passed by the local system.',
-      aiKeyReady: 'TokenHarbor key stored locally', aiModelMissing: 'no model selected yet',
-      aiSettings: 'AI settings & quota', quotaTitle: 'TokenHarbor quota remaining',
-      quotaFree: 'Free allowance', quotaPlan: 'Pass', quotaReset: 'Reset', quotaRefresh: 'Refresh quota',
+      aiNoKey: 'No 9Router API key yet. Stages can still be checked and passed by the local system.',
+      aiKeyReady: '9Router key stored locally', aiModelMissing: 'no model selected yet',
+      aiSettings: '9Router AI settings', quotaTitle: '9Router quota',
+      quotaRefresh: 'Quota info',
       quotaUnknown: 'Quota not read yet. Press Refresh quota; numbers are never invented.',
       quotaInactive: 'Quota window not active yet (no first request).',
       quotaExhausted: 'exhausted', quotaRemaining: 'remaining', cached: 'from local cache (no API call)',
@@ -163,14 +163,20 @@
   var DEFAULTS = { lang: 'id', version: 22, current: 1001, lastStage: 1001, menu: 'learn', completed: {},
     started: false, foundationQuiz: {}, lastMainStage: null, lastFoundationStage: null,
     drafts: {}, attempts: {}, hintsUsed: {}, capstones: {}, labs: {}, reviewed: {}, solutionViewed: {}, aiChats: {}, aiPracticeHistory: [],
-    ai: { provider: 'tokenharbor', base: 'https://tokenharbor.ai/v1', model: '', key: '' } };
+    ai: { base: 'http://localhost:20128/v1', model: '', key: '' } };
   var AI_SETTINGS_KEY = 'aq-ai-settings-v1';
   function loadAiSettings() {
     try {
       var saved = JSON.parse(localStorage.getItem(AI_SETTINGS_KEY) || 'null');
-      if (saved && typeof saved.key === 'string' && typeof saved.model === 'string') {
-        return { provider: 'tokenharbor', base: 'https://tokenharbor.ai/v1',
-          model: saved.model, key: saved.key };
+      if (saved && typeof saved.key === 'string' &&
+          typeof saved.model === 'string') {
+        var base = window.AQAI.validateBaseUrl(saved.base);
+        /* Migrasi: setting provider lama (base cloud lama) tidak dipakai;
+           key/model lama dibuang, progress tetap. */
+        if (!base || /9router\.ai/.test(String(saved.base || ''))) {
+          return { base: window.AQAI.BASE, model: '', key: '' };
+        }
+        return { base: base, model: saved.model, key: saved.key };
       }
     } catch (e) {}
     return null;
@@ -179,7 +185,7 @@
     try {
       if (ai && ai.key) {
         localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify({
-          provider: 'tokenharbor', base: 'https://tokenharbor.ai/v1',
+          base: window.AQAI.validateBaseUrl(ai.base) || window.AQAI.BASE,
           model: ai.model || '', key: ai.key }));
       } else {
         localStorage.removeItem(AI_SETTINGS_KEY);
@@ -234,15 +240,18 @@
     if (data && data.ai) merged.ai = data.ai;
     merged.ai = Object.assign({}, DEFAULTS.ai, (data && data.ai) || {});
     /* Migrasi preset lama: key untuk layanan lain tidak boleh terkirim ke
-       TokenHarbor. Bila base tersimpan bukan TokenHarbor, key+model lama
-       dibersihkan dan tes mengisi key TokenHarbor miliknya sendiri. */
-    if (merged.ai.base && merged.ai.base.indexOf('tokenharbor.ai') === -1) {
+       9Router. Bila base tersimpan bukan 9Router, key+model lama
+       dibersihkan dan tes mengisi key 9Router miliknya sendiri. */
+    if (!window.AQAI.validateBaseUrl(merged.ai.base) ||
+        /9router\.ai/.test(String(merged.ai.base || ''))) {
       merged.ai.key = ''; merged.ai.model = '';
+      merged.ai.base = window.AQAI.BASE;
+    } else {
+      merged.ai.base = window.AQAI.validateBaseUrl(merged.ai.base);
     }
     var separateAi = loadAiSettings();
-    if (separateAi && separateAi.key) merged.ai = separateAi;
-    merged.ai.provider = 'tokenharbor';
-    merged.ai.base = 'https://tokenharbor.ai/v1';
+    if (separateAi) merged.ai = separateAi;
+    delete merged.ai.provider;
     ['completed', 'drafts', 'attempts', 'hintsUsed', 'capstones', 'labs', 'reviewed', 'solutionViewed', 'aiChats', 'foundationQuiz']
       .forEach(function (k) { if (!merged[k] || typeof merged[k] !== 'object') merged[k] = {}; });
     merged.aiPracticeHistory = window.AQAIPractice
@@ -275,7 +284,7 @@
   var lastLocalSummary = '';
   var lastCheckStageId = null;
   var checkSeq = 0;
-  var allowance = null;         /* kuota TokenHarbor terakhir terbaca */
+  var allowance = null;         /* kuota 9Router terakhir terbaca */
   var allowanceAt = 0;
   var allowanceError = '';
   var allowanceKey = '';        /* key yang sedang dicek di dialog (belum tentu tersimpan) */
@@ -291,6 +300,7 @@
   var aiAbort = null;
   var aiCallSeq = 0;
   var dialogSnapshot = null;
+  var dialogOpener = null;
   var aiVerifiedKey = '';
   var aiVerifiedModels = [];
   var aiModelDetails = [];
@@ -352,21 +362,31 @@
     $('guestBtn').textContent = state.lang === 'en'
       ? 'Continue without an account (progress only in this browser)'
       : 'Lanjut tanpa akun (progress hanya di browser ini)';
-    $('aiTitle').textContent = state.lang === 'en' ? 'TokenHarbor AI tutor' : 'Tutor AI TokenHarbor';
+    $('aiTitle').textContent = state.lang === 'en' ? '9Router AI tutor' : 'Tutor AI 9Router';
     $('aiAutoNote').textContent = state.lang === 'en'
-      ? 'After the API key is entered, models and quota are read automatically from TokenHarbor for your key. Through the Windows local server, calls use the local proxy to avoid CORS.'
-      : 'Setelah API key diisi, daftar model dan kuota dibaca otomatis dari TokenHarbor berdasarkan key kamu. Lewat server lokal Windows, panggilan memakai proxy lokal agar tidak kena CORS.';
+      ? 'How to connect: run 9Router, open the dashboard at http://localhost:20128, connect a provider inside 9Router, create/copy an API key from Endpoint & Key, paste it here, then click Scan.'
+      : 'Cara connect: jalankan 9Router, buka dashboard http://localhost:20128, hubungkan provider di 9Router, buat/salin API key dari menu Endpoint & Key, tempel di sini, lalu klik Scan.';
     $('aiKeyLabel').textContent = state.lang === 'en'
-      ? 'TokenHarbor API key (one key of yours)' : 'API key TokenHarbor (satu key milikmu)';
+      ? '9Router API key (one key of yours)' : 'API key 9Router (satu key milikmu)';
     $('aiKey').placeholder = state.lang === 'en'
-      ? 'paste your TokenHarbor key' : 'tempel key TokenHarbor kamu';
+      ? 'paste your 9Router key' : 'tempel key 9Router kamu';
     $('aiModelLabel').textContent = state.lang === 'en'
-      ? 'Model from the TokenHarbor API' : 'Model dari API TokenHarbor';
+      ? 'Model from the 9Router API' : 'Model dari API 9Router';
     $('aiLoadModels').textContent = 'Scan / Submit API';
     $('aiModelsTitle').textContent = state.lang === 'en' ? 'Models from the API scan' : 'Model dari hasil scan API';
     $('quotaRefreshDialog').textContent = t().quotaRefresh;
     $('aiQuotaLabel').textContent = t().quotaTitle;
+    $('aiBaseLabel').textContent = state.lang === 'en' ? '9Router Base URL' : 'Base URL 9Router';
+    $('aiModelSummaryTitle').textContent = state.lang === 'en'
+      ? 'Selected model capabilities' : 'Kemampuan model terpilih';
+    $('aiCapabilityNote').textContent = state.lang === 'en'
+      ? 'These labels are information from the API only. Angular Quest still uses the model for learning text/chat; image, video, or voice labels do not enable image, video, or voice generation in this app.'
+      : 'Label ini hanya informasi dari API. Angular Quest tetap memakai model untuk teks/chat belajar; label gambar, video, atau voice tidak mengaktifkan pembuatan gambar, video, atau voice di aplikasi ini.';
     $('aiCancel').textContent = state.lang === 'en' ? 'Cancel' : 'Batal';
+    $('aiDialogClose').setAttribute('aria-label',
+      state.lang === 'en' ? 'Close' : 'Tutup');
+    $('stagePreviewClose').setAttribute('aria-label',
+      state.lang === 'en' ? 'Close' : 'Tutup');
     $('aiSave').textContent = state.lang === 'en' ? 'Save locally' : 'Simpan lokal';
     $('langId').setAttribute('aria-pressed', state.lang === 'id');
     $('langEn').setAttribute('aria-pressed', state.lang === 'en');
@@ -603,11 +623,11 @@
     var resumeId = hasProgress && state.lastStage ? state.lastStage : 1001;
     var steps = en ? [
       'Foundation (24 small steps): browser roles, TypeScript basics, component anatomy, data direction, conditions, lists, child communication, service, routing, forms, HTTP, errors, two mini projects.',
-      'Main stages 1–107 in prerequisite order: components and bindings first, then service/routing/forms/HTTP/RxJS, then standalone/control flow/signals, then testing, responsive design, accessibility, performance, security, architecture, and library publishing last.',
+      'Main stages 1–107 in prerequisite order: components and bindings first, then services, standalone/bootstrap/inject(), routing, HTTP, forms, RxJS, control flow and signals, then testing, responsive design, accessibility, performance, security, architecture, and library publishing last.',
       'The Angular version dropdown (7–22) only changes which syntax the material, starter, hints, and checker use. It is not a separate path.'
     ] : [
       'Fondasi (24 langkah kecil): peran browser, TypeScript dasar, anatomi component, arah data, kondisi, daftar, komunikasi child, service, routing, form, HTTP, error, dan dua mini project.',
-      'Stage utama 1–107 dalam urutan prasyarat: component dan binding dulu, lalu service/routing/form/HTTP/RxJS, lalu standalone/control flow/signal, lalu testing, responsive design, accessibility, performance, security, arsitektur, dan penerbitan library terakhir.',
+      'Stage utama 1–107 dalam urutan prasyarat: component dan binding dulu, lalu service, standalone/bootstrap/inject(), routing, HTTP, form, RxJS, control flow dan signal, lalu testing, responsive design, accessibility, performance, security, arsitektur, dan penerbitan library terakhir.',
       'Dropdown versi Angular (7–22) hanya mengubah sintaks yang dipakai materi, starter, hint, dan checker. Itu bukan jalur terpisah.'
     ];
     return '<section class="hero path-hero"><div class="eyebrow">' +
@@ -923,8 +943,8 @@
       '<li><strong>3 · Rubric</strong><span>' + (lang === 'en' ? 'Professional quality: types, cleanup, security, a11y, responsive' : 'Kualitas profesional: tipe, cleanup, keamanan, accessibility, responsive') + '</span></li>' +
       '<li><strong>4 · ' + (lang === 'en' ? 'Reference' : 'Referensi') + '</strong><span>' + (lang === 'en' ? 'After passing: compare + tips + valid alternatives' : 'Setelah lolos: bandingkan + tips + alternatif valid') + '</span></li>' +
       '</ol></div><p class="muted">' + (lang === 'en'
-        ? 'Your code does not have to match the reference exactly, and merely running is not enough. The local system is the main judge; TokenHarbor AI below is an additional tutor.'
-        : 'Kode kamu tidak harus sama persis dengan referensi, dan sekadar jalan juga belum cukup. Sistem lokal adalah hakim utama; AI TokenHarbor di bawah adalah tutor tambahan.') + '</p></section>' +
+        ? 'Your code does not have to match the reference exactly, and merely running is not enough. The local system is the main judge; 9Router AI below is an additional tutor.'
+        : 'Kode kamu tidak harus sama persis dengan referensi, dan sekadar jalan juga belum cukup. Sistem lokal adalah hakim utama; AI 9Router di bawah adalah tutor tambahan.') + '</p></section>' +
 
       '<div class="grid"><article class="panel lesson"><h2>' + t().learn + '</h2>' +
       '<p class="stage-intro">' + linkText(WS.stageIntro(s, lang), linkCtx) + '</p>' +
@@ -932,7 +952,11 @@
       s.objectives[lang].map(function (o) { return '<li>' + linkText(o, linkCtx) + '</li>'; }).join('') + '</ul>' +
       '<h3>' + t().example + ': ' + esc(adapted.example.title) + '</h3><pre><code>' + esc(adapted.example.code) + '</code></pre>' +
       '<p>' + linkText(adapted.example.explain[lang], linkCtx) + '</p>' +
-      s.lesson[lang].map(function (p) { return '<p>' + linkText(p, linkCtx) + '</p>'; }).join('') +
+      s.lesson[lang].map(function (p) {
+        var fence = String(p).match(/^```[a-z]*\n([\s\S]*?)\n```$/);
+        if (fence) return '<pre class="lesson-code"><code>' + esc(fence[1]) + '</code></pre>';
+        return '<p>' + linkText(p, linkCtx) + '</p>';
+      }).join('') +
       '<div class="pitfalls"><h3>' + t().pitfalls + '</h3><ul class="checklist">' +
       s.pitfalls[lang].map(function (p) { return '<li>' + linkText(p, linkCtx) + '</li>'; }).join('') + '</ul></div>' +
       '<h3>' + t().versionNote + '</h3><p>' + linkText(s.versionNote[lang], linkCtx) + '</p>' +
@@ -1443,7 +1467,7 @@
     }).join('') + '</ul>' : '<p class="muted">' + t().attemptsEmpty + '</p>';
   }
 
-  /* ---------- Tutor AI TokenHarbor (tambahan opsional) ---------- */
+  /* ---------- Tutor AI 9Router (tambahan opsional) ---------- */
   function quotaBarHtml(label, remainingPct, exhausted) {
     var pct = remainingPct == null ? 0 : remainingPct;
     var cls = exhausted || pct <= 0 ? ' quota-empty' : pct <= 20 ? ' quota-low' : '';
@@ -1455,33 +1479,9 @@
       '"><i style="width:' + pct + '%"></i></div></div>';
   }
   function quotaHtml() {
-    if (!state.ai.key && !allowanceKey) return '<p class="muted">' + t().aiNoKey + '</p>';
-    if (!allowance) {
-      return '<p class="muted">' + esc(allowanceError || t().quotaUnknown) + '</p>';
-    }
-    var a = allowance, html = '';
-    if (!a.activated) html += '<p class="muted">' + t().quotaInactive + '</p>';
-    html += quotaBarHtml(t().quotaFree, a.freeRemainingPct, a.freeExhausted || a.freeUnavailable);
-    if (a.freeUnavailable) {
-      html += '<p class="quota-note">' + esc(a.freeUnavailableNote ||
-        (state.lang === 'en' ? 'Free allowance is unavailable for this account right now; paid models still work.'
-          : 'Free allowance sedang tidak tersedia untuk akun ini; model berbayar tetap jalan.')) + '</p>';
-    }
-    if (!a.modelsEnabled) {
-      html += '<p class="quota-note">' + (state.lang === 'en'
-        ? 'Free models are not enabled on this account yet (TokenHarbor dashboard → Data & privacy).'
-        : 'Model gratis belum diaktifkan di akun ini (dashboard TokenHarbor → Data & privacy).') + '</p>';
-    }
-    if (a.onPlan) {
-      html += quotaBarHtml((a.planName || t().quotaPlan) + ' (' + t().quotaPlan + ')',
-        a.planRemainingPct, a.planExhausted);
-    }
-    if (a.resetAt) {
-      html += '<p class="muted small">' + t().quotaReset + ': ' +
-        esc(new Date(a.resetAt).toLocaleString(state.lang === 'en' ? 'en-GB' : 'id-ID',
-          { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'short' })) + ' WIB</p>';
-    }
-    return html;
+    return '<p class="muted">' + (state.lang === 'en'
+      ? '9Router does not provide quota information to Angular Quest, so no quota number is shown. Check usage in your 9Router dashboard.'
+      : 'Kuota tidak diberikan 9Router ke Angular Quest, jadi tidak ada angka kuota yang ditampilkan. Cek pemakaian di dashboard 9Router kamu.') + '</p>';
   }
   function paintQuota() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-quota]'), function (el) {
@@ -1495,39 +1495,9 @@
     return '<span class="status-dot on"></span> ' + t().aiKeyReady + ' · model: ' +
       (state.ai.model ? '<code>' + esc(state.ai.model) + '</code>' : t().aiModelMissing);
   }
-  function refreshAllowance(force, keyOverride, seq) {
-    var key = typeof keyOverride === 'string' ? keyOverride.trim() : state.ai.key;
-    if (!key) {
-      allowance = null; allowanceAt = 0; allowanceError = ''; allowanceKey = '';
-      paintQuota(); return Promise.resolve(null);
-    }
-    if (!force && key === state.ai.key && Date.now() - allowanceAt < 60000) {
-      paintQuota(); return Promise.resolve(allowance);
-    }
-    allowanceKey = key;
-    return fetch(window.AQAI.endpoint('allowance'), {
-      headers: { 'Authorization': 'Bearer ' + key }
-    }).then(function (r) {
-      return r.text().then(function (text) {
-        if (!r.ok) throw { status: r.status, text: text };
-        return JSON.parse(text);
-      });
-    }).then(function (json) {
-      if (seq && seq !== aiSyncSeq) return null;
-      allowance = window.AQAI.parseAllowance(json);
-      allowanceAt = Date.now(); allowanceError = ''; allowanceKey = key;
-      paintQuota();
-      return allowance;
-    }).catch(function (err) {
-      if (seq && seq !== aiSyncSeq) return null;
-      allowance = null; allowanceAt = Date.now(); allowanceKey = key;
-      var info = window.AQAI.classifyError(err && err.status, err && err.text,
-        state.lang, window.AQAI.transport());
-      allowanceError = (state.lang === 'en' ? 'Quota could not be read: ' : 'Kuota tidak terbaca: ') +
-        info.message;
-      paintQuota();
-      return null;
-    });
+  function refreshAllowance() {
+    paintQuota();
+    return Promise.resolve(null);
   }
   function chatHistory(s) {
     state.aiChats = WS.sanitizeAiChats(state.aiChats, state.ai.key);
@@ -1908,8 +1878,8 @@
       question: mode === 'ask' ? content : '',
       hintLevel: hintLevel, reference: reference
     });
-    var req = window.AQAI.chatRequest(state.ai.model, prompt);
-    req.options.headers.Authorization = 'Bearer ' + state.ai.key;
+    var req = window.AQAI.chatRequest(state.ai.model, prompt, null, state.ai.base);
+    Object.assign(req.options.headers, window.AQAI.providerHeaders(state.ai.base, state.ai.key));
     if (aiAbort) req.options.signal = aiAbort.signal;
     fetch(req.url, req.options).then(function (r) {
       return r.text().then(function (text) {
@@ -2326,8 +2296,8 @@
       html += '<section class="panel ai-practice-no-key"><h2>' +
         (en ? 'AI is not connected yet' : 'AI belum terhubung') + '</h2><p>' +
         (en
-          ? 'No questions are made until you connect TokenHarbor. Open AI settings, enter your one TokenHarbor API key, wait for the model list from the API, choose a model, then save.'
-          : 'Soal belum dibuat sebelum TokenHarbor terhubung. Buka pengaturan AI, isi satu API key TokenHarbor milikmu, tunggu daftar model dari API, pilih modelnya, lalu simpan.') +
+          ? 'No questions are made until you connect 9Router. Open AI settings, enter your one 9Router API key, wait for the model list from the API, choose a model, then save.'
+          : 'Soal belum dibuat sebelum 9Router terhubung. Buka pengaturan AI, isi satu API key 9Router milikmu, tunggu daftar model dari API, pilih modelnya, lalu simpan.') +
         '</p><p id="aiStatus" class="ai-status">' + aiStatusHtml() + '</p>' +
         '<div class="actions"><button class="btn primary" type="button" id="aiPracticeSettings">' +
         t().aiSettings + '</button></div>' +
@@ -2403,8 +2373,8 @@
     return html;
   }
   function aiPracticeCall(prompt) {
-    var req = window.AQAI.chatRequest(state.ai.model, prompt);
-    req.options.headers.Authorization = 'Bearer ' + state.ai.key;
+    var req = window.AQAI.chatRequest(state.ai.model, prompt, null, state.ai.base);
+    Object.assign(req.options.headers, window.AQAI.providerHeaders(state.ai.base, state.ai.key));
     return fetch(req.url, req.options).then(function (r) {
       return r.text().then(function (text) {
         if (!r.ok) throw { status: r.status, text: text };
@@ -2449,7 +2419,8 @@
           ? stage.foundation.newSyntax[state.lang] : [] },
       allowed: allowed
     });
-    var expected = { type: aiPractice.type, count: aiPractice.count };
+    var expected = { type: aiPractice.type, count: aiPractice.count,
+      version: state.version };
     aiPractice.busy = true; aiPractice.error = '';
     renderMenu('ai-practice');
     aiPracticeCall(prompt).then(function (text) {
@@ -2746,14 +2717,14 @@
       var ladderSteps = lang === 'id' ? [
         'Bagian 1 — Tampilkan dan ubah data: interpolation, tiga arah binding terpisah, kondisi sebelum daftar, TypeScript cukup, baru pipe kustom.',
         'Bagian 2 — Component dan test kecil: @Input turun, @Output naik, lifecycle/cleanup, lalu test component pertama.',
-        'Bagian 3 — Aplikasi nyata berurutan: service/DI, routing, form, HTTP, lalu RxJS; async pipe setelah Observable dikenal.',
-        'Bagian 4 — Standalone (Angular 14+), signal (Angular 16+), dan control flow (Angular 17+), dengan sintaks menyesuaikan versi Angular yang dipilih di dropdown.',
+        'Bagian 3 — Aplikasi nyata berurutan: service/DI, standalone/inject(), routing, HTTP, form, lalu RxJS; async pipe setelah Observable dikenal.',
+        'Bagian 4 — Signal (Angular 16+) dan control flow (Angular 17+), dengan sintaks menyesuaikan versi Angular yang dipilih di dropdown.',
         'Bagian 5 — Profesional: testing mendalam, responsive design/accessibility, performance/security, arsitektur, library terakhir. Angular 22 setelah signal/form.'
       ] : [
         'Step 1 — Display/change data: interpolation, three binding directions separately, condition before list, enough TypeScript, then custom pipes.',
         'Step 2 — Components and small tests: Input down, Output up, lifecycle/cleanup, then first component test.',
-        'Step 3 — Real app in order: service/DI, routing, forms, HTTP, then RxJS; async pipe after Observable basics.',
-        'Step 4 — Modern patterns after the old ones are understood: standalone, control flow, and signals, with syntax following the Angular version picked in the dropdown.',
+        'Step 3 — Real app in order: service/DI, standalone/inject(), routing, HTTP, forms, then RxJS; async pipe after Observable basics.',
+        'Step 4 — Signals and control flow after the classic patterns, with syntax following the Angular version picked in the dropdown.',
         'Step 5 — Professional: deep testing, responsive/accessibility, performance/security, architecture, library last. Angular 22 after signals/forms.'
       ];
       html = '<section class="hero"><div class="eyebrow">' + t().menus.reference + '</div><h1>' +
@@ -3080,7 +3051,31 @@
     select.disabled = true;
   }
 
+  function paintModelSummary() {
+    var box = $('aiModelSummary');
+    if (!box) return;
+    var selected = $('aiModel') ? $('aiModel').value : '';
+    var model = aiModelDetails.filter(function (x) {
+      return x.id === selected;
+    })[0];
+    if (!model) {
+      box.innerHTML = '<p class="muted small">' + (state.lang === 'en'
+        ? 'Scan the API key and choose a model. Its capability labels will appear here and in the dropdown, only from API metadata.'
+        : 'Scan API key lalu pilih model. Label kemampuannya tampil di sini dan di dropdown, hanya dari metadata API.') + '</p>';
+      return;
+    }
+    var labels = model.capabilities.length
+      ? model.capabilities.map(function (label) {
+          return '<span class="capability-chip">' + esc(label) + '</span>';
+        }).join('')
+      : '<span class="capability-chip unknown">' + (state.lang === 'en'
+          ? 'The API does not provide capability information for this model'
+          : 'API tidak memberi info kemampuan model ini') + '</span>';
+    box.innerHTML = '<p><strong>' + esc(model.id) + '</strong></p>' +
+      '<span class="capability-row">' + labels + '</span>';
+  }
   function paintModelDetails(message) {
+    paintModelSummary();
     var box = $('aiModelDetails');
     if (!box) return;
     if (message) {
@@ -3101,15 +3096,7 @@
           }).join('')
         : '<span class="capability-chip unknown">' + (state.lang === 'en'
             ? 'The API does not provide capability/function information for this model' : 'API tidak memberikan informasi kemampuan/fungsi model ini') + '</span>';
-      var coverage = model.coveredByPlans === undefined ? ''
-        : model.coveredByPlans === null
-          ? '<span>' + (state.lang === 'en'
-              ? 'Pass coverage: unknown from API' : 'Cakupan Pass: tidak diketahui dari API') + '</span>'
-          : model.coveredByPlans.length
-            ? '<span>Pass: ' + esc(model.coveredByPlans.join(', ')) + '</span>'
-            : '<span>' + (state.lang === 'en'
-                ? 'Pass: not covered (wallet/free allowance rules apply)'
-                : 'Pass: tidak tercakup (aturan saldo/free allowance berlaku)') + '</span>';
+      var coverage = '';
       return '<article class="ai-model-card' +
         (model.id === selected ? ' selected' : '') + '">' +
         '<button type="button" class="ai-model-select" data-ai-model-card="' +
@@ -3133,15 +3120,17 @@
     });
   }
   function openAiDialog() {
+    dialogOpener = document.activeElement && document.activeElement.id === 'aiSettingsBtn' ? document.activeElement : $('aiSettingsBtn');
     dialogSnapshot = { allowance: allowance, allowanceAt: allowanceAt,
       allowanceError: allowanceError, allowanceKey: allowanceKey };
     $('aiNote').textContent = t().aiNote;
     $('aiKey').value = state.ai.key;
+    $('aiBase').value = state.ai.base || window.AQAI.BASE;
     $('aiDialogStatus').textContent = '';
     setAiModelPlaceholder(state.ai.key
       ? (state.lang === 'en'
-        ? 'Reading models from your TokenHarbor API key…'
-        : 'Membaca model dari API key TokenHarbor kamu…')
+        ? 'Reading models from your 9Router API key…'
+        : 'Membaca model dari API key 9Router kamu…')
       : (state.lang === 'en'
         ? 'Enter your API key first — models are read automatically from the API'
         : 'Masukkan API key dulu — model dibaca otomatis dari API'));
@@ -3161,14 +3150,22 @@
       return Promise.resolve([]);
     }
     setAiModelPlaceholder(state.lang === 'en'
-      ? 'Reading models from your TokenHarbor API key…'
-      : 'Membaca model dari API key TokenHarbor kamu…');
-    paintModelDetails(state.lang === 'en' ? 'Scanning models from TokenHarbor…' : 'Memindai model dari TokenHarbor…');
+      ? 'Reading models from your 9Router API key…'
+      : 'Membaca model dari API key 9Router kamu…');
+    paintModelDetails(state.lang === 'en' ? 'Scanning models from 9Router…' : 'Memindai model dari 9Router…');
     status.textContent = state.lang === 'en'
-      ? 'Reading models and quota from TokenHarbor for this API key…'
-      : 'Membaca model dan kuota dari TokenHarbor untuk API key ini…';
-    return fetch(window.AQAI.endpoint('models'), {
-      headers: { 'Authorization': 'Bearer ' + key }
+      ? 'Reading models from 9Router for this API key…'
+      : 'Membaca model dari 9Router untuk API key ini…';
+    var base = window.AQAI.validateBaseUrl($('aiBase').value);
+    if (!base) {
+      status.textContent = state.lang === 'en'
+        ? 'Base URL is not valid. Use http/https, no username/password, path empty or /v1. Example: http://localhost:20128/v1'
+        : 'Base URL tidak valid. Pakai http/https, tanpa username/password, path kosong atau /v1. Contoh: http://localhost:20128/v1';
+      setAiModelPlaceholder(state.lang === 'en' ? 'Fix the Base URL first' : 'Perbaiki Base URL dulu');
+      return Promise.resolve([]);
+    }
+    return fetch(window.AQAI.endpoint('models', null, base), {
+      headers: window.AQAI.providerHeaders(base, key)
     }).then(function (r) {
       return r.text().then(function (text) {
         if (!r.ok) throw { status: r.status, text: text };
@@ -3188,8 +3185,8 @@
           ? 'The API returned no models for this key'
           : 'API tidak mengembalikan model untuk key ini');
         status.textContent = state.lang === 'en'
-          ? 'TokenHarbor returned no models for this API key.'
-          : 'TokenHarbor tidak mengembalikan model untuk API key ini.';
+          ? '9Router returned no models for this API key.'
+          : '9Router tidak mengembalikan model untuk API key ini.';
         paintModelDetails(status.textContent);
         return models;
       }
@@ -3206,7 +3203,7 @@
         option.textContent = model + (detail && detail.capabilities.length
           ? ' — ' + detail.capabilities.join(', ')
           : ' — ' + (state.lang === 'en'
-              ? 'the API does not provide capability/function information for this model' : 'API tidak memberikan informasi kemampuan/fungsi model ini'));
+              ? 'the API does not provide capability information for this model' : 'API tidak memberi info kemampuan model ini'));
         select.appendChild(option);
       });
       select.disabled = false;
@@ -3270,8 +3267,8 @@
     var key = $('aiKey').value.trim();
     if (!key) { syncAiSettings(''); return; }
     $('aiDialogStatus').textContent = state.lang === 'en'
-      ? 'API key entered — reading models and quota automatically…'
-      : 'API key terisi — membaca model dan kuota otomatis…';
+      ? 'API key entered — reading models automatically…'
+      : 'API key terisi — membaca model otomatis…';
     aiKeyTimer = setTimeout(function () { syncAiSettings(key); }, 700);
   }
   function exportProgress() {
@@ -3359,7 +3356,7 @@
         syncAiSettings($('aiKey').value);
       }
     });
-    $('aiCancel').addEventListener('click', function () {
+    function closeAiDialog() {
       clearTimeout(aiKeyTimer);
       aiSyncSeq++;
       if (dialogSnapshot) {
@@ -3367,10 +3364,35 @@
         allowanceAt = dialogSnapshot.allowanceAt;
         allowanceError = dialogSnapshot.allowanceError;
         allowanceKey = dialogSnapshot.allowanceKey;
+        dialogSnapshot = null;
       }
       paintQuota();
-      $('aiDialog').close();
+      if ($('aiDialog').open) $('aiDialog').close();
+      if (dialogOpener && dialogOpener.focus) dialogOpener.focus();
+    }
+    $('aiCancel').addEventListener('click', function () {
+      closeAiDialog();
       toast(state.lang === 'en' ? 'AI settings unchanged.' : 'Pengaturan AI tidak diubah.');
+    });
+    $('aiDialogClose').addEventListener('click', closeAiDialog);
+    $('stagePreviewClose').addEventListener('click', function () {
+      if ($('stagePreviewDialog').open) $('stagePreviewDialog').close();
+    });
+    ['aiDialog', 'stagePreviewDialog'].forEach(function (id) {
+      var dialog = $(id);
+      dialog.addEventListener('click', function (e) {
+        /* Klik backdrop: target adalah dialog itu sendiri, di luar kartu. */
+        if (e.target === dialog) {
+          if (id === 'aiDialog') closeAiDialog();
+          else dialog.close();
+        }
+      });
+      dialog.addEventListener('close', function () {
+        if (dialogOpener && dialogOpener.focus &&
+            document.activeElement === document.body) {
+          dialogOpener.focus();
+        }
+      });
     });
     $('aiSave').addEventListener('click', function () {
       var key = $('aiKey').value.trim();
@@ -3385,11 +3407,11 @@
         if (!key) $('aiKey').focus(); else $('aiModel').focus();
         return;
       }
-      state.ai = { provider: 'tokenharbor', base: window.AQAI.BASE,
+      state.ai = { base: window.AQAI.validateBaseUrl($('aiBase').value) || window.AQAI.BASE,
         model: model, key: key };
       allowanceKey = state.ai.key;
       dialogSnapshot = null;
-      store.save(); toast('AI TokenHarbor ✓');
+      store.save(); toast('AI 9Router ✓');
       $('aiDialog').close();
       refreshAllowance(true, state.ai.key);
       refreshView();

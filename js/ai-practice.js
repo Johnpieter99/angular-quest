@@ -3,9 +3,15 @@
    prompt, strict JSON validation, local scoring, and history sanitation.
    The model only writes questions; scoring stays local and deterministic
    (structured answer key for choice questions, regex criteria plus the
-   existing diagnostics for code answers). One TokenHarbor key, no rotation. */
+   existing diagnostics for code answers). One 9Router key, no rotation. */
 (function (global) {
   'use strict';
+  var Checker = global.AQChecker ||
+    (typeof module !== 'undefined' && typeof require !== 'undefined'
+      ? require('./checker.js') : null);
+  var Diagnostics = global.AQDiagnostics ||
+    (typeof module !== 'undefined' && typeof require !== 'undefined'
+      ? require('./diagnostics.js') : null);
 
   var TYPES = [
     { id: 'multiple-choice', kind: 'choice',
@@ -147,6 +153,48 @@
       v.length <= max;
   }
 
+  /* Pola dari AI tidak boleh menggantung browser (ReDoS) atau trivial. */
+  function unsafePattern(pattern) {
+    if (pattern.length > 200) return true;
+    if (/\\[1-9]/.test(pattern)) return true; /* backreference */
+    /* Grup terkuantifikasi yang isinya punya alternasi/kuantifier,
+       termasuk kurung bersarang: (a+)+, (a|aa)+, ((a)+)+. */
+    for (var i = 0; i < pattern.length; i++) {
+      if (pattern[i] === '\\') { i++; continue; }
+      if (pattern[i] !== '(') continue;
+      var depth = 1, j = i + 1, inner = '';
+      while (j < pattern.length && depth > 0) {
+        if (pattern[j] === '\\') { inner += pattern.slice(j, j + 2); j += 2; continue; }
+        if (pattern[j] === '(') depth++;
+        if (pattern[j] === ')') depth--;
+        if (depth > 0) inner += pattern[j];
+        j++;
+      }
+      var after = pattern[j] || '';
+      if ((after === '+' || after === '*' || after === '{') &&
+          /[|+*]/.test(inner.replace(/\\./g, ''))) return true;
+    }
+    /* Pola trivial yang cocok dengan hampir apa saja. */
+    try {
+      if (pattern.length < 6 &&
+          /^[.\[\]a-zA-Z0-9\\w\\s+*{}(),^$|-]+$/.test(pattern) &&
+          new RegExp(pattern).test('x')) return true;
+    } catch (e) { return true; }
+    try {
+      if (new RegExp(pattern).test('')) return true; /* cocok dengan kosong */
+    } catch (e) { return true; }
+    return false;
+  }
+  function futureSyntax(text, version) {
+    if (!Diagnostics || !version || !text) return null;
+    var clean = Checker ? Checker.blankCodeStrings(String(text)) : String(text);
+    var hit = null;
+    Diagnostics.FEATURE_VERSIONS.forEach(function (f) {
+      if (!hit && f.min > version && f.re.test(clean)) hit = f;
+    });
+    return hit;
+  }
+
   /* Strict validation. Returns {ok, error, set} — a broken set is never
      shown to the learner. */
   function validateSet(data, expected) {
@@ -163,6 +211,8 @@
         (Array.isArray(data.questions) ? data.questions.length : 'none'));
     }
     var questions = [];
+    var seenPrompts = {};
+    var version = parseInt(expected.version, 10) || null;
     for (var i = 0; i < data.questions.length; i++) {
       var q = data.questions[i];
       var at = 'question ' + (i + 1) + ': ';
@@ -170,6 +220,9 @@
         return fail(at + 'not an object');
       }
       if (!isText(q.prompt, 10, 2000)) return fail(at + 'prompt missing/too long');
+      var promptKey = q.prompt.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (seenPrompts[promptKey]) return fail(at + 'duplicate question');
+      seenPrompts[promptKey] = 1;
       if (!Array.isArray(q.hints) || q.hints.length !== 2 ||
           !q.hints.every(function (h) { return isText(h, 5, 600); })) {
         return fail(at + 'needs exactly 2 hints');
@@ -211,6 +264,15 @@
             !clean.code) {
           return fail(at + 'needs a code block');
         }
+        var codeTexts = clean.options.concat(
+          clean.code ? [clean.code.content] : []);
+        for (var ct = 0; ct < codeTexts.length; ct++) {
+          var future = futureSyntax(codeTexts[ct], version);
+          if (future) {
+            return fail(at + 'uses ' + future.name + ' (Angular ' +
+              future.min + '+) but selected version is Angular ' + version);
+          }
+        }
       } else {
         if (['typescript', 'html', 'css'].indexOf(q.language) === -1) {
           return fail(at + 'language must be typescript, html, or css');
@@ -236,11 +298,15 @@
               !isText(check.pattern, 1, 400)) {
             return fail(at + 'check ' + (c + 1) + ' needs label and pattern');
           }
+          if (unsafePattern(check.pattern)) {
+            return fail(at + 'check ' + (c + 1) +
+              ' pattern is unsafe or trivial');
+          }
           var re;
           try { re = new RegExp(check.pattern); } catch (e) {
             return fail(at + 'check ' + (c + 1) + ' pattern is not a valid regex');
           }
-          if (!re.test(q.solution)) {
+          if (!re.test(stripComments(q.solution))) {
             return fail(at + 'check ' + (c + 1) +
               ' does not pass on its own solution');
           }
@@ -248,8 +314,14 @@
             pattern: check.pattern });
         }
         var starterPasses = clean.checks.every(function (check) {
-          return new RegExp(check.pattern).test(q.starterCode);
+          return new RegExp(check.pattern).test(stripComments(q.starterCode));
         });
+        var futureCode = futureSyntax(q.starterCode, version) ||
+          futureSyntax(q.solution, version);
+        if (futureCode) {
+          return fail(at + 'uses ' + futureCode.name + ' (Angular ' +
+            futureCode.min + '+) but selected version is Angular ' + version);
+        }
         if (starterPasses) {
           return fail(at + 'starterCode already passes every check');
         }
@@ -269,6 +341,9 @@
   }
 
   function stripComments(code) {
+    /* Pakai scanner checker yang sadar string: "https://..." di dalam
+       string tidak terpotong, jawaban di komentar tetap tidak dihitung. */
+    if (Checker) return Checker.stripComments(String(code == null ? '' : code));
     return String(code == null ? '' : code)
       .replace(/\/\*[\s\S]*?\*\//g, ' ')
       .replace(/(^|[^:])\/\/.*$/gm, '$1 ')
@@ -285,7 +360,7 @@
       return { correct: correct, score: correct ? 100 : 0,
         results: [{ label: 'answer', pass: correct }] };
     }
-    var code = stripComments(answer);
+    var code = stripComments(String(answer == null ? '' : answer).slice(0, 20000));
     var results = (question.checks || []).map(function (check) {
       var pass = false;
       try { pass = new RegExp(check.pattern).test(code); } catch (e) {}
@@ -302,21 +377,28 @@
     return history.filter(function (entry) {
       return entry && typeof entry === 'object' && !Array.isArray(entry) &&
         typeById(entry.type) &&
-        Number.isInteger(entry.stageId) && entry.stageId >= 1;
+        Number.isInteger(entry.stageId) && entry.stageId >= 1 &&
+        entry.stageId <= 1024;
     }).map(function (entry) {
       var clean = {
         at: typeof entry.at === 'string' && entry.at
-          ? entry.at : new Date(0).toISOString(),
+          ? entry.at.slice(0, 64) : new Date(0).toISOString(),
         stageId: entry.stageId,
-        stageLabel: truncate(entry.stageLabel, 20),
-        stageTitle: truncate(entry.stageTitle, 160),
+        stageLabel: truncate(secret
+          ? String(entry.stageLabel || '').split(String(secret)).join('')
+          : entry.stageLabel, 20),
+        stageTitle: truncate(secret
+          ? String(entry.stageTitle || '').split(String(secret)).join('')
+          : entry.stageTitle, 160),
         type: entry.type,
         difficulty: clampDifficulty(entry.difficulty),
         version: Math.min(22, Math.max(7, parseInt(entry.version, 10) || 22)),
         total: Math.max(1, Math.min(10, parseInt(entry.total, 10) || 1)),
-        correct: Math.max(0, Math.min(10, parseInt(entry.correct, 10) || 0)),
+        correct: 0,
         score: Math.min(100, Math.max(0, Math.round(Number(entry.score) || 0)))
       };
+      clean.correct = Math.min(clean.total,
+        Math.max(0, parseInt(entry.correct, 10) || 0));
       if (secret) {
         Object.keys(clean).forEach(function (k) {
           if (typeof clean[k] === 'string') {
@@ -335,7 +417,7 @@
     repairPrompt: repairPrompt, extractJson: extractJson,
     validateSet: validateSet, parseSet: parseSet,
     stripComments: stripComments, scoreQuestion: scoreQuestion,
-    sanitizeHistory: sanitizeHistory };
+    sanitizeHistory: sanitizeHistory, unsafePattern: unsafePattern };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AQAIPractice = api;
 })(typeof window !== 'undefined' ? window : globalThis);
