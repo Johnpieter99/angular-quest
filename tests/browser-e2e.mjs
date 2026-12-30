@@ -151,18 +151,51 @@ try {
   const f1Shot = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(join(ROOT, 'docs/assets/foundation-stage.png'),
     Buffer.from(f1Shot.result.data, 'base64'));
+  /* latihan F1 harus HTML/CSS/JavaScript: tab page.html/page.css/page.js,
+     bukan page.ts/TypeScript */
+  const f1Files = await ev(`[...document.querySelectorAll('[data-file]')]
+    .map(b => b.getAttribute('data-file'))`);
+  assert.deepEqual(f1Files, ['page.html', 'page.css', 'page.js'],
+    'F1 exercise files are HTML/CSS/JavaScript');
+  assert.ok(await ev(`document.body.textContent.includes('page.js')`));
+  /* F1 HTML/CSS/JS: tidak ada kalimat versi Angular, kartu penilaian,
+     atau paragraf compiler/ngtsc/9Router di panel latihan. */
+  for (const empty of ['Angular 22 aktif', 'Cara stage ini dinilai',
+      'Hakim utama adalah sistem lokal', 'ngtsc',
+      'Catatan versi', 'Konteks otomatis']) {
+    assert.ok(!(await ev(
+      `document.querySelector('#stageView').textContent.includes(${JSON.stringify(empty)})`)),
+      'F1 must not show: ' + empty);
+  }
+  assert.equal(await ev(`document.querySelectorAll('.version-mode').length`), 0);
+  /* Screenshot hanya panel latihan F1: tugas + tab page.html/page.css/page.js
+     + editor. Sticky header dimatikan sesaat agar tidak menimpa clip. */
+  const f1Clip = await ev(`(() => {
+    const style = document.createElement('style');
+    style.id = 'e2e-screenshot-static';
+    style.textContent = '.topbar,.main-menu,.sidebar{position:static !important}';
+    document.head.append(style);
+    const r = document.querySelector('#practicePanel').getBoundingClientRect();
+    return { x: Math.max(0, r.x + window.scrollX - 16),
+      y: Math.max(0, r.y + window.scrollY - 16),
+      width: Math.min(1280, r.width + 32), height: 900, scale: 1 };
+  })()`);
+  await new Promise((r) => setTimeout(r, 400));
+  const f1ExerciseShot = await send('Page.captureScreenshot',
+    { format: 'png', captureBeyondViewport: true, clip: f1Clip });
+  writeFileSync(join(ROOT, 'docs/assets/foundation-exercise.png'),
+    Buffer.from(f1ExerciseShot.result.data, 'base64'));
+  await ev(`document.querySelector('#e2e-screenshot-static')?.remove()`);
+
   await ev(`window.scrollTo(0, 0)`);
   ok('screenshot Fondasi 1 dengan kolom Analogi sehari-hari disimpan');
+  ok('latihan Fondasi 1 page.html/page.css/page.js, screenshot latihan disimpan');
 
+  await new Promise((r) => setTimeout(r, 2000));
   /* register baru: mulai Fondasi 1 */
-  await click('#loginBtn');
+  await ev(`document.querySelector('#loginBtn').click()`);
   await waitFor(`!document.querySelector('#authView').hidden`, 'panel auth register');
-  await click('#authRegisterTab');
-  await setValue('#authUsername', 'pengguna-baru-e2e');
-  await setValue('#authPassword', 'password-e2e');
-  await click('#authSubmit');
-  await waitFor(`document.body.textContent.includes('Mulai Fondasi 1')`, 'register mulai F1');
-  assert.ok(!(await ev(`document.querySelector('#stageView h1')?.textContent.includes('SPA dan Peran Angular')`)));
+  await click('#authRegisterTab'); await setValue('#authUsername', 'pengguna-baru-e2e'); await setValue('#authPassword', 'password-e2e'); await click('#authSubmit'); await waitFor(`document.body.textContent.includes('Mulai Fondasi 1')`, 'register mulai F1'); assert.ok(!(await ev(`document.querySelector('#stageView h1')?.textContent.includes('SPA dan Peran Angular')`)));
   await ev(`[...document.querySelectorAll('[data-start-learning]')]
     .find(b => b.textContent.includes('Mulai Fondasi 1')).click()`);
   await waitFor(`document.querySelector('#stageView h1')?.textContent.includes('Website di Browser')`, 'register F1 tampil');

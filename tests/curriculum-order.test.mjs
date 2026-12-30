@@ -40,13 +40,13 @@ const CONCEPTS = {
   'input()': [/\binput(?:\.required)?\s*(?:<|\()/, 64],
   'output()': [/\boutput\s*(?:<|\()/, 66],
   'model()': [/\bmodel\s*(?:<|\()/, 65],
-  Subject: [/\bSubject\b/, 14],
+  Subject: [/\bSubject\b/, 41],
   BehaviorSubject: [/\bBehaviorSubject\b/, 45],
   Observable: [/\bObservable\b/, 1020],
   takeUntilDestroyed: [/takeUntilDestroyed/, 46],
   DestroyRef: [/DestroyRef/, 46],
-  provideHttpClient: [/provideHttpClient/, 52],
-  provideRouter: [/provideRouter/, 52],
+  provideHttpClient: [/provideHttpClient/, 1020],
+  provideRouter: [/provideRouter/, 1018],
   NgOptimizedImage: [/NgOptimizedImage|\bngSrc\b/, 56],
   linkedSignal: [/linkedSignal/, 67],
   'resource()': [/\bresource\s*\(/, 68],
@@ -56,8 +56,8 @@ const CONCEPTS = {
   fakeAsync: [/fakeAsync/, 74],
   FormBuilder: [/FormBuilder/, 36],
   FormArray: [/FormArray/, 38],
-  CanActivateFn: [/CanActivateFn/, 54],
-  HttpInterceptorFn: [/HttpInterceptorFn/, 54],
+  CanActivateFn: [/CanActivateFn/, 33],
+  HttpInterceptorFn: [/HttpInterceptorFn/, 25],
   ResolveFn: [/ResolveFn/, 34],
   loadComponent: [/loadComponent/, 32],
   OnPush: [/OnPush/, 17],
@@ -76,7 +76,7 @@ const CONCEPTS = {
   'router-outlet': [/router-outlet/, 1018],
   ngModel: [/ngModel/, 1011],
   HttpClient: [/HttpClient/, 1020],
-  'required input': [/required\s*:\s*true/, 55],
+  'required input': [/required\s*:\s*true/, 11],
   zoneless: [/[Zz]oneless/, 70],
   'signal forms': [/FormField|FormRoot/, 107],
   bootstrapApplication: [/bootstrapApplication/, 1006]
@@ -130,8 +130,11 @@ test('learning order: modern basics before routing/HTTP use them', () => {
   assert.ok(pos.get(53) < pos.get(22), 'inject() before InjectionToken use');
   assert.ok(pos.get(51) < pos.get(31), 'standalone before routing');
   assert.ok(pos.get(52) < pos.get(24), 'bootstrap providers before HttpClient');
-  assert.ok(pos.get(54) < pos.get(25), 'functional interceptor before interceptor stage');
-  assert.ok(pos.get(54) < pos.get(33), 'functional guard before guard stage');
+  assert.ok(pos.get(33) < pos.get(54), 'guard stage before functional guard');
+  assert.ok(pos.get(25) < pos.get(54), 'interceptor stage before functional interceptor');
+  assert.ok(pos.get(7) < pos.get(10), 'safe navigation/async pipe early');
+  assert.ok(pos.get(41) < pos.get(14), 'Observable basics before lifecycle cleanup');
+  assert.ok(pos.get(51) < pos.get(11), 'standalone before component communication');
   assert.ok(pos.get(61) < pos.get(29), 'signal before auth service');
   assert.deepEqual(workspace.validateLearningOrder(order), { ok: true, errors: [] });
 });
