@@ -1,5 +1,5 @@
 /* Angular Quest — mode versi terpilih.
-   Pilihan versi bukan label kosmetik: modul ini menjelaskan era/cara coding,
+   Pilihan versi bukan label kosmetik: modul ini menjelaskan cara coding di versi itu,
    fitur tersedia/belum, sintaks dianjurkan/dihindari, kompatibilitas stage,
    dan contoh pola yang menyesuaikan versi. Pure logic, Node-tested. */
 (function (global) {
@@ -7,12 +7,12 @@
 
   function era(version, lang) {
     var id = lang !== 'en';
-    if (version <= 8) return id ? 'Era klasik NgModule + Zone.js' : 'Classic NgModule + Zone.js era';
-    if (version <= 13) return id ? 'Era Ivy + NgModule' : 'Ivy + NgModule era';
-    if (version <= 15) return id ? 'Transisi standalone' : 'Standalone transition';
-    if (version <= 18) return id ? 'Era signals + control flow modern' : 'Signals + modern control-flow era';
-    if (version <= 21) return id ? 'Era signal/zoneless menuju default' : 'Signal/zoneless becoming default';
-    return id ? 'Era Signal Forms + OnPush default' : 'Signal Forms + OnPush-default era';
+    if (version <= 8) return 'Angular ' + version + ': NgModule + Zone.js';
+    if (version <= 13) return 'Angular ' + version + ': Ivy + NgModule';
+    if (version <= 15) return 'Angular ' + version + ': standalone component tersedia';
+    if (version <= 18) return 'Angular ' + version + ': signal + control flow @if/@for';
+    if (version <= 21) return 'Angular ' + version + ': standalone default, zoneless stabil';
+    return 'Angular ' + version + ': Signal Forms + OnPush default';
   }
 
   function profile(version, lang) {
@@ -31,10 +31,10 @@
     else no('dynamic import() untuk lazy route (pakai string loadChildren lama)',
       'dynamic import() lazy routes (use the old string loadChildren)');
     if (version >= 9) yes('Ivy sebagai renderer default', 'Ivy as the default renderer');
-    else no('Ivy default (masih era View Engine)', 'Ivy by default (View Engine era)');
+    else no('Ivy default (masih View Engine)', 'Ivy by default (View Engine era)');
     if (version >= 14) {
       yes('Standalone component, inject(), typed forms', 'Standalone components, inject(), typed forms');
-      rec('Komponen baru standalone + inject()', 'New components standalone + inject()');
+      rec('Component baru standalone + inject()', 'New components standalone + inject()');
     } else {
       no('Standalone component, inject(), typed forms', 'Standalone components, inject(), typed forms');
       rec('NgModule + constructor injection', 'NgModule + constructor injection');
@@ -65,7 +65,7 @@
     else if (version >= 18) yes('Zoneless eksperimental', 'Experimental zoneless');
     else {
       no('Zoneless', 'Zoneless');
-      rec('Zone.js + OnPush untuk performa', 'Zone.js + OnPush for performance');
+      rec('Zone.js + OnPush untuk performance', 'Zone.js + OnPush for performance');
     }
     if (version >= 21) {
       yes('Zoneless default aplikasi baru; Signal Forms/Aria eksperimental',
@@ -74,8 +74,8 @@
         'Reactive forms for production; Signal Forms for learning/preview');
     } else {
       no('Signal Forms dan Angular Aria', 'Signal Forms and Angular Aria');
-      rec(version >= 14 ? 'Typed reactive forms' : 'Reactive forms klasik',
-          version >= 14 ? 'Typed reactive forms' : 'Classic reactive forms');
+      rec(version >= 14 ? 'Typed reactive forms' : 'Reactive forms tanpa typed forms',
+          version >= 14 ? 'Typed reactive forms' : 'Reactive forms without typed forms');
     }
     if (version >= 22) {
       yes('Signal Forms, Angular Aria, resource stabil; OnPush default; Eager opt-out',
@@ -85,18 +85,18 @@
       avd('ChangeDetectionStrategy.Default (diganti Eager)',
         'ChangeDetectionStrategy.Default (renamed Eager)');
     } else {
-      no('OnPush sebagai default komponen dan nama Eager',
+      no('OnPush sebagai default component dan nama Eager',
         'OnPush as component default and the Eager name');
       rec('Tulis OnPush eksplisit bila ingin hemat change detection',
         'Write OnPush explicitly for economical change detection');
       avd('ChangeDetectionStrategy.Eager', 'ChangeDetectionStrategy.Eager');
     }
     if (version <= 7) {
-      rec('loadChildren string lama untuk lazy feature', 'Old string loadChildren for lazy features');
+      rec('loadChildren string untuk lazy feature', 'Old string loadChildren for lazy features');
       avd('dynamic import() pada loadChildren', 'dynamic import() in loadChildren');
     }
-    if (version >= 13) avd('loadChildren string lama (sudah dihapus)',
-      'Old string loadChildren (removed)');
+    if (version >= 13) avd('loadChildren string (dihapus sejak Angular 13)',
+      'String loadChildren (removed)');
     if (version >= 17) avd('*ngIf/*ngFor untuk kode baru (deprecated, masih jalan)',
       '*ngIf/*ngFor for new code (deprecated, still works)');
 
@@ -146,22 +146,22 @@
     }
 
     if ((stageId >= 11 && stageId <= 20) || (stageId >= 51 && stageId <= 54) ||
-        stageId === 60 || hasTopic(stage, ['standalone', 'ngmodule', 'komponen', 'component'])) {
+        stageId === 60 || hasTopic(stage, ['standalone', 'ngmodule', 'component', 'component'])) {
       if (version >= 14) {
-        add('component-architecture', 'Cara komponen di Angular ' + version,
+        add('component-architecture', 'Cara component di Angular ' + version,
           'Component style in Angular ' + version,
           "@Component({\n  selector: 'app-card',\n  standalone: true,\n  imports: [CommonModule],\n  template: '<h3>{{ title }}</h3>'\n})\nexport class Card { title = 'Halo'; }",
           version >= 19
             ? 'Sejak Angular 19 standalone adalah default; standalone: true boleh tidak ditulis.'
-            : 'Standalone tersedia; komponen menyatakan imports-nya sendiri tanpa NgModule.',
+            : 'Standalone tersedia; component menyatakan imports-nya sendiri tanpa NgModule.',
           version >= 19
             ? 'Since Angular 19 standalone is the default; standalone: true may be omitted.'
             : 'Standalone is available; the component declares its own imports without an NgModule.');
       } else {
-        add('component-architecture', 'Cara komponen di Angular ' + version,
+        add('component-architecture', 'Cara component di Angular ' + version,
           'Component style in Angular ' + version,
           "@Component({ selector: 'app-card', template: '<h3>{{ title }}</h3>' })\nexport class Card { title = 'Halo'; }\n\n@NgModule({ declarations: [Card], imports: [CommonModule] })\nexport class FeatureModule {}",
-          'Belum ada standalone: komponen dideklarasikan di NgModule.',
+          'Belum ada standalone: component dideklarasikan di NgModule.',
           'No standalone yet: components are declared in an NgModule.');
       }
     }
@@ -195,7 +195,7 @@
         add('di', 'Dependency injection di Angular ' + version,
           'Dependency injection in Angular ' + version,
           'constructor(private api: ProductService) {}',
-          'Belum ada inject(): dependensi masuk lewat constructor.',
+          'Belum ada inject(): dependency masuk lewat constructor.',
           'No inject() yet: dependencies arrive through the constructor.');
       }
     }

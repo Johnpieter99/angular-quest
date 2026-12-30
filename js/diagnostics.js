@@ -17,17 +17,41 @@
      zoneless stable 20.2 and default for new apps in 21, OnPush default in
      22 with ChangeDetectionStrategy.Eager replacing Default. */
   var FEATURE_VERSIONS = [
-    { re: /\bsignal\s*\(|\bcomputed\s*\(|\beffect\s*\(/, min: 16, name: 'Signals' },
-    { re: /\binput\s*\(|\bmodel\s*\(|\boutput\s*\(/, min: 17, name: 'Signal inputs/outputs' },
+    { re: /\b(signal|computed|effect)\s*(<[^>]*>)?\s*\(/, min: 16, name: 'Signals' },
+    { re: /\b(input|model|output)(\s*\.\s*required)?\s*(<[^>]*>)?\s*\(/, min: 17, name: 'Signal inputs/outputs' },
     { re: /@if\s*\(|@for\s*\(|@switch\s*\(|@empty\b/, min: 17, name: 'Built-in control flow' },
     { re: /@defer\b/, min: 17, name: '@defer blocks' },
     { re: /\bstandalone\s*:\s*true/, min: 14, name: 'Standalone components' },
+    { re: /@(Component|Directive|Pipe)\s*\(\{(?:(?!\}\)|@NgModule|export\s+class)[\s\S]){0,600}?\bimports\s*:/, min: 14, name: 'Standalone imports',
+      alternative: { id: 'Alternatif lama: deklarasikan component/pipe di NgModule dan impor modulnya di NgModule.', en: 'Older alternative: declare the component/pipe in an NgModule and import modules there.' } },
+    { re: /\bApplicationConfig\b/, min: 14, name: 'ApplicationConfig',
+      alternative: { id: 'Alternatif lama: AppModule (NgModule) dengan imports/providers.', en: 'Older alternative: AppModule (NgModule) with imports/providers.' } },
+    { re: /\bprovideRouter\s*\(/, min: 14, name: 'provideRouter()',
+      alternative: { id: 'Alternatif lama: RouterModule.forRoot(routes) di NgModule.', en: 'Older alternative: RouterModule.forRoot(routes) in an NgModule.' } },
+    { re: /\bprovideHttpClient\s*\(/, min: 15, name: 'provideHttpClient()',
+      alternative: { id: 'Alternatif lama: impor HttpClientModule di NgModule.', en: 'Older alternative: import HttpClientModule in an NgModule.' } },
+    { re: /\bwithInterceptors\s*\(/, min: 15, name: 'withInterceptors()',
+      alternative: { id: 'Alternatif lama: provider { provide: HTTP_INTERCEPTORS, useClass: ..., multi: true }.', en: 'Older alternative: { provide: HTTP_INTERCEPTORS, useClass: ..., multi: true }.' } },
+    { re: /\bwithComponentInputBinding\s*\(/, min: 15, name: 'withComponentInputBinding()',
+      alternative: { id: 'Alternatif lama: baca ActivatedRoute paramMap/data.', en: 'Older alternative: read ActivatedRoute paramMap/data.' } },
+    { re: /\b(CanActivateFn|CanMatchFn|CanDeactivateFn|CanActivateChildFn)\b/, min: 15, name: 'Functional route guards',
+      alternative: { id: 'Alternatif lama: class implements CanActivate/CanMatch/CanDeactivate dengan constructor injection.', en: 'Older alternative: a class implementing CanActivate/CanMatch/CanDeactivate with constructor injection.' } },
+    { re: /\bHttpInterceptorFn\b/, min: 15, name: 'HttpInterceptorFn',
+      alternative: { id: 'Alternatif lama: class implements HttpInterceptor + HTTP_INTERCEPTORS multi provider.', en: 'Older alternative: a class implementing HttpInterceptor + HTTP_INTERCEPTORS multi provider.' } },
+    { re: /\bResolveFn\b/, min: 15, name: 'ResolveFn',
+      alternative: { id: 'Alternatif lama: class implements Resolve<T> dengan constructor injection.', en: 'Older alternative: a class implementing Resolve<T> with constructor injection.' } },
+    { re: /@angular-devkit\/build-angular:application/, min: 17, name: 'Application builder',
+      alternative: { id: 'Alternatif lama: builder browser (Angular 16: browser-esbuild).', en: 'Older alternative: the browser builder (Angular 16: browser-esbuild).' } },
+    { re: /\b(viewChild|viewChildren|contentChild|contentChildren)(\s*\.\s*required)?\s*(<[^>]*>)?\s*\(/, min: 17, name: 'Signal queries',
+      alternative: { id: 'Alternatif lama: @ViewChild/@ViewChildren/@ContentChild decorator.', en: 'Older alternative: @ViewChild/@ViewChildren/@ContentChild decorators.' } },
+    { re: /\btoSignal\s*\(|\btoObservable\s*\(/, min: 16, name: 'RxJS interop (toSignal/toObservable)',
+      alternative: { id: 'Alternatif lama: async pipe atau subscribe dengan cleanup.', en: 'Older alternative: async pipe or subscribe with cleanup.' } },
     { re: /\binject\s*\(/, min: 14, name: 'inject()' },
     { re: /bootstrapApplication\s*\(/, min: 14, name: 'bootstrapApplication' },
     { re: /\brequired\s*:\s*true/, min: 16, name: 'Required inputs' },
-    { re: /NgOptimizedImage|ngSrc/, min: 15, name: 'NgOptimizedImage' },
-    { re: /\blinkedSignal\s*\(/, min: 19, name: 'linkedSignal' },
-    { re: /\bresource\s*\(|\brxResource\s*\(|\bhttpResource\s*\(/, min: 19, stable: 22, name: 'resource()' },
+    { re: /NgOptimizedImage|ngSrc/, min: 14, stable: 15, name: 'NgOptimizedImage' },
+    { re: /\blinkedSignal\s*(<[^>]*>)?\s*\(/, min: 19, name: 'linkedSignal' },
+    { re: /\b(resource|rxResource|httpResource)\s*(<[^>]*>)?\s*\(/, min: 19, stable: 22, name: 'resource()' },
     { re: /provideExperimentalZonelessChangeDetection/, min: 18, stable: 21,
       name: 'provideExperimentalZonelessChangeDetection (zoneless eksperimental)' },
     { re: /provideZonelessChangeDetection/, min: 20, name: 'provideZonelessChangeDetection',
@@ -137,7 +161,7 @@
     if (assign) {
       problems.push({ severity: 'error', source: 'structure', file: file.name,
         range: rangeAt(fullCode, offset + assign.index, offset + assign.index + assign[0].length),
-        message: msg(lang, 'Interpolasi {{ }} hanya untuk menampilkan nilai, tidak boleh assignment (=). Pakai ternary atau pindahkan logika ke class.',
+        message: msg(lang, 'Interpolation {{ }} hanya untuk menampilkan nilai, tidak boleh assignment (=). Pakai ternary atau pindahkan logika ke class.',
                            'Interpolation {{ }} only displays a value; assignment (=) is not allowed. Use a ternary or move logic to the class.') });
     }
     var ids = {}, idRe = /\bid\s*=\s*"([^"]+)"/g, im;
@@ -159,7 +183,7 @@
       var idx = code.indexOf(fixed[0]);
       problems.push({ severity: 'warning', source: 'responsive', file: file.name,
         range: rangeAt(code, idx, idx + fixed[0].length),
-        message: msg(lang, 'Lebar tetap ' + fixed[2] + 'px akan meluber di HP. Pakai max-width + width:100% / grid responsif.',
+        message: msg(lang, 'Lebar tetap ' + fixed[2] + 'px akan meluber di HP. Pakai max-width + width:100% / grid responsive.',
                            'Fixed width ' + fixed[2] + 'px will overflow on phones. Use max-width + width:100% / responsive grid.') });
     }
     var imp = code.match(/!important/);
@@ -282,7 +306,7 @@
       Checker.dangerousHits(code).forEach(function (hit) {
         problems.push({ severity: 'error', source: 'security', file: file.name,
           range: rangeAt(code, hit.index, hit.index + hit.text.length),
-          message: msg(lang, 'Pola berbahaya: ' + hit.name + '. Ganti dengan cara Angular yang aman (binding/interpolasi/sanitize).',
+          message: msg(lang, 'Pola berbahaya: ' + hit.name + '. Ganti dengan cara Angular yang aman (binding/interpolation/sanitize).',
                              'Dangerous pattern: ' + hit.name + '. Use the safe Angular way (binding/interpolation/sanitize).') });
       });
     }
@@ -311,14 +335,22 @@
       en: 'Older alternative: @Input() and @Output() EventEmitter.' },
     'Built-in control flow': { id: 'Alternatif lama: *ngIf, *ngFor + trackBy, *ngSwitch.',
       en: 'Older alternative: *ngIf, *ngFor + trackBy, *ngSwitch.' },
-    '@defer blocks': { id: 'Alternatif lama: lazy route/loadChildren atau muat komponen manual saat dibutuhkan.',
+    '@defer blocks': { id: 'Alternatif lama: lazy route/loadChildren atau muat component manual saat dibutuhkan.',
       en: 'Older alternative: lazy routes/loadChildren or manual component loading when needed.' },
-    'Standalone components': { id: 'Alternatif lama: deklarasikan komponen di NgModule.',
+    'Standalone components': { id: 'Alternatif lama: deklarasikan component di NgModule.',
       en: 'Older alternative: declare the component in an NgModule.' },
     'inject()': { id: 'Alternatif lama: constructor injection.',
       en: 'Older alternative: constructor injection.' },
-    'bootstrapApplication': { id: 'Alternatif lama: bootstrapModule(AppModule).',
-      en: 'Older alternative: bootstrapModule(AppModule).' },
+    'bootstrapApplication': { id: 'Alternatif lama: platformBrowserDynamic().bootstrapModule(AppModule).',
+      en: 'Older alternative: platformBrowserDynamic().bootstrapModule(AppModule).' },
+    'NgOptimizedImage': { id: 'Alternatif lama: <img [src]=... loading="lazy" width height alt>.',
+      en: 'Older alternative: <img [src]=... loading="lazy" width height alt>.' },
+    'Required inputs': { id: 'Alternatif lama: @Input() biasa; wajib diisi dijaga review/test.',
+      en: 'Older alternative: plain @Input(); requiredness guarded by review/tests.' },
+    'takeUntilDestroyed': { id: 'Alternatif lama: takeUntil(this.destroy$) + ngOnDestroy, atau async pipe.',
+      en: 'Older alternative: takeUntil(this.destroy$) + ngOnDestroy, or async pipe.' },
+    'DestroyRef': { id: 'Alternatif lama: ngOnDestroy.',
+      en: 'Older alternative: ngOnDestroy.' },
     'Signal Forms': { id: 'Alternatif stabil: typed reactive forms (Angular 14+) atau reactive forms klasik.',
       en: 'Stable alternative: typed reactive forms (Angular 14+) or classic reactive forms.' },
     'ChangeDetectionStrategy.Eager': { id: 'Alternatif lama: ChangeDetectionStrategy.Default, atau OnPush eksplisit.',
@@ -400,7 +432,7 @@
           problems.push({ severity: 'warning', source: 'version', file: file.name,
             range: rangeAt(file.code, def.index, def.index + def[0].length),
             message: msg(lang,
-              'Di Angular 22, ChangeDetectionStrategy.Default diganti nama menjadi Eager, dan default komponen adalah OnPush. Pakai Eager hanya bila memang sengaja opt-out dari OnPush.',
+              'Di Angular 22, ChangeDetectionStrategy.Default diganti nama menjadi Eager, dan default component adalah OnPush. Pakai Eager hanya bila memang sengaja opt-out dari OnPush.',
               'In Angular 22, ChangeDetectionStrategy.Default is renamed to Eager, and OnPush is the component default. Use Eager only as a deliberate opt-out from OnPush.') });
         }
         var onpush = file.code.match(/changeDetection\s*:\s*ChangeDetectionStrategy\.OnPush/);

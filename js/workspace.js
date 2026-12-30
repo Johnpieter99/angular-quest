@@ -8,6 +8,14 @@
    file; a legacy string draft is migrated by splitting it the same way. */
 (function (global) {
   'use strict';
+  var VersionAdapt = global.AQVersionAdapt ||
+    (typeof module !== 'undefined' && typeof require !== 'undefined'
+      ? require('./version-adapt.js') : null);
+
+  function adaptedStage(stage, version) {
+    if (!version || !VersionAdapt || stage._adaptedVersion === version) return stage;
+    return VersionAdapt.adaptStage(stage, version);
+  }
 
   function isPureHtml(code) {
     var t = (code || '').trim();
@@ -116,21 +124,24 @@
   }
 
   var SCAFFOLD = {
-    ts: function (base, hasHtml, hasCss) {
-      return "import { Component } from '@angular/core';\n\n@Component({\n" +
-        "  selector: 'app-challenge',\n  standalone: true,\n" +
+    ts: function (base, hasHtml, hasCss, version) {
+      var modern = !version || version >= 14;
+      return "import { Component" + (modern ? '' : ', NgModule') +
+        " } from '@angular/core';\n\n@Component({\n" +
+        "  selector: 'app-challenge',\n" + (modern ? "  standalone: true,\n" : '') +
         (hasHtml ? "  templateUrl: './" + base + ".html'" + (hasCss ? ',' : '') + '\n' : "  template: '<p>Challenge</p>'\n") +
         (hasCss ? "  styleUrls: ['./" + base + ".css']\n" : '') +
-        "})\nexport class ChallengeComponent {\n  // TODO: lengkapi class ini sesuai tantangan\n}\n";
+        "})\nexport class ChallengeComponent {\n  // TODO: lengkapi class ini sesuai tantangan\n}\n" +
+        (modern ? '' : "\n@NgModule({ declarations: [ChallengeComponent] })\nexport class FeatureModule {}\n");
     },
-    html: '<!-- Template komponen ini. Tulis markup Angular di sini. -->\n',
-    css: '/* Style komponen ini. Tulis CSS di sini. */\n',
+    html: '<!-- Template component ini. Tulis markup Angular di sini. -->\n',
+    css: '/* Style component ini. Tulis CSS di sini. */\n',
     spec: "// Unit test untuk stage ini. Tulis describe/it di sini.\n"
   };
 
   /* Split one code string (starter, solution, or a legacy draft) into the
      file set. Returns { fileName: code }. */
-  function splitCode(stage, code, set) {
+  function splitCode(stage, code, set, version) {
     code = code || '';
     set = set || fileSetFor(stage);
     var base = (set[0].name.match(/^(.*?)(?:\.spec)?\.(?:ts|html|css)$/) || [])[1] || 'challenge.component';
@@ -150,14 +161,14 @@
 
     if (isPureHtml(code)) {
       if (has('html')) out[nameOf('html')] = code;
-      if (has('ts')) out[nameOf('ts')] = SCAFFOLD.ts(base, has('html'), has('css'));
+      if (has('ts')) out[nameOf('ts')] = SCAFFOLD.ts(base, has('html'), has('css'), version);
       if (has('css')) out[nameOf('css')] = SCAFFOLD.css;
       if (has('spec')) out[nameOf('spec')] = SCAFFOLD.spec;
       return out;
     }
     if (isPureCss(code)) {
       if (has('css')) out[nameOf('css')] = code;
-      if (has('ts')) out[nameOf('ts')] = SCAFFOLD.ts(base, has('html'), has('css'));
+      if (has('ts')) out[nameOf('ts')] = SCAFFOLD.ts(base, has('html'), has('css'), version);
       if (has('html')) out[nameOf('html')] = SCAFFOLD.html;
       if (has('spec')) out[nameOf('spec')] = SCAFFOLD.spec;
       return out;
@@ -198,7 +209,8 @@
   }
 
   /* Full workspace for a stage: [{name, kind, starter, solution}] */
-  function deriveFiles(stage) {
+  function deriveFiles(stage, version) {
+    stage = adaptedStage(stage, version);
     var set = fileSetFor(stage);
     if (stage.files) {
       return set.map(function (f) {
@@ -212,8 +224,8 @@
           solution: entry.solution != null ? entry.solution : (entry.starter || entry.code || '') };
       });
     }
-    var starterFiles = splitCode(stage, stage.starter || '', set);
-    var solutionFiles = splitCode(stage, stage.solution || '', set);
+    var starterFiles = splitCode(stage, stage.starter || '', set, version);
+    var solutionFiles = splitCode(stage, stage.solution || '', set, version);
     return set.map(function (f) {
       return { name: f.name, kind: f.kind,
         starter: starterFiles[f.name] || '', solution: solutionFiles[f.name] || '' };
@@ -222,18 +234,41 @@
 
   /* Draft shape in progress: { files: {name: code}, active: name }.
      Legacy string drafts and missing drafts are migrated. */
-  function draftFiles(stage, draft) {
-    var derived = deriveFiles(stage);
+  function draftFiles(stage, draft, version) {
+    var derived = deriveFiles(stage, version);
     var codes = {};
     if (draft && typeof draft === 'object' && draft.files) {
-      derived.forEach(function (f) {
-        codes[f.name] = typeof draft.files[f.name] === 'string' ? draft.files[f.name] : f.starter;
+      /* Compare against the starter/solution of the version the draft was
+         saved under (and the modern source for legacy drafts without a
+         version stamp). An untouched starter follows the newly selected
+         version; a genuinely edited draft is kept exactly as written and
+         version diagnostics explain any future syntax in it. */
+      var candidateVersions = [];
+      [draft.version, null, version].forEach(function (v) {
+        if (candidateVersions.indexOf(v) === -1) candidateVersions.push(v);
+      });
+      var candidates = candidateVersions.map(function (v) {
+        return v ? deriveFiles(stage, v) : deriveFiles(stage);
+      });
+      var modified = false;
+      derived.forEach(function (f, idx) {
+        var saved = draft.files[f.name];
+        if (typeof saved !== 'string') { codes[f.name] = f.starter; return; }
+        var isStarter = candidates.some(function (c) {
+          return c[idx] && saved === c[idx].starter; });
+        var isSolution = candidates.some(function (c) {
+          return c[idx] && saved === c[idx].solution; });
+        if (isStarter) codes[f.name] = f.starter;
+        else if (isSolution) codes[f.name] = f.solution;
+        else { codes[f.name] = saved; modified = true; }
       });
       var active = draft.active && codes[draft.active] != null ? draft.active : derived[0].name;
-      return { derived: derived, codes: codes, active: active };
+      return { derived: derived, codes: codes, active: active,
+        modified: modified,
+        draftVersion: draft.version ? clampVersion(draft.version) : null };
     }
     if (typeof draft === 'string' && draft) {
-      codes = splitCode(stage, draft, derived);
+      codes = splitCode(adaptedStage(stage, version), draft, derived, version);
       derived.forEach(function (f) { if (codes[f.name] == null) codes[f.name] = f.starter; });
       return { derived: derived, codes: codes, active: derived[0].name };
     }
@@ -313,7 +348,7 @@
   /* ---- progress export / import (API key never leaves the browser) ---- */
   var PROGRESS_KEYS = ['lang', 'version', 'current', 'lastStage', 'completed', 'drafts',
     'attempts', 'hintsUsed', 'capstones', 'labs', 'reviewed', 'solutionViewed', 'menu',
-    'aiChats', 'learningPath', 'refreshTrack', 'placement', 'foundationQuiz',
+    'aiChats', 'started', 'foundationQuiz',
     'lastMainStage', 'lastFoundationStage'];
   var CHAT_MAX_MESSAGES = 40;
   var CHAT_MAX_CHARS = 6000;
@@ -385,6 +420,10 @@
     PROGRESS_KEYS.forEach(function (k) {
       if (Object.prototype.hasOwnProperty.call(data, k)) recognized.push(k);
     });
+    ['learningPath', 'refreshTrack', 'placement'].forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(data, k) &&
+          recognized.indexOf(k) === -1) recognized.push(k);
+    });
     if (data.lang === 'id' || data.lang === 'en') out.lang = data.lang;
     if (data.version != null) {
       var version = parseInt(data.version, 10);
@@ -395,21 +434,13 @@
       if (!isNaN(n)) out[k] = Math.max(1, n);
     });
     if (typeof data.menu === 'string') out.menu = data.menu;
-    if (data.learningPath === 'beginner' || data.learningPath === 'refresh') {
-      out.learningPath = data.learningPath;
-    }
-    if (['legacy', 'transition', 'modern'].indexOf(data.refreshTrack) !== -1) {
-      out.refreshTrack = data.refreshTrack;
-    }
-    if (plainObject(data.placement)) {
-      out.placement = {
-        answers: plainObject(data.placement.answers)
-          ? JSON.parse(JSON.stringify(data.placement.answers)) : {},
-        score: Math.max(0, Math.min(6, parseInt(data.placement.score, 10) || 0)),
-        recommendation: data.placement.recommendation === 'refresh'
-          ? 'refresh' : 'beginner',
-        at: typeof data.placement.at === 'string' ? data.placement.at : ''
-      };
+    /* Legacy progress may carry a learning-path choice. There is now one
+       sequential path for everyone; the old choice only proves the learner
+       had started, so completed/drafts/chats/quizzes survive untouched. */
+    if (data.started === true || data.learningPath === 'beginner' ||
+        data.learningPath === 'refresh' || data.refreshTrack ||
+        plainObject(data.placement)) {
+      out.started = true;
     }
     if (plainObject(data.foundationQuiz)) {
       out.foundationQuiz = {};
@@ -441,6 +472,18 @@
         });
         out.drafts[id] = { files: files,
           active: typeof draft.active === 'string' ? draft.active : '' };
+        if (draft.version != null && !isNaN(parseInt(draft.version, 10))) {
+          out.drafts[id].version = clampVersion(draft.version);
+        }
+        if (plainObject(draft.backupFiles)) {
+          var backup = {};
+          Object.keys(draft.backupFiles).forEach(function (name) {
+            if (typeof draft.backupFiles[name] === 'string') {
+              backup[name] = draft.backupFiles[name];
+            }
+          });
+          out.drafts[id].backupFiles = backup;
+        }
       });
     }
     if (plainObject(data.attempts)) {
@@ -523,134 +566,14 @@
       active: active, transitions: transitions,
       summary: 'Angular ' + range.from + ' → ' + range.to };
   }
-  /* ---- jalur belajar pemula absolut vs refresh ----
+  /* ---- satu jalur belajar berurutan untuk pemula ----
      Stage fondasi memakai ID 1001+ agar ID/progress 107 stage utama tidak
-     bergeser. Pilihan jalur hanya menentukan titik mulai dan gaya bantuan;
-     mengganti jalur tidak pernah menghapus completed/draft/attempt. */
+     bergeser. Semua orang mulai dari fondasi lalu lanjut ke stage utama
+     dalam urutan prasyarat sampai selesai. */
   var FOUNDATION_FIRST_ID = 1001;
   function isFoundationStageId(id) {
     var n = parseInt(id, 10);
     return !isNaN(n) && n >= FOUNDATION_FIRST_ID && n < 2000;
-  }
-  function normalizeLearningPath(path) {
-    return path === 'beginner' || path === 'refresh' ? path : null;
-  }
-  function chooseLearningPath(state, path, foundationStages, mainStages) {
-    var clean = normalizeLearningPath(path);
-    if (!clean) throw new Error('invalid learning path');
-    var next = {};
-    Object.keys(state || {}).forEach(function (k) { next[k] = state[k]; });
-    next.learningPath = clean;
-    next.menu = 'learn';
-    var currentIsFoundation = (foundationStages || []).some(function (s) {
-      return s.id === next.current;
-    });
-    var currentIsMain = (mainStages || []).some(function (s) {
-      return s.id === next.current;
-    });
-    if (currentIsFoundation) next.lastFoundationStage = next.current;
-    if (currentIsMain) next.lastMainStage = next.current;
-    if (clean === 'beginner') {
-      var rememberedFoundation = (foundationStages || []).filter(function (s) {
-        return s.id === next.lastFoundationStage;
-      })[0];
-      var firstOpen = (foundationStages || []).filter(function (s) {
-        return !(next.completed && next.completed[s.id]);
-      })[0] || (foundationStages || [])[0];
-      var foundationTarget = rememberedFoundation && !next.completed[rememberedFoundation.id]
-        ? rememberedFoundation : firstOpen;
-      if (foundationTarget) {
-        next.current = foundationTarget.id;
-        next.lastStage = foundationTarget.id;
-        next.lastFoundationStage = foundationTarget.id;
-      }
-    } else {
-      var currentMain = (mainStages || []).filter(function (s) {
-        return s.id === next.current;
-      })[0];
-      var rememberedMain = (mainStages || []).filter(function (s) {
-        return s.id === next.lastMainStage;
-      })[0];
-      var lastMain = (mainStages || []).filter(function (s) {
-        return s.id === next.lastStage;
-      })[0];
-      var target = currentMain || rememberedMain || lastMain || (mainStages || [])[0];
-      if (target) {
-        next.current = target.id;
-        next.lastStage = target.id;
-        next.lastMainStage = target.id;
-      }
-    }
-    return next;
-  }
-  var PLACEMENT_QUESTIONS = [
-    { id: 'component', correct: 1,
-      question: { id: 'Apa peran component di Angular?',
-        en: 'What is a component in Angular?' },
-      options: {
-        id: ['File CSS untuk semua halaman',
-          'Potongan layar dengan class, template, dan style',
-          'Database lokal browser'],
-        en: ['A CSS file for every page',
-          'A screen piece with a class, template, and styles',
-          'A browser local database'] } },
-    { id: 'interpolation', correct: 0,
-      question: { id: 'Jika class punya name = "Rani", apa hasil <p>{{ name }}</p>?',
-        en: 'If the class has name = "Rani", what does <p>{{ name }}</p> show?' },
-      options: { id: ['Rani', '{{ name }} sebagai teks mentah', 'Error selalu'],
-        en: ['Rani', '{{ name }} as raw text', 'Always an error'] } },
-    { id: 'event', correct: 2,
-      question: { id: 'Binding mana yang menjalankan save() saat tombol diklik?',
-        en: 'Which binding runs save() when a button is clicked?' },
-      options: { id: ['[click]="save()"', '{{ save() }}', '(click)="save()"'],
-        en: ['[click]="save()"', '{{ save() }}', '(click)="save()"'] } },
-    { id: 'input-output', correct: 1,
-      question: { id: 'Arah data yang benar untuk @Input dan @Output adalah…',
-        en: 'The correct data direction for @Input and @Output is…' },
-      options: {
-        id: ['Input naik ke parent, Output turun ke child',
-          'Input turun ke child, Output memberi kabar ke parent',
-          'Keduanya hanya untuk CSS'],
-        en: ['Input goes up to the parent, Output down to the child',
-          'Input goes down to the child, Output notifies the parent',
-          'Both are only for CSS'] } },
-    { id: 'service', correct: 0,
-      question: { id: 'Kapan service paling tepat dipakai?',
-        en: 'When is a service most appropriate?' },
-      options: {
-        id: ['Logika/data bersama atau akses API dipakai beberapa component',
-          'Mengatur warna satu tombol saja',
-          'Mengganti semua template HTML'],
-        en: ['Shared logic/data or API access used by several components',
-          'Styling one button only',
-          'Replacing every HTML template'] } },
-    { id: 'route-http', correct: 2,
-      question: { id: 'Apa beda route dan HTTP request?',
-        en: 'What is the difference between a route and an HTTP request?' },
-      options: {
-        id: ['Keduanya sama-sama mengambil data dari server',
-          'Route mengambil data, HTTP request mengganti halaman',
-          'Route memilih halaman di aplikasi, HTTP request meminta data ke server'],
-        en: ['Both fetch data from a server',
-          'A route fetches data, an HTTP request changes pages',
-          'A route selects an app page, an HTTP request asks a server for data'] } }
-  ];
-  function scorePlacement(answers) {
-    answers = plainObject(answers) ? answers : {};
-    var score = PLACEMENT_QUESTIONS.reduce(function (sum, q) {
-      return sum + (parseInt(answers[q.id], 10) === q.correct ? 1 : 0);
-    }, 0);
-    return { score: score, total: PLACEMENT_QUESTIONS.length,
-      recommendation: score >= 5 ? 'refresh' : 'beginner' };
-  }
-
-  function refreshTrackForVersion(version) {
-    var v = clampVersion(version);
-    return v <= 13 ? 'legacy' : v <= 16 ? 'transition' : 'modern';
-  }
-  function normalizeRefreshTrack(track, version) {
-    return ['legacy', 'transition', 'modern'].indexOf(track) !== -1
-      ? track : refreshTrackForVersion(version);
   }
   var MAIN_LEARNING_ORDER = [
     1, 2, 3, 6, 5, 8, 9, 4, 10,
@@ -669,31 +592,18 @@
     91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
     101, 106
   ];
-  function moveBlock(order, block, afterId) {
-    var rest = order.filter(function (id) { return block.indexOf(id) === -1; });
-    var at = rest.indexOf(afterId);
-    if (at === -1) return order.slice();
-    return rest.slice(0, at + 1).concat(block, rest.slice(at + 1));
+  /* One sequential path for everyone: 24 foundation foundation steps, then the
+     107 main stages in prerequisite order. The selected Angular version
+     changes the syntax shown, never the path. */
+  function mainLearningOrder() {
+    return MAIN_LEARNING_ORDER.slice();
   }
-  function mainLearningOrder(track, version) {
-    var cleanTrack = normalizeRefreshTrack(track, version);
-    var order = MAIN_LEARNING_ORDER.slice();
-    if (cleanTrack === 'transition') {
-      order = moveBlock(order, [51, 58, 59, 55, 56], 71);
-    } else if (cleanTrack === 'modern') {
-      order = moveBlock(order, [51, 58, 59, 55, 56], 71);
-      order = moveBlock(order, [61, 62, 63, 64, 65, 66], 56);
-    }
-    return order;
-  }
-  function learningOrder(state, foundationStages, mainStages) {
+  function learningOrder(foundationStages, mainStages) {
     var foundationIds = (foundationStages || []).map(function (s) { return s.id; });
-    var mainIds = mainLearningOrder(state && state.refreshTrack, state && state.version);
     var knownMain = {};
     (mainStages || []).forEach(function (s) { knownMain[s.id] = true; });
-    mainIds = mainIds.filter(function (id) { return knownMain[id]; });
-    return state && state.learningPath === 'beginner'
-      ? foundationIds.concat(mainIds) : mainIds;
+    var mainIds = MAIN_LEARNING_ORDER.filter(function (id) { return knownMain[id]; });
+    return foundationIds.concat(mainIds);
   }
   function adjacentStageIds(order, currentId) {
     var index = order.indexOf(currentId);
@@ -771,16 +681,43 @@
     });
     return { ok: errors.length === 0, errors: errors };
   }
+
+  /* Pembuka konkret tiap stage: menyebut isi materi itu sendiri, bukan
+     kalimat meta tentang urutan. Diambil dari paragraf pertama lesson;
+     SPA ditulis eksplisit agar orang awam langsung paham. */
+  function stageIntro(stage, lang) {
+    var en = lang === 'en';
+    if (!stage) return '';
+    if (stage.id === 1002) return en
+      ? 'In this material you learn why an Angular app can change pages without a full reload, what Angular does for you, and what happens when you click a menu: the URL changes and the content area swaps.'
+      : 'Di materi ini kamu belajar kenapa aplikasi Angular bisa ganti halaman tanpa reload penuh, apa peran Angular, dan apa yang terjadi saat kamu klik menu: URL berubah, lalu isi layar berganti.';
+    var lesson = stage.lesson && stage.lesson[en ? 'en' : 'id'];
+    var first = Array.isArray(lesson) && lesson[0] ? String(lesson[0]) : '';
+    var sentences = first.match(/[^.!?]+[.!?]+/g) || [first];
+    var text = sentences.slice(0, 2).join(' ').trim();
+    if (!text) {
+      var objectives = stage.objectives && stage.objectives[en ? 'en' : 'id'];
+      text = objectives && objectives[0] ? String(objectives[0]) + '.' : '';
+    }
+    return (en ? 'In this material you learn: ' : 'Di materi ini kamu belajar: ') + text;
+  }
+
   function whyStageNow(stage, state, lang) {
     var en = lang === 'en';
     if (!stage) return '';
     if (isFoundationStageId(stage.id)) {
-      return en
-        ? 'This micro-stage adds exactly one new idea, using only ideas from the previous foundation steps.'
-        : 'Micro-stage ini menambah tepat satu ide baru, hanya memakai ide dari langkah fondasi sebelumnya.';
+      var f = stage.foundation || {};
+      var assumed = (f.assumed && f.assumed[en ? 'en' : 'id']) || [];
+      var fresh = (f.newConcepts && f.newConcepts[en ? 'en' : 'id']) || [];
+      if (en) return (assumed.length
+        ? 'It builds on ' + assumed.join(', ') + ', then adds '
+        : 'It starts with ') + fresh.join(', ') + '.';
+      return (assumed.length
+        ? 'Materi ini memakai ' + assumed.join(', ') +
+          ' yang sudah dipelajari, lalu menambah '
+        : 'Materi ini mulai dari ') + fresh.join(', ') + '.';
     }
     var id = stage.id;
-    var track = normalizeRefreshTrack(state && state.refreshTrack, state && state.version);
     if (id === 2) return en
       ? 'After displaying data, you learn the three data directions separately: value in, event out, then two-way input sync.'
       : 'Setelah menampilkan data, kamu belajar tiga arah data secara terpisah: nilai masuk, event keluar, lalu sinkronisasi input dua arah.';
@@ -797,27 +734,24 @@
       ? 'A small test habit is introduced right after the feature it protects, instead of saving all testing for the end.'
       : 'Kebiasaan test kecil dikenalkan tepat setelah fitur yang dilindunginya, bukan semua testing disimpan di akhir.';
     if (id >= 51 && id <= 60) return en
-      ? (track === 'legacy'
-        ? 'For a legacy target this is a migration preview after the old pattern is understood.'
-        : 'Standalone and modern control flow come early on this track because they are the normal way to write the target version.')
-      : (track === 'legacy'
-        ? 'Untuk target Angular lama, ini pratinjau migrasi setelah pola lama dipahami.'
-        : 'Standalone dan control flow modern masuk lebih awal di jalur ini karena itulah cara normal menulis versi target.');
-    if (id >= 61 && id <= 66 && track === 'modern') return en
-      ? 'Signal basics come before larger app features on the modern track; advanced signal topics return later.'
-      : 'Dasar signal masuk sebelum fitur aplikasi yang lebih besar di jalur modern; topik signal lanjutan kembali nanti.';
+      ? 'Standalone and modern control flow come after the NgModule pattern is understood, so you can see exactly what changed and why.'
+      : 'Standalone (Angular 14+) dan control flow @if/@for (Angular 17+) datang setelah pola NgModule dipahami, jadi kamu bisa melihat persis apa yang berubah dan kenapa.';
+    if (id >= 61 && id <= 66) return en
+      ? 'Signal basics come after component communication and state are familiar; advanced signal topics return later.'
+      : 'Dasar signal datang setelah komunikasi component dan state dikenal; topik signal lanjutan kembali nanti.';
     if (id === 107) return en
       ? 'Angular 22 topics sit after signals and forms, where their prerequisites already exist.'
       : 'Topik Angular 22 ditaruh setelah signals dan forms, saat prasyaratnya sudah ada.';
     if (id >= 102 && id <= 105) return en
       ? 'Responsive, typography, accessible forms, and practical performance come before deep performance/security audits.'
-      : 'Responsif, tipografi, form aksesibel, dan performa praktis masuk sebelum audit performa/security yang dalam.';
+      : 'Responsive, tipografi, form aksesibel, dan performance praktis masuk sebelum audit performance/security yang dalam.';
     if (id === 101 || id === 106) return en
       ? 'Library publishing is last because it packages component, responsive, accessibility, and architecture skills together.'
-      : 'Penerbitan library terakhir karena ia membungkus component, responsif, aksesibilitas, dan arsitektur sekaligus.';
-    return en
-      ? 'This stage is placed after its prerequisite concepts and before topics that depend on it.'
-      : 'Stage ini ditaruh setelah konsep prasyaratnya dan sebelum topik yang bergantung padanya.';
+      : 'Penerbitan library terakhir karena ia membungkus component, responsive, accessibility, dan arsitektur sekaligus.';
+    var objectives = stage.objectives && stage.objectives[en ? 'en' : 'id'];
+    return objectives && objectives.length
+      ? objectives.slice(0, 2).join('; ') + '.'
+      : stageIntro(stage, lang);
   }
   function stageSubsteps(stage, lang) {
     var en = lang === 'en';
@@ -845,7 +779,7 @@
           'Async pipe subscribes and cleans up for the template']
         : ['Safe navigation ?. untuk data yang mungkin belum ada',
           'Pengingat Observable: nilai yang bisa datang nanti',
-          'Async pipe berlangganan dan membersihkan untuk template'],
+          'Async pipe subscribe dan membersihkan untuk template'],
       21: en ? ['Service as shared logic/data',
           'Injectable metadata tells Angular it can provide the service',
           'providedIn root chooses one shared instance']
@@ -1025,20 +959,14 @@
     versionRangeState: versionRangeState,
     FOUNDATION_FIRST_ID: FOUNDATION_FIRST_ID,
     isFoundationStageId: isFoundationStageId,
-    normalizeLearningPath: normalizeLearningPath,
-    chooseLearningPath: chooseLearningPath,
-    PLACEMENT_QUESTIONS: PLACEMENT_QUESTIONS,
-    scorePlacement: scorePlacement,
     prerequisitesForStage: prerequisitesForStage,
-    refreshTrackForVersion: refreshTrackForVersion,
-    normalizeRefreshTrack: normalizeRefreshTrack,
     MAIN_LEARNING_ORDER: MAIN_LEARNING_ORDER,
     mainLearningOrder: mainLearningOrder,
     learningOrder: learningOrder,
     adjacentStageIds: adjacentStageIds,
     stageDependencies: stageDependencies,
     validateLearningOrder: validateLearningOrder,
-    whyStageNow: whyStageNow,
+    whyStageNow: whyStageNow, stageIntro: stageIntro,
     stageSubsteps: stageSubsteps,
     escapeHtml: escapeHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
