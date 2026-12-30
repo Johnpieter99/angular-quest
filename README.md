@@ -50,6 +50,10 @@ Angka di tabel adalah isi paket saat ini, bukan target atau janji pengembangan b
 
 *Editor multi-file dan Problems menunjukkan lokasi error agar perbaikan tidak menebak.*
 
+![Menu Latihan bareng AI Angular Quest](docs/assets/ai-practice.png)
+
+*Latihan bareng AI: pilih materi F1–F24 atau Stage 1–107, pilih jenis latihan, lalu AI membuat soal dari materi itu.*
+
 ![Detail Kamus Istilah Angular Quest](docs/assets/glossary-detail.png)
 
 *Kamus Istilah menjelaskan arti, fungsi, waktu pemakaian, contoh, jebakan, dan stage terkait.*
@@ -320,9 +324,32 @@ Chat memiliki indikator AI mengetik, tombol batal, tombol coba lagi untuk pesan 
 
 Chat AI adalah tutor tambahan. AI bukan hakim utama dan tidak menentukan kelulusan. Konteks chat mencakup posisi di urutan belajar, versi Angular terpilih, prasyarat, alasan urutan, dan panduan fondasi bila langkah fondasi aktif. AI diarahkan memakai bahasa Indonesia yang sederhana dan natural, istilah teknis Angular tetap English lalu dijelaskan artinya, memberi satu langkah kecil, dan tidak melompat ke konsep lanjutan. Tanpa API key, materi, editor, checker lokal, hint, dan perbandingan referensi tetap dapat digunakan.
 
+## Latihan bareng AI
+
+Menu **Latihan bareng AI** membuat soal tambahan dari materi yang dipilih pengguna. Dropdown materi berisi 24 langkah fondasi dan 107 stage utama, lengkap dengan pencarian, misalnya mengetik `F9` atau `property binding`.
+
+Jenis latihan yang tersedia:
+
+- Soal pilihan ganda.
+- Potongan code: memilih potongan code yang benar.
+- Memperbaiki code.
+- Melengkapi code.
+- Tebak hasil code.
+- Cari bug.
+- Tulis code dari awal.
+- Studi kasus kecil.
+
+Pengguna juga memilih tingkat kesulitan mudah, sedang, atau sulit; jumlah soal 1, 3, 5, atau 10; dan fokus tambahan bila ada. AI diarahkan hanya memakai konsep sampai materi terpilih, tidak memakai konsep stage sesudahnya, dan menulis code sesuai versi Angular yang dipilih di dropdown atas. Bahasa soal bahasa Indonesia natural, istilah teknis Angular tetap English.
+
+Alurnya: pilih materi, pilih jenis, tekan **Buat soal**, kerjakan satu per satu, buka hint bertahap bila perlu, tekan **Periksa jawaban**, baca feedback dan penjelasan, lanjut ke soal berikutnya, lalu buat soal baru bila mau. Code block memiliki tombol **Copy**. Latihan code memakai editor full-width; jawaban pilihan ganda, potongan code, tebak hasil, dan cari bug dinilai dari kunci terstruktur, sedangkan jawaban code diperiksa kriteria lokal dan diagnostik versi.
+
+AI diminta mengembalikan JSON terstruktur. Aplikasi memvalidasi jumlah soal, pilihan, kunci, hint, penjelasan, starter, solusi, dan pola pemeriksaan sebelum soal ditampilkan. Bila JSON rusak, aplikasi meminta AI memperbaikinya sekali. Bila masih rusak, soal tidak ditampilkan dan error dijelaskan.
+
+Menu ini memakai API key, model, dan kuota TokenHarbor yang sama dengan Chat AI. Bila key atau model belum ada, menu tetap terbuka dan menjelaskan langkah menghubungkannya; aplikasi tidak pura-pura membuat soal AI. Riwayat latihan selesai menyimpan materi, jenis, skor, dan tanggal per akun atau guest, tanpa menyimpan API key.
+
 ## TokenHarbor: API key, model, dan kuota
 
-Chat AI memakai **satu API key TokenHarbor milik pengguna sendiri**. Aplikasi tidak membawa API key bawaan dan tidak menyediakan banyak key atau rotasi key.
+Chat AI dan Latihan bareng AI memakai **satu API key TokenHarbor milik pengguna sendiri**. Aplikasi tidak membawa API key bawaan dan tidak menyediakan banyak key atau rotasi key.
 
 ### Memasukkan key dan memindai model
 
@@ -407,6 +434,7 @@ Riwayat Chat AI termasuk dalam progress yang diekspor setelah API key disaring. 
 | --- | --- | --- | --- |
 | **Belajar** | Membaca materi stage, memilih versi Angular, membuka istilah, dan mengerjakan latihan | Menampilkan materi, mode versi, editor, Problems, feedback, hint, solusi setelah lulus, dan Chat AI | Menghubungkan konsep dengan praktik dalam satu tempat |
 | **Latihan** | Memfilter stage berdasarkan jenis latihan | Menampilkan daftar melengkapi kode, memperbaiki kode, menulis dari awal, atau boss stage | Mengulang jenis tantangan tertentu tanpa mencari satu per satu |
+| **Latihan bareng AI** | Memilih materi, jenis, kesulitan, jumlah soal, dan fokus tambahan | AI membuat soal terstruktur dari materi terpilih; jawaban diperiksa lokal dan riwayat skor disimpan | Berlatih lagi pada materi tertentu tanpa menunggu stage berikutnya |
 | **Review** | Membuka stage yang pernah dicoba tetapi belum lulus atau sudah waktunya diulang | Menyusun antrean percobaan ulang dan pengulangan; pengguna dapat menandai stage sudah diulang | Membantu mengingat kembali materi yang belum kuat |
 | **Referensi** | Membaca urutan belajar, timeline Angular, dan cheat sheet; mencari topik referensi | Menampilkan ringkasan versi, contoh sintaks cepat, dan jalan pintas ke Kamus Istilah | Menjadi pegangan cepat saat lupa sintaks atau urutan belajar |
 | **Kamus Istilah** | Mencari istilah atau memilih kategori | Menampilkan arti, fungsi, waktu pemakaian, contoh, jebakan, dan stage terkait | Menjelaskan istilah tanpa memaksa pengguna keluar dari aplikasi |
@@ -498,6 +526,7 @@ Fungsi file penting:
 - `js/compiler.js` memuat TypeScript compiler lokal saat pemeriksaan pertama.
 - `js/feedback.js` menyusun penilaian berlapis, rubric kualitas, dan perbandingan referensi.
 - `js/ai.js` mengatur prompt Chat AI, parsing model/kuota, label kemampuan, cache, dan klasifikasi error TokenHarbor.
+- `js/ai-practice.js` mengatur jenis Latihan bareng AI, prompt soal terstruktur, validasi JSON, scoring lokal, dan sanitasi riwayat latihan.
 - `js/glossary.js` berisi Kamus Istilah, pencarian, dan penanda istilah di materi.
 - `js/reference.js` berisi timeline versi, transisi versi, cheat sheet, lab, dan capstone.
 - `js/version-mode.js` berisi profil serta contoh adaptasi untuk versi Angular terpilih.
@@ -538,7 +567,7 @@ py -3 -m unittest discover -s tests -p "test_*.py" -v
 py -3 tests\server_e2e.py
 ```
 
-`npm test` membangun ulang artifact generated, lalu menjalankan test audit, pemula/dependency, aplikasi, feedback, dan kualitas. Test mencakup fondasi 24 langkah, urutan belajar satu jalur, tidak ada prasyarat dari masa depan, migrasi progress lama tanpa hapus data, solusi dan starter setiap stage, compiler, diagnostik versi, matriks adaptasi Angular 7/13/14/16/17/19/22, glossary, mode versi, dropdown, inventaris kontrol, layout, Chat AI, scan model, label kemampuan, persistensi API key setelah logout-login, ekspor/impor, repo hygiene, screenshot README, dan dokumentasi.
+`npm test` membangun ulang artifact generated, lalu menjalankan test audit, pemula/dependency, aplikasi, feedback, dan kualitas. Test mencakup fondasi 24 langkah, urutan belajar satu jalur, tidak ada prasyarat dari masa depan, migrasi progress lama tanpa hapus data, solusi dan starter setiap stage, compiler, diagnostik versi, matriks adaptasi Angular 7/13/14/16/17/19/22, glossary, mode versi, dropdown, inventaris kontrol, layout, Chat AI, Latihan bareng AI, scan model, label kemampuan, persistensi API key setelah logout-login, ekspor/impor, repo hygiene, screenshot README, dan dokumentasi.
 
 Test proxy Python memakai upstream mock, sehingga tidak memerlukan API key TokenHarbor asli. Server E2E memeriksa register, penyimpanan progress, restart server, login, pemulihan draft, isolasi akun, dan password yang tidak tersimpan sebagai teks biasa.
 
@@ -547,7 +576,7 @@ Test proxy Python memakai upstream mock, sehingga tidak memerlukan API key Token
 - Checker bukan Angular compiler `ngtsc` penuh; tidak ada template type-check block, AOT, atau emit Ivy.
 - Preview hanya menampilkan HTML/CSS statis dan tidak menjalankan logika Angular.
 - Editor belum memiliki IntelliSense atau autocomplete.
-- Chat AI memerlukan internet, API key TokenHarbor yang valid, model yang tersedia untuk akun pengguna, dan kuota yang cukup.
+- Chat AI dan Latihan bareng AI memerlukan internet, API key TokenHarbor yang valid, model yang tersedia untuk akun pengguna, dan kuota yang cukup. Kualitas soal AI bergantung pada model yang dipilih; validasi aplikasi menolak struktur soal yang rusak, tetapi tidak dapat menjamin setiap soal sempurna.
 - Proxy lokal menyelesaikan masalah CORS pada jalur server Windows, tetapi tidak dapat memperbaiki key salah, model tidak tersedia, kuota habis, rate limit, atau internet mati.
 - Label kemampuan model bergantung pada metadata yang benar-benar dikembalikan API. Aplikasi tidak menebak kemampuan dari nama model.
 - Akun bersifat lokal. Tidak ada sinkronisasi cloud, pemulihan password melalui email, atau berbagi progress antarperangkat secara otomatis.

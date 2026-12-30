@@ -33,6 +33,7 @@ Everyone follows one learning order: 24 foundation steps (F1–F24, IDs 1001–1
 | Bonus professional website: responsive, typography/spacing, UX form/table/dashboard, performance, tips | Bonus 102–106 |
 | Angular 22: Signal Forms, Aria, resource, OnPush default/Eager, zoneless | Stage 107, reference timeline, version diagnostics |
 | Version differences Angular 7 → 22 | versionNote every stage, version diagnostics, reference timeline |
+| AI practice by material | Latihan bareng AI menu: F1–F24 + Stage 1–107 dropdown, 8 exercise types, difficulty/count/focus, prerequisite boundary, selected-version syntax, strict JSON validation with one repair retry, local scoring, saved history |
 
 ## Known gaps (honest)
 
