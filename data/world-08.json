@@ -41,7 +41,7 @@
      "Cara kerja TestBed bisa diikuti sebagai panggung kecil yang kamu bangun sendiri. Pertama, TestBed.configureTestingModule({ imports: [Greeting] }) mendaftarkan component standalone beserta provider yang ia butuhkan, mirip modul aplikasi mini khusus test. Kedua, compileComponents() menyiapkan template dan gaya, dan karena prosesnya async, test biasanya ditulis async dan di-await. Ketiga, TestBed.createComponent(Greeting) membuat fixture, yaitu pegangan yang berisi componentInstance untuk logika dan nativeElement untuk DOM hasil render. Keempat, fixture.componentRef.setInput('name', 'Ada') mengisi input lewat jalur resmi yang sama dengan binding induk, termasuk memicu computed yang bergantung padanya. Kelima, fixture.detectChanges() menjalankan change detection secara manual, karena di test tidak ada Zone atau jadwal otomatis yang melakukannya untukmu. Terakhir, assertion memeriksa DOM, misalnya expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Hello, Ada').",
      "Di proyek nyata, contohnya menjaga test tetap berperilaku, bukan mengintip isi perut. Test yang baik bertanya apa yang dilihat pengguna: apakah sapaan memuat nama, apakah tombol nonaktif saat loading, apakah pesan kosong muncul saat daftar kosong. Test yang rapuh bertanya bagaimana component menyimpannya: apakah field privat bernilai sekian, apakah method internal terpanggil. Untuk component dengan dependency, sediakan pengganti lewat providers, misalnya { provide: UserService, useValue: fakeUserService }, supaya test component tidak ikut menguji jaringan. Bila component memakai input signal, setInput adalah cara yang benar; menetapkan fixture.componentInstance.name secara langsung akan gagal atau mengabaikan mekanisme signal. Dan panggil detectChanges setelah setiap perubahan input yang ingin kamu lihat akibatnya, bukan sekali di awal lalu berharap.",
      "Kapan TestBed cocok dan kapan berlebihan? Cocok untuk perilaku render, binding template, interaksi klik dan ketik, serta integrasi component dengan service pengganti. Berlebihan untuk logika murni seperti fungsi format harga; itu cukup diuji sebagai fungsi biasa tanpa panggung. Juga jangan memakai TestBed untuk membuktikan hal yang sebenarnya milik lapisan lain, misalnya kontrak HTTP atau alur pembayaran utuh; stage 73 dan 76 menangani itu. Perhatikan batas versinya: component standalone masuk lewat imports sejak Angular 14, setInput hadir di 14.2, dan runner bawaan bergeser dari Karma/Jasmine ke Vitest pada generasi Angular yang lebih baru, tetapi API TestBed yang kamu pakai di sini tetap sama. Tulis test terhadap perilaku, maka pergantian runner tidak menyakitkan.",
-     "Kesalahan lanjutan: assertion sebelum detectChanges sehingga DOM masih kosong dan test gagal misterius, atau sebaliknya detectChanges sekali lalu mengubah input dan mengassert tanpa detectChanges lagi. Kesalahan lain adalah querySelector dengan kelas CSS rapuh yang berubah saat desainer mengganti gaya; pilih elemen berdasarkan peran dan teks yang dilihat pengguna, atau harness pada stage 75 untuk component yang dipakai ulang. Hubungannya: TestBed adalah panggung, spy pada stage berikut adalah aktor pengganti, pengganti server HTTP pada stage berikutnya adalah server pura-pura, dan Playwright adalah teater sungguhannya. Unit test component yang baik adalah janji kecil tentang apa yang dilihat pengguna, bukan foto rontgen isi class. Latihan greeting.spec memintamu membuktikan janji itu: imports, setInput, detectChanges, lalu assertion pada heading."
+     "Kesalahan lanjutan: assertion sebelum detectChanges sehingga DOM masih kosong dan test gagal misterius, atau sebaliknya detectChanges sekali lalu mengubah input dan mengassert tanpa detectChanges lagi. Kesalahan lain adalah querySelector dengan kelas CSS rapuh yang berubah saat desainer mengganti gaya; pilih elemen berdasarkan peran dan teks yang dilihat pengguna, atau harness pada stage 75 untuk component yang dipakai ulang. Hubungannya: TestBed adalah panggung, spy pada stage test berikutnya adalah aktor pengganti, pengganti server HTTP pada stage test berikutnyanya adalah server pura-pura, dan Playwright adalah teater sungguhannya. Unit test component yang baik adalah janji kecil tentang apa yang dilihat pengguna, bukan foto rontgen isi class. Latihan greeting.spec memintamu membuktikan janji itu: imports, setInput, detectChanges, lalu assertion pada heading."
     ],
     "en": [
      "Picture a tiny badge reading New in the corner of a product card. You want automated proof that those letters truly appear instead of trusting the template blindly. TestBed builds a miniature stage for that check: configureTestingModule receives the standalone component through imports, and createComponent hands back a fixture holding both the instance and its DOM element. Since the badge receives its label from outside, call fixture.componentRef.setInput('label', 'New'). Next, fixture.detectChanges() tells Angular to paint the view, so whatever text you inspect came from an actual render rather than an empty initial state.",
@@ -123,7 +123,7 @@
    "hints": {
     "id": [
      "Component standalone di-import, bukan dideklarasikan.",
-     "componentRef.setInput bekerja juga untuk input signal.",
+     "componentRef.setInput mengisi @Input dari test.",
      "detectChanges merender template sebelum Anda menegaskan."
     ],
     "en": [
@@ -167,7 +167,7 @@
      "Cara kerja spy bisa dipahami sebagai pemeran pengganti yang mencatat. Pertama, kamu membuat objek palsu dengan method yang perilakunya kamu tentukan, misalnya pricing = jasmine.createSpyObj('PricingService', ['getPrice']) lalu pricing.getPrice.and.returnValue(25000). Kedua, kamu mendaftarkannya di TestBed dengan { provide: PricingService, useValue: pricing }, sehingga saat CheckoutService meminta PricingService lewat dependency injection, ia menerima pemeran pengganti itu tanpa tahu bedanya. Ketiga, kamu menjalankan perilaku yang diuji, const total = service.totalFor(2). Keempat, kamu mengassert dua hal berbeda: hasil, expect(total).toBe(50000), dan interaksi, expect(logger.info).toHaveBeenCalledWith('total:50000'). Hasil membuktikan logika benar, interaksi membuktikan kewajiban samping seperti pencatatan benar-benar dilakukan.",
      "Di proyek nyata, contohnya memilih apa yang diganti dan apa yang dibiarkan asli. Ganti yang lambat, tidak menentu, atau punya efek keluar: HTTP, jam sistem, generator acak, logger, penyimpanan. Biarkan asli yang murah dan murni: fungsi diskon, format angka, validasi sederhana. Bila semua diganti, test hanya membuktikan bahwa mock-mu saling memanggil sesuai naskah yang kamu tulis sendiri, dan bug logika sungguhan lolos. Di Vitest, padanannya adalah vi.fn() dan vi.spyOn, dengan pemasangan provide/useValue yang sama persis; yang berubah hanya nama pembuat spynya. Perhatikan juga spyOn pada method objek asli berguna bila kamu ingin perilaku asli tetap jalan sambil mencatat panggilan, sedangkan createSpyObj mengganti seluruh objek.",
      "Kapan spy cocok dan kapan tidak? Cocok untuk mengisolasi unit yang diuji dari tetangganya, memaksa jalur error yang sulit terjadi alami, misalnya getPrice melempar error, dan memverifikasi kewajiban seperti audit log. Tidak cocok untuk menggantikan logika yang justru sedang kamu uji; bila CheckoutService menghitung diskon, jangan spy perhitungan diskonnya lalu mengassert hasil spy. Juga waspadai assertion interaksi yang terlalu rinci, misalnya memeriksa urutan panggilan internal yang tidak penting bagi pengguna; test seperti itu pecah setiap refactor walau perilaku tidak berubah. Assert hasil sedapat mungkin, assert interaksi hanya untuk kewajiban yang memang bagian dari kontrak.",
-     "Kesalahan lanjutan: lupa mengatur return value sehingga spy mengembalikan undefined dan kegagalan muncul jauh dari penyebabnya sebagai error membaca property undefined. Kesalahan lain adalah spy yang dibuat sekali dan dipakai bersama antar test sehingga catatan panggilan bocor; buat spy segar di beforeEach. Hubungannya dengan stage sekitar: TestBed menyediakan panggung dan dependency injection, spy mengisi peran tetangga, pengganti server HTTP pada stage berikutnya adalah spy khusus untuk HTTP, dan harness adalah cara mengklik tanpa rapuh. Spy yang baik bukan menipu test, melainkan mengendalikan dunia di sekitar unit supaya satu perilaku bisa dibuktikan dengan bersih. Latihan checkout.spec memintamu memasang pricing dan logger sebagai pengganti, lalu membuktikan total dan catatan log-nya.",
+     "Kesalahan lanjutan: lupa mengatur return value sehingga spy mengembalikan undefined dan kegagalan muncul jauh dari penyebabnya sebagai error membaca property undefined. Kesalahan lain adalah spy yang dibuat sekali dan dipakai bersama antar test sehingga catatan panggilan bocor; buat spy segar di beforeEach. Hubungannya dengan stage sekitar: TestBed menyediakan panggung dan dependency injection, spy mengisi peran tetangga, pengganti server HTTP pada stage test berikutnyanya adalah spy khusus untuk HTTP, dan harness adalah cara mengklik tanpa rapuh. Spy yang baik bukan menipu test, melainkan mengendalikan dunia di sekitar unit supaya satu perilaku bisa dibuktikan dengan bersih. Latihan checkout.spec memintamu memasang pricing dan logger sebagai pengganti, lalu membuktikan total dan catatan log-nya.",
      "Satu kebiasaan kecil yang membedakan test profesional: beri nama test sebagai kalimat perilaku, misalnya totalFor mengalikan harga dengan jumlah dan mencatat totalnya, supaya kegagalan langsung bercerita tanpa membuka isi test."
     ],
     "en": [
@@ -294,7 +294,7 @@
      "Cara kerja HttpTestingController adalah mencegat di pintu keluar. Pertama, provideHttpClient() memasang HttpClient asli, lalu provideHttpClientTesting() mengganti backend jaringannya dengan backend pura-pura, sehingga service kamu tetap menulis kode HTTP sungguhan tetapi tidak ada paket yang benar-benar keluar. Kedua, kamu memanggil service.list() dan subscribe hasilnya; permintaan itu tidak pergi ke server, melainkan antre di pengontrol. Ketiga, httpMock.expectOne('/api/books') mengambil tepat satu permintaan yang cocok dari antrean, dan di titik ini kamu bisa memeriksa method, header, dan query param-nya. Keempat, req.flush([...]) menjawab permintaan itu dengan data pilihanmu, dan langgananmu menerima data tersebut seolah dari server. Kelima, httpMock.verify() memastikan tidak ada permintaan lain yang tertinggal belum dijawab. Urutan subscription, tangkap, jawab, verifikasi ini tidak bisa dibalik.",
      "Di proyek nyata, contohnya menguji kontrak, bukan sekadar keberhasilan. Test jalur bahagia: service.list().subscribe(books => expect(books.map(b => b.title)).toEqual(['Angular in Action'])); const req = httpMock.expectOne('/api/books'); expect(req.request.method).toBe('GET'); req.flush([{ id: '1', title: 'Angular in Action' }]); Test jalur error sama pentingnya: req.flush('Server error', { status: 500, statusText: 'Internal Server Error' }) lalu assert service mengembalikan daftar kosong atau melempar error yang sudah diterjemahkan, sesuai kontraknya. Bila service menambahkan header authorization lewat interceptor, periksa req.request.headers di sini; inilah tempat membuktikan interceptor bekerja tanpa server. Sediakan verify() di afterEach supaya setiap test otomatis gagal bila ada permintaan nyasar yang lupa dijawab.",
      "Kapan alat ini cocok dan kapan tidak? Cocok untuk membuktikan service membangun URL, method, header, dan penanganan error dengan benar, secara cepat dan deterministik. Tidak cocok untuk membuktikan server sungguhan menjawab bentuk data yang sama; itu wilayah contract test atau e2e dengan backend uji. Juga jangan menguji component lewat HTTP pura-pura untuk setiap cabang tampilan; beri component service pengganti dan uji HTTP-nya terpisah di service. Perhatikan batas versinya: HttpTestingController sudah tua, tetapi provider fungsional provideHttpClient dan provideHttpClientTesting hadir di Angular 15 menggantikan HttpClientTestingModule lama; proyek lama mungkin masih memakai modul itu, dan konsep expectOne/flush/verify tetap sama.",
-     "Kesalahan lanjutan: expectOne gagal karena URL tidak persis sama, misalnya service menambahkan query param yang tidak kamu duga; gunakan expectOne dengan fungsi pencocok req => req.url === '/api/books' untuk memeriksa secara sadar, bukan menebak. Kesalahan lain adalah lupa subscribe, karena HttpClient bersifat cold: tanpa subscribe, permintaan tidak pernah dibuat dan expectOne berteriak tidak menemukan apa pun. Hubungannya: spy mengganti tetangga, HttpTestingController mengganti jaringan, fakeAsync pada stage berikut mengendalikan waktu, dan ketiganya membuat test deterministik. Kamu tidak perlu server untuk membuktikan kode HTTP-mu benar, kamu hanya perlu pintu keluar yang bisa kamu jaga. Latihan users.spec memintamu menjaga pintu itu lengkap dengan verify di afterEach."
+     "Kesalahan lanjutan: expectOne gagal karena URL tidak persis sama, misalnya service menambahkan query param yang tidak kamu duga; gunakan expectOne dengan fungsi pencocok req => req.url === '/api/books' untuk memeriksa secara sadar, bukan menebak. Kesalahan lain adalah lupa subscribe, karena HttpClient bersifat cold: tanpa subscribe, permintaan tidak pernah dibuat dan expectOne berteriak tidak menemukan apa pun. Hubungannya: spy mengganti tetangga, HttpTestingController mengganti jaringan, fakeAsync pada stage test berikutnya mengendalikan waktu, dan ketiganya membuat test deterministik. Kamu tidak perlu server untuk membuktikan kode HTTP-mu benar, kamu hanya perlu pintu keluar yang bisa kamu jaga. Latihan users.spec memintamu menjaga pintu itu lengkap dengan verify di afterEach."
     ],
     "en": [
      "A library catalogue asks /api/books for its collection. A unit spec must never telephone a real server, because networks stall, data shifts, and outcomes become luck. provideHttpClient together with provideHttpClientTesting installs a fake backend that holds every request on an inspection desk. Subscribe to the service method first, since HttpClient Observables are cold: until a subscriber arrives, nothing travels anywhere. The moment subscription happens, HttpTestingController captures that dispatch and waits for you to decide its fate, whether a successful answer, an error, or an uncomfortable hang.",
@@ -455,8 +455,8 @@
     "id": "Perbaiki search.spec: bungkus dalam fakeAsync, ketik 'ang', tick(299) harapkan belum ada panggilan, tick(1) harapkan search dipanggil dengan 'ang', lalu flush() dan discardPeriodicTasks(). Hapus tunggu setTimeout nyata.",
     "en": "Fix search.spec: wrap in fakeAsync, type 'ang', tick(299) expect no call, tick(1) expect search called with 'ang', then flush() and discardPeriodicTasks(). Remove the real setTimeout wait."
    },
-   "starter": "describe('SearchBox', () => {\n  it('debounces search', done => {\n    component.onType('ang');\n    setTimeout(() => {\n      expect(search).toHaveBeenCalledWith('ang');\n      done();\n    }, 350);\n  });\n});",
-   "solution": "import { discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';\n\ndescribe('SearchBox', () => {\n  it('debounces search', fakeAsync(() => {\n    component.onType('ang');\n\n    tick(299);\n    expect(search).not.toHaveBeenCalled();\n\n    tick(1);\n    expect(search).toHaveBeenCalledWith('ang');\n\n    flush();\n    discardPeriodicTasks();\n  }));\n});",
+   "starter": "declare const component: { onType(term: string): void };\ndeclare const search: jasmine.Spy<(term: string) => void>;\n\ndescribe('SearchBox', () => {\n  it('debounces search', done => {\n    component.onType('ang');\n    setTimeout(() => {\n      expect(search).toHaveBeenCalledWith('ang');\n      done();\n    }, 350);\n  });\n});",
+   "solution": "import { discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';\n\ndeclare const component: { onType(term: string): void };\ndeclare const search: jasmine.Spy<(term: string) => void>;\n\n\ndescribe('SearchBox', () => {\n  it('debounces search', fakeAsync(() => {\n    component.onType('ang');\n\n    tick(299);\n    expect(search).not.toHaveBeenCalled();\n\n    tick(1);\n    expect(search).toHaveBeenCalledWith('ang');\n\n    flush();\n    discardPeriodicTasks();\n  }));\n});",
    "checks": [
     {
      "label": {
@@ -471,8 +471,8 @@
       "id": "tick 299 belum terpanggil",
       "en": "tick(299) not called"
      },
-     "kind": "contains",
-     "pattern": "tick(299)"
+     "kind": "regex",
+     "pattern": "tick\\(299\\);\\s*\\n\\s*expect\\(search\\)\\.not\\.toHaveBeenCalled\\(\\);"
     },
     {
      "label": {
@@ -583,7 +583,7 @@
     "en": "Complete SaveButtonHarness (hostSelector 'app-save-button', getLabel, isDisabled, click) and a spec loading it with TestbedHarnessEnvironment.loader(fixture), asserting label 'Save' and clicking."
    },
    "starter": "import { ComponentHarness } from '@angular/cdk/testing';\n\nexport class SaveButtonHarness extends ComponentHarness {\n  // TODO: hostSelector, getLabel, isDisabled, click\n}",
-   "solution": "import { ComponentHarness } from '@angular/cdk/testing';\nimport { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';\nimport { TestBed } from '@angular/core/testing';\nimport { SaveButton } from './save-button';\n\nexport class SaveButtonHarness extends ComponentHarness {\n  static hostSelector = 'app-save-button';\n\n  private readonly button = this.locatorFor('button') as unknown as () => Promise<{\n    text(): Promise<string>;\n    getProperty<T>(name: string): Promise<T>;\n    click(): Promise<void>;\n  }>;\n\n  async getLabel(): Promise<string> {\n    return (await this.button()).text();\n  }\n\n  async isDisabled(): Promise<boolean> {\n    return (await this.button()).getProperty<boolean>('disabled');\n  }\n\n  async click(): Promise<void> {\n    return (await this.button()).click();\n  }\n}\n\ndescribe('SaveButton', () => {\n  it('shows Save and handles clicks', async () => {\n    await TestBed.configureTestingModule({ imports: [SaveButton] }).compileComponents();\n    const fixture = TestBed.createComponent(SaveButton);\n    fixture.detectChanges();\n    const loader = TestbedHarnessEnvironment.loader(fixture);\n    const harness = await loader.getHarness(SaveButtonHarness);\n\n    expect(await harness.getLabel()).toBe('Save');\n    expect(await harness.isDisabled()).toBeFalse();\n    await harness.click();\n  });\n});",
+   "solution": "import { ComponentHarness } from '@angular/cdk/testing';\nimport { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';\nimport { TestBed } from '@angular/core/testing';\nimport { SaveButton } from './save-button';\n\nexport class SaveButtonHarness extends ComponentHarness {\n  static hostSelector = 'app-save-button';\n\n  private readonly button = this.locatorFor('button');\n\n  async getLabel(): Promise<string> {\n    return (await this.button()).text();\n  }\n\n  async isDisabled(): Promise<boolean> {\n    return (await this.button()).getProperty('disabled') as Promise<boolean>;\n  }\n\n  async click(): Promise<void> {\n    return (await this.button()).click();\n  }\n}\n\ndescribe('SaveButton', () => {\n  it('shows Save and handles clicks', async () => {\n    await TestBed.configureTestingModule({ imports: [SaveButton] }).compileComponents();\n    const fixture = TestBed.createComponent(SaveButton);\n    fixture.detectChanges();\n    const loader = TestbedHarnessEnvironment.loader(fixture);\n    const harness = await loader.getHarness(SaveButtonHarness);\n\n    expect(await harness.getLabel()).toBe('Save');\n    expect(await harness.isDisabled()).toBeFalse();\n    await harness.click();\n  });\n});",
    "checks": [
     {
      "label": {
@@ -624,6 +624,30 @@
      },
      "kind": "contains",
      "pattern": "await harness.getLabel()"
+    },
+    {
+     "label": {
+      "id": "isDisabled membaca property disabled",
+      "en": "isDisabled reads the disabled property"
+     },
+     "kind": "regex",
+     "pattern": "async isDisabled\\(\\): Promise<boolean> \\{\\s*return \\(await this\\.button\\(\\)\\)\\.getProperty\\('disabled'\\) as Promise<boolean>;"
+    },
+    {
+     "label": {
+      "id": "click meneruskan ke tombol",
+      "en": "click forwards to the button"
+     },
+     "kind": "regex",
+     "pattern": "async click\\(\\): Promise<void> \\{\\s*return \\(await this\\.button\\(\\)\\)\\.click\\(\\);"
+    },
+    {
+     "label": {
+      "id": "Spec menegaskan isDisabled dan klik",
+      "en": "Spec asserts isDisabled and clicks"
+     },
+     "kind": "regex",
+     "pattern": "expect\\(await harness\\.isDisabled\\(\\)\\)\\.toBeFalse\\(\\);\\s*\\n\\s*await harness\\.click\\(\\);"
     }
    ],
    "hints": {
@@ -750,6 +774,38 @@
      },
      "kind": "contains",
      "pattern": "page.goto('/')"
+    },
+    {
+     "label": {
+      "id": "Stub memenuhi 201",
+      "en": "Stub fulfils 201"
+     },
+     "kind": "contains",
+     "pattern": "route.fulfill({ status: 201"
+    },
+    {
+     "label": {
+      "id": "Klik Add to cart lalu Checkout",
+      "en": "Add to cart then Checkout clicks"
+     },
+     "kind": "regex",
+     "pattern": "getByRole\\('button', \\{ name: 'Add to cart' \\}\\)\\.first\\(\\)\\.click\\(\\);[\\s\\S]*getByRole\\('link', \\{ name: 'Checkout' \\}\\)\\.click\\(\\);"
+    },
+    {
+     "label": {
+      "id": "Heading Order confirmed terlihat",
+      "en": "Order confirmed heading visible"
+     },
+     "kind": "contains",
+     "pattern": "expect(page.getByRole('heading', { name: 'Order confirmed' })).toBeVisible()"
+    },
+    {
+     "label": {
+      "id": "Tanpa waitForTimeout",
+      "en": "No waitForTimeout"
+     },
+     "kind": "notContains",
+     "pattern": "waitForTimeout"
     }
    ],
    "hints": {
@@ -831,11 +887,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki cuplikan: tsconfig dengan strict true dan strictTemplates true; component UserLabel dengan input user bertipe { name: string } | null, label computed memakai ?. dan ?? 'Guest', tanpa any; komentar konfigurasi flat eslint yang merujuk recommended @angular-eslint + accessibility template.",
-    "en": "Fix the snippet: tsconfig with strict true and strictTemplates true; UserLabel component with user input typed { name: string } | null, computed label using ?. and ?? 'Guest', no any; eslint flat config comment referencing @angular-eslint recommended + template accessibility."
+    "id": "Perbaiki tiga file: tsconfig.json dengan strict true dan strictTemplates true; eslint.config.js flat config dengan aturan @angular-eslint dan accessibility template (alt-text, click-events-have-key-events); component UserLabel dengan input user bertipe { name: string } | null, label computed memakai ?. dan ?? 'Guest', tanpa any.",
+    "en": "Fix three files: tsconfig.json with strict true and strictTemplates true; an eslint.config.js flat config with @angular-eslint and template accessibility rules (alt-text, click-events-have-key-events); and a UserLabel component with a { name: string } | null user input, a label computed using ?. and ?? 'Guest', and no any."
    },
-   "starter": "// tsconfig.json (represented as data in this stage workspace)\nexport const tsconfig = {\n  \"compilerOptions\": { \"strict\": false }\n};\n\nimport { Component, Input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', template: '{{ user.name }}' })\nexport class UserLabel {\n  @Input() user: any;\n}\n",
-   "solution": "// tsconfig.json (represented as data in this stage workspace)\nexport const tsconfig = {\n  \"compilerOptions\": { \"strict\": true, \"noUncheckedIndexedAccess\": true },\n  \"angularCompilerOptions\": { \"strictTemplates\": true }\n};\n\n// eslint.config.js (flat config): @angular-eslint recommended +\n// template-accessibility rules (alt-text, click-events-have-key-events).\nexport const eslintExtends = ['@angular-eslint/recommended', '@angular-eslint/template-accessibility'];\n\nimport { Component, computed, input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', template: '{{ label() }}' })\nexport class UserLabel {\n  readonly user = input<{ name: string } | null>(null);\n  readonly label = computed(() => this.user()?.name ?? 'Guest');\n}\n",
+   "starter": "// ===== tsconfig.json =====\n{\n  \"compilerOptions\": { \"strict\": false }\n}\n\n\n// ===== eslint.config.js =====\nexport default [];\n\n\n// ===== user-label.component.ts =====\nimport { Component, Input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', standalone: true, template: '{{ user.name }}' })\nexport class UserLabel {\n  @Input() user: any;\n}\n",
+   "solution": "// ===== tsconfig.json =====\n{\n  \"compilerOptions\": { \"strict\": true, \"noUncheckedIndexedAccess\": true },\n  \"angularCompilerOptions\": { \"strictTemplates\": true }\n}\n\n\n// ===== eslint.config.js =====\nimport angular from '@angular-eslint/eslint-plugin';\nimport angularTemplate from '@angular-eslint/eslint-plugin-template';\n\nexport default [\n  { files: ['**/*.ts'], plugins: { '@angular-eslint': angular },\n    rules: { '@angular-eslint/use-lifecycle-interface': 'error' } },\n  { files: ['**/*.html'], plugins: { '@angular-eslint/template': angularTemplate },\n    rules: { '@angular-eslint/template/alt-text': 'error',\n             '@angular-eslint/template/click-events-have-key-events': 'error' } }\n];\n\n\n// ===== user-label.component.ts =====\nimport { Component, computed, input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', standalone: true, template: '{{ label() }}' })\nexport class UserLabel {\n  readonly user = input<{ name: string } | null>(null);\n  readonly label = computed(() => this.user()?.name ?? 'Guest');\n}\n",
    "checks": [
     {
      "label": {
@@ -843,7 +899,8 @@
       "en": "strict true"
      },
      "kind": "contains",
-     "pattern": "\"strict\": true"
+     "pattern": "\"strict\": true",
+     "file": "tsconfig.json"
     },
     {
      "label": {
@@ -851,7 +908,17 @@
       "en": "strictTemplates true"
      },
      "kind": "contains",
-     "pattern": "\"strictTemplates\": true"
+     "pattern": "\"strictTemplates\": true",
+     "file": "tsconfig.json"
+    },
+    {
+     "label": {
+      "id": "ESLint flat config accessibility",
+      "en": "ESLint flat config accessibility"
+     },
+     "kind": "regex",
+     "pattern": "@angular-eslint/template/alt-text[\\s\\S]*click-events-have-key-events",
+     "file": "eslint.config.js"
     },
     {
      "label": {
@@ -859,7 +926,8 @@
       "en": "Nullable typed input"
      },
      "kind": "contains",
-     "pattern": "input<{ name: string } | null>(null)"
+     "pattern": "input<{ name: string } | null>(null)",
+     "file": "user-label.component.ts"
     },
     {
      "label": {
@@ -867,7 +935,8 @@
       "en": "Null guard ?. ??"
      },
      "kind": "contains",
-     "pattern": "this.user()?.name ?? 'Guest'"
+     "pattern": "this.user()?.name ?? 'Guest'",
+     "file": "user-label.component.ts"
     },
     {
      "label": {
@@ -875,7 +944,8 @@
       "en": "No any"
      },
      "kind": "notContains",
-     "pattern": ": any"
+     "pattern": ": any",
+     "file": "user-label.component.ts"
     }
    ],
    "hints": {
@@ -893,7 +963,24 @@
    "versionNote": {
     "id": "Mode strict hadir dengan default workspace ketat Angular CLI 12; @angular-eslint menggantikan TSLint/Codelyzer, dan konfigurasi flat ESLint adalah format modern (ESLint 9+).",
     "en": "Strict mode arrived with Angular CLI 12's strict workspace defaults; @angular-eslint replaced TSLint/Codelyzer, and flat ESLint config is the modern format (ESLint 9+)."
-   }
+   },
+   "files": [
+    {
+     "name": "tsconfig.json",
+     "starter": "{\n  \"compilerOptions\": { \"strict\": false }\n}\n",
+     "solution": "{\n  \"compilerOptions\": { \"strict\": true, \"noUncheckedIndexedAccess\": true },\n  \"angularCompilerOptions\": { \"strictTemplates\": true }\n}\n"
+    },
+    {
+     "name": "eslint.config.js",
+     "starter": "export default [];\n",
+     "solution": "import angular from '@angular-eslint/eslint-plugin';\nimport angularTemplate from '@angular-eslint/eslint-plugin-template';\n\nexport default [\n  { files: ['**/*.ts'], plugins: { '@angular-eslint': angular },\n    rules: { '@angular-eslint/use-lifecycle-interface': 'error' } },\n  { files: ['**/*.html'], plugins: { '@angular-eslint/template': angularTemplate },\n    rules: { '@angular-eslint/template/alt-text': 'error',\n             '@angular-eslint/template/click-events-have-key-events': 'error' } }\n];\n"
+    },
+    {
+     "name": "user-label.component.ts",
+     "starter": "import { Component, Input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', standalone: true, template: '{{ user.name }}' })\nexport class UserLabel {\n  @Input() user: any;\n}\n",
+     "solution": "import { Component, computed, input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', standalone: true, template: '{{ label() }}' })\nexport class UserLabel {\n  readonly user = input<{ name: string } | null>(null);\n  readonly label = computed(() => this.user()?.name ?? 'Guest');\n}\n"
+    }
+   ]
   },
   {
    "id": 78,
@@ -957,51 +1044,43 @@
     ]
    },
    "task": {
-    "id": "Lengkapi dialog.a11y.spec: goto '/dialog', AxeBuilder analyze, harapkan tidak ada pelanggaran serious/critical, Tab, tekan Enter untuk membuka, harapkan dialog terlihat, tekan Escape, harapkan dialog tersembunyi.",
-    "en": "Complete dialog.a11y.spec: goto '/dialog', AxeBuilder analyze, expect no serious/critical violations, Tab, press Enter to open, expect dialog visible, press Escape, expect dialog hidden."
+    "id": "Lengkapi dialog.a11y.spec: goto '/dialog', Tab ke tombol Open dialog, Enter membuka dialog dan fokus masuk ke dialog, AxeBuilder analyze saat dialog terbuka tanpa pelanggaran serious/critical, Escape menutup dialog dan fokus kembali ke tombol pembuka.",
+    "en": "Complete dialog.a11y.spec: goto '/dialog', Tab to the Open dialog button, Enter opens the dialog and focus moves into it, AxeBuilder analyze while the dialog is open with no serious/critical violations, Escape closes it and focus returns to the opening button."
    },
    "starter": "import { expect, test } from '@playwright/test';\n\ntest('dialog is accessible', async ({ page }) => {\n  await page.goto('/dialog');\n  // TODO: axe scan + keyboard flow\n});",
-   "solution": "import { expect, test } from '@playwright/test';\nimport AxeBuilder from '@axe-core/playwright';\n\ntest('dialog is accessible', async ({ page }) => {\n  await page.goto('/dialog');\n\n  const results = await new AxeBuilder({ page }).analyze();\n  const blocking = results.violations.filter(\n    v => v.impact === 'serious' || v.impact === 'critical',\n  );\n  expect(blocking).toEqual([]);\n\n  await page.keyboard.press('Tab');\n  await expect(page.getByRole('button', { name: 'Open dialog' })).toBeFocused();\n  await page.keyboard.press('Enter');\n  await expect(page.getByRole('dialog')).toBeVisible();\n\n  await page.keyboard.press('Escape');\n  await expect(page.getByRole('dialog')).toBeHidden();\n});",
+   "solution": "import { expect, test } from '@playwright/test';\nimport AxeBuilder from '@axe-core/playwright';\n\ntest('dialog is accessible', async ({ page }) => {\n  await page.goto('/dialog');\n  await page.keyboard.press('Tab');\n  await expect(page.getByRole('button', { name: 'Open dialog' })).toBeFocused();\n  await page.keyboard.press('Enter');\n  await expect(page.getByRole('dialog')).toBeVisible();\n  await expect(page.getByRole('dialog')).toBeFocused();\n  const results = await new AxeBuilder({ page }).analyze();\n  const blocking = results.violations.filter(\n    v => v.impact === 'serious' || v.impact === 'critical',\n  );\n  expect(blocking).toEqual([]);\n  await page.keyboard.press('Escape');\n  await expect(page.getByRole('dialog')).toBeHidden();\n  await expect(page.getByRole('button', { name: 'Open dialog' })).toBeFocused();\n});\n",
    "checks": [
     {
      "label": {
-      "id": "AxeBuilder analyze",
-      "en": "AxeBuilder analyze"
+      "id": "Dialog terbuka sebelum axe",
+      "en": "Dialog open before axe"
      },
-     "kind": "contains",
-     "pattern": "new AxeBuilder({ page }).analyze()"
+     "kind": "regex",
+     "pattern": "press\\('Enter'\\);\\s*\\n\\s*await expect\\(page\\.getByRole\\('dialog'\\)\\)\\.toBeVisible\\(\\);[\\s\\S]*new AxeBuilder\\(\\{ page \\}\\)\\.analyze\\(\\)"
     },
     {
      "label": {
       "id": "Filter serious/critical",
       "en": "Serious/critical filter"
      },
-     "kind": "contains",
-     "pattern": "v.impact === 'serious'"
+     "kind": "regex",
+     "pattern": "v\\.impact === 'serious' \\|\\| v\\.impact === 'critical'[\\s\\S]*expect\\(blocking\\)\\.toEqual\\(\\[\\]\\);"
     },
     {
      "label": {
-      "id": "Keyboard Tab+Enter",
-      "en": "Keyboard Tab and Enter"
+      "id": "Fokus masuk dialog",
+      "en": "Focus moves into the dialog"
      },
      "kind": "regex",
-     "pattern": "press\\('Tab'\\)[\\s\\S]*press\\('Enter'\\)"
+     "pattern": "getByRole\\('dialog'\\)\\)\\.toBeVisible\\(\\);\\s*\\n\\s*await expect\\(page\\.getByRole\\('dialog'\\)\\)\\.toBeFocused\\(\\);"
     },
     {
      "label": {
-      "id": "Escape menutup",
-      "en": "Escape closes"
+      "id": "Escape menutup dan fokus kembali",
+      "en": "Escape closes and focus returns"
      },
-     "kind": "contains",
-     "pattern": "press('Escape')"
-    },
-    {
-     "label": {
-      "id": "Assert fokus",
-      "en": "Focus assertion"
-     },
-     "kind": "contains",
-     "pattern": "toBeFocused()"
+     "kind": "regex",
+     "pattern": "press\\('Escape'\\);\\s*\\n\\s*await expect\\(page\\.getByRole\\('dialog'\\)\\)\\.toBeHidden\\(\\);\\s*\\n\\s*await expect\\(page\\.getByRole\\('button', \\{ name: 'Open dialog' \\}\\)\\)\\.toBeFocused\\(\\);"
     }
    ],
    "hints": {
@@ -1083,51 +1162,56 @@
     ]
    },
    "task": {
-    "id": "Tulis konfigurasi coverage (ambang branches 85/lines 90, kecualikan generated + main.ts) dan spec untuk cabang error charge(): stub gateway agar throw, harapkan hasil { ok: false } dan error dicatat.",
-    "en": "Write coverage config (thresholds branches 85/lines 90, exclude generated + main.ts) and a spec for charge() error branch: stub gateway to throw, expect result { ok: false } and error logged."
+    "id": "Tulis tiga file: vitest.config.ts dengan coverage ambang branches 85/lines 90 dan kecualikan generated + main.ts; charge.service.ts yang menangkap error gateway, mencatatnya, dan mengembalikan { ok: false }; charge.spec.ts memakai vi.fn untuk cabang error itu.",
+    "en": "Write three files: vitest.config.ts with coverage thresholds branches 85/lines 90 excluding generated + main.ts; charge.service.ts catching the gateway error, logging it, and returning { ok: false }; and charge.spec.ts using vi.fn for that error branch."
    },
-   "starter": "// TODO: coverage thresholds + error-branch test for charge()",
-   "solution": "// vitest.config.ts (coverage excerpt)\nexport const coverage = {\n  provider: 'v8',\n  thresholds: { branches: 85, functions: 85, lines: 90, statements: 90 },\n  exclude: ['**/*.generated.ts', '**/main.ts', '**/*.spec.ts'],\n};\n\n// charge.spec.ts — the branch vanity coverage was hiding\ndescribe('charge error branch', () => {\n  it('returns ok:false and logs when the gateway throws', async () => {\n    const gateway = { pay: jasmine.createSpy('pay').and.throwError(new Error('declined')) };\n    const logger = jasmine.createSpyObj('Logger', ['error']);\n    const service = new ChargeService(gateway as never, logger);\n\n    const result = await service.charge(50000);\n\n    expect(result).toEqual({ ok: false });\n    expect(logger.error).toHaveBeenCalled();\n  });\n});",
+   "starter": "// ===== vitest.config.ts =====\nimport { defineConfig } from 'vitest/config';\n\nexport default defineConfig({ test: {} });\n\n\n// ===== charge.service.ts =====\nexport interface PaymentGateway { pay(amount: number): Promise<void>; }\nexport interface ChargeLogger { error(message: string): void; }\n\nexport class ChargeService {\n  constructor(private gateway: PaymentGateway, private logger: ChargeLogger) {}\n  async charge(amount: number): Promise<{ ok: boolean }> {\n    await this.gateway.pay(amount);\n    return { ok: true };\n  }\n}\n\n\n// ===== charge.spec.ts =====\nimport { describe, expect, it, vi } from 'vitest';\nimport { ChargeService } from './charge.service';\n\ndescribe('charge error branch', () => {\n  it('returns ok:false and logs when the gateway throws', async () => {\n    // TODO: stub gateway + logger with vi.fn\n  });\n});\n",
+   "solution": "// ===== vitest.config.ts =====\nimport { defineConfig } from 'vitest/config';\n\nexport default defineConfig({\n  test: {\n    coverage: {\n      provider: 'v8',\n      thresholds: { branches: 85, functions: 85, lines: 90, statements: 90 },\n      exclude: ['**/*.generated.ts', '**/main.ts', '**/*.spec.ts']\n    }\n  }\n});\n\n\n// ===== charge.service.ts =====\nexport interface PaymentGateway { pay(amount: number): Promise<void>; }\nexport interface ChargeLogger { error(message: string): void; }\n\nexport class ChargeService {\n  constructor(private gateway: PaymentGateway, private logger: ChargeLogger) {}\n  async charge(amount: number): Promise<{ ok: boolean }> {\n    try {\n      await this.gateway.pay(amount);\n      return { ok: true };\n    } catch (error) {\n      this.logger.error('charge failed');\n      return { ok: false };\n    }\n  }\n}\n\n\n// ===== charge.spec.ts =====\nimport { describe, expect, it, vi } from 'vitest';\nimport { ChargeService } from './charge.service';\n\ndescribe('charge error branch', () => {\n  it('returns ok:false and logs when the gateway throws', async () => {\n    const gateway = { pay: vi.fn().mockRejectedValue(new Error('declined')) };\n    const logger = { error: vi.fn() };\n    const service = new ChargeService(gateway, logger);\n    const result = await service.charge(50000);\n    expect(result).toEqual({ ok: false });\n    expect(logger.error).toHaveBeenCalled();\n  });\n});\n",
    "checks": [
     {
      "label": {
-      "id": "Ambang branches 85",
-      "en": "Branches threshold 85"
+      "id": "Ambang branches 85 lines 90",
+      "en": "Branches 85 lines 90 thresholds"
      },
-     "kind": "contains",
-     "pattern": "branches: 85"
+     "kind": "regex",
+     "pattern": "branches: 85.*lines: 90",
+     "file": "vitest.config.ts"
     },
     {
      "label": {
-      "id": "Exclude generated",
-      "en": "Generated excluded"
+      "id": "Exclude generated dan main",
+      "en": "Exclude generated and main"
      },
-     "kind": "contains",
-     "pattern": "**/*.generated.ts"
+     "kind": "regex",
+     "pattern": "\\*\\*/\\*\\.generated\\.ts.*\\*\\*/main\\.ts",
+     "file": "vitest.config.ts"
     },
     {
      "label": {
-      "id": "Stub gateway throw",
-      "en": "Gateway throws"
+      "id": "Service menangkap dan mencatat error",
+      "en": "Service catches and logs the error"
      },
-     "kind": "contains",
-     "pattern": "and.throwError(new Error('declined'))"
+     "kind": "regex",
+     "pattern": "catch \\(error\\) \\{\\s*this\\.logger\\.error\\('charge failed'\\);\\s*return \\{ ok: false \\};",
+     "file": "charge.service.ts"
     },
     {
      "label": {
-      "id": "Assert ok false",
-      "en": "ok:false assertion"
+      "id": "Stub gateway vi.fn menolak",
+      "en": "vi.fn gateway stub rejects"
      },
      "kind": "contains",
-     "pattern": "expect(result).toEqual({ ok: false })"
+     "pattern": "vi.fn().mockRejectedValue(new Error('declined'))",
+     "file": "charge.spec.ts"
     },
     {
      "label": {
-      "id": "Assert error dicatat",
-      "en": "Error logged assertion"
+      "id": "Assert ok false dan error dicatat",
+      "en": "Assert ok false and error logged"
      },
-     "kind": "contains",
-     "pattern": "expect(logger.error).toHaveBeenCalled()"
+     "kind": "regex",
+     "pattern": "expect\\(result\\)\\.toEqual\\(\\{ ok: false \\}\\);\\s*\\n\\s*expect\\(logger\\.error\\)\\.toHaveBeenCalled\\(\\);",
+     "file": "charge.spec.ts"
     }
    ],
    "hints": {
@@ -1145,7 +1229,24 @@
    "versionNote": {
     "id": "Coverage Istanbul/v8 bekerja di Karma, Jest, dan Vitest; default Vitest Angular 21+ memakai @vitest/coverage-v8 dengan konsep ambang yang sama.",
     "en": "Istanbul/v8 coverage works across Karma, Jest, and Vitest; Angular 21+ Vitest default uses @vitest/coverage-v8 with the same threshold concepts."
-   }
+   },
+   "files": [
+    {
+     "name": "vitest.config.ts",
+     "starter": "import { defineConfig } from 'vitest/config';\n\nexport default defineConfig({ test: {} });\n",
+     "solution": "import { defineConfig } from 'vitest/config';\n\nexport default defineConfig({\n  test: {\n    coverage: {\n      provider: 'v8',\n      thresholds: { branches: 85, functions: 85, lines: 90, statements: 90 },\n      exclude: ['**/*.generated.ts', '**/main.ts', '**/*.spec.ts']\n    }\n  }\n});\n"
+    },
+    {
+     "name": "charge.service.ts",
+     "starter": "export interface PaymentGateway { pay(amount: number): Promise<void>; }\nexport interface ChargeLogger { error(message: string): void; }\n\nexport class ChargeService {\n  constructor(private gateway: PaymentGateway, private logger: ChargeLogger) {}\n  async charge(amount: number): Promise<{ ok: boolean }> {\n    await this.gateway.pay(amount);\n    return { ok: true };\n  }\n}\n",
+     "solution": "export interface PaymentGateway { pay(amount: number): Promise<void>; }\nexport interface ChargeLogger { error(message: string): void; }\n\nexport class ChargeService {\n  constructor(private gateway: PaymentGateway, private logger: ChargeLogger) {}\n  async charge(amount: number): Promise<{ ok: boolean }> {\n    try {\n      await this.gateway.pay(amount);\n      return { ok: true };\n    } catch (error) {\n      this.logger.error('charge failed');\n      return { ok: false };\n    }\n  }\n}\n"
+    },
+    {
+     "name": "charge.spec.ts",
+     "starter": "import { describe, expect, it, vi } from 'vitest';\nimport { ChargeService } from './charge.service';\n\ndescribe('charge error branch', () => {\n  it('returns ok:false and logs when the gateway throws', async () => {\n    // TODO: stub gateway + logger with vi.fn\n  });\n});\n",
+     "solution": "import { describe, expect, it, vi } from 'vitest';\nimport { ChargeService } from './charge.service';\n\ndescribe('charge error branch', () => {\n  it('returns ok:false and logs when the gateway throws', async () => {\n    const gateway = { pay: vi.fn().mockRejectedValue(new Error('declined')) };\n    const logger = { error: vi.fn() };\n    const service = new ChargeService(gateway, logger);\n    const result = await service.charge(50000);\n    expect(result).toEqual({ ok: false });\n    expect(logger.error).toHaveBeenCalled();\n  });\n});\n"
+    }
+   ]
   },
   {
    "id": 80,
@@ -1209,51 +1310,65 @@
     ]
    },
    "task": {
-    "id": "Tulis orders.suite.spec: (1) test HTTP flush dua orders + verify, (2) test error flush 500 mengharapkan fallback daftar kosong, (3) test component dengan setInput + detectChanges menegaskan kedua nama dirender, (4) komentar menamai alur kritis Playwright.",
-    "en": "Write orders.suite.spec: (1) HTTP test flushing two orders + verify, (2) error test flushing 500 expecting empty list fallback, (3) component test with setInput + detectChanges asserting both names render, (4) comment naming the Playwright critical flow."
+    "id": "Tulis suite satu fitur: orders.spec.ts berisi unit test total harga, test HTTP flush dua orders + verify, test error flush 500 fallback kosong, test component setInput menegaskan kedua nama dirender plus empty state dan error; orders.e2e.spec.ts berisi alur kritis Playwright place order.",
+    "en": "Write a whole-feature suite: orders.spec.ts with a price-total unit test, an HTTP test flushing two orders + verify, a 500 error test with empty fallback, and component setInput tests asserting both names render plus empty and error states; orders.e2e.spec.ts with the Playwright place-order critical flow."
    },
-   "starter": "describe('Orders feature', () => {\n  // TODO: http test, error test, component test, e2e map comment\n});",
-   "solution": "import { TestBed } from '@angular/core/testing';\nimport { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { OrderList, OrdersService } from './orders';\n\n// Playwright critical flow (separate file): place-order happy path only.\ndescribe('Orders feature', () => {\n  let service: OrdersService;\n  let httpMock: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      imports: [OrderList],\n      providers: [OrdersService, provideHttpClient(), provideHttpClientTesting()],\n    });\n    service = TestBed.inject(OrdersService);\n    httpMock = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => httpMock.verify());\n\n  it('loads orders over HTTP', () => {\n    let titles: string[] = [];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush([\n      { id: '1', title: 'Keyboard' },\n      { id: '2', title: 'Mouse' },\n    ]);\n    expect(titles).toEqual(['Keyboard', 'Mouse']);\n  });\n\n  it('falls back to an empty list on HTTP 500', () => {\n    let titles: string[] = ['stale'];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush('boom', { status: 500, statusText: 'Server Error' });\n    expect(titles).toEqual([]);\n  });\n\n  it('renders order names in the component', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', [{ id: '1', title: 'Keyboard' }, { id: '2', title: 'Mouse' }]);\n    fixture.detectChanges();\n    const text = fixture.nativeElement.textContent as string;\n    expect(text).toContain('Keyboard');\n    expect(text).toContain('Mouse');\n  });\n});\nexport const playwrightFlow = 'Playwright critical flow: place-order happy path';",
+   "starter": "// ===== orders.spec.ts =====\ndescribe('Orders feature', () => {\n  // TODO: unit, http, error, component tests\n});\n\n\n// ===== orders.e2e.spec.ts =====\nimport { test } from '@playwright/test';\n\ntest('place order happy path', async ({ page }) => {\n  // TODO\n});\n",
+   "solution": "// ===== orders.spec.ts =====\nimport { TestBed } from '@angular/core/testing';\nimport { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { OrderList, OrdersService } from './orders';\n\ndescribe('Orders feature', () => {\n  let service: OrdersService;\n  let httpMock: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      imports: [OrderList],\n      providers: [OrdersService, provideHttpClient(), provideHttpClientTesting()],\n    });\n    service = TestBed.inject(OrdersService);\n    httpMock = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => httpMock.verify());\n\n  it('loads orders over HTTP', () => {\n    let titles: string[] = [];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush([\n      { id: '1', title: 'Keyboard' },\n      { id: '2', title: 'Mouse' },\n    ]);\n    expect(titles).toEqual(['Keyboard', 'Mouse']);\n  });\n\n  it('falls back to an empty list on HTTP 500', () => {\n    let titles: string[] = ['stale'];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush('boom', { status: 500, statusText: 'Server Error' });\n    expect(titles).toEqual([]);\n  });\n\n  it('renders order names in the component', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', [{ id: '1', title: 'Keyboard' }, { id: '2', title: 'Mouse' }]);\n    fixture.detectChanges();\n    const text = fixture.nativeElement.textContent as string;\n    expect(text).toContain('Keyboard');\n    expect(text).toContain('Mouse');\n  });\n\n  it('unit: totals order prices', () => {\n    expect([{ price: 10 }, { price: 15 }].reduce((sum, o) => sum + o.price, 0)).toBe(25);\n  });\n  it('component: empty state shows', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', []);\n    fixture.detectChanges();\n    expect(fixture.nativeElement.textContent).toContain('No orders yet');\n  });\n  it('component: error state shows', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', []);\n    fixture.componentRef.setInput('error', 'Could not load orders');\n    fixture.detectChanges();\n    expect(fixture.nativeElement.textContent).toContain('Could not load orders');\n  });\n});\n\n\n\n// ===== orders.e2e.spec.ts =====\nimport { expect, test } from '@playwright/test';\n\ntest('place order happy path', async ({ page }) => {\n  await page.goto('/orders');\n  await page.getByRole('button', { name: 'Place order' }).click();\n  await expect(page.getByRole('heading', { name: 'Order confirmed' })).toBeVisible();\n});\n",
    "checks": [
     {
      "label": {
-      "id": "Test HTTP flush+verify",
-      "en": "HTTP flush and verify"
+      "id": "Unit test total",
+      "en": "Total unit test"
+     },
+     "kind": "contains",
+     "pattern": "it('unit: totals order prices'",
+     "file": "orders.spec.ts"
+    },
+    {
+     "label": {
+      "id": "HTTP flush dua orders dan verify",
+      "en": "HTTP flush two orders and verify"
      },
      "kind": "regex",
-     "pattern": "afterEach\\(\\(\\) => httpMock\\.verify\\(\\)\\)"
+     "pattern": "flush\\(\\[[\\s\\S]*\\]\\);\\s*\\n\\s*expect\\(titles\\)\\.toEqual\\(\\[",
+     "file": "orders.spec.ts"
     },
     {
      "label": {
-      "id": "Test error 500",
-      "en": "HTTP 500 error test"
+      "id": "Error 500 fallback kosong",
+      "en": "500 error empty fallback"
      },
-     "kind": "contains",
-     "pattern": "status: 500"
+     "kind": "regex",
+     "pattern": "status: 500[\\s\\S]*expect\\(titles\\)\\.toEqual\\(\\[\\]\\);",
+     "file": "orders.spec.ts"
     },
     {
      "label": {
-      "id": "Fallback daftar kosong",
-      "en": "Empty-list fallback"
+      "id": "Component merender kedua nama",
+      "en": "Component renders both names"
      },
-     "kind": "contains",
-     "pattern": "expect(titles).toEqual([])"
+     "kind": "regex",
+     "pattern": "setInput\\('orders'[\\s\\S]*Keyboard[\\s\\S]*Mouse",
+     "file": "orders.spec.ts"
     },
     {
      "label": {
-      "id": "Test component setInput",
-      "en": "Component setInput test"
+      "id": "Component empty state dan error",
+      "en": "Component empty and error states"
      },
-     "kind": "contains",
-     "pattern": "setInput('orders'"
+     "kind": "regex",
+     "pattern": "No orders yet[\\s\\S]*Could not load orders",
+     "file": "orders.spec.ts"
     },
     {
      "label": {
-      "id": "Komentar alur Playwright",
-      "en": "Playwright flow comment"
+      "id": "E2E Playwright place order",
+      "en": "Playwright place-order e2e"
      },
-     "kind": "contains",
-     "pattern": "Playwright critical flow"
+     "kind": "regex",
+     "pattern": "page\\.goto\\('/orders'\\);[\\s\\S]*Order confirmed",
+     "file": "orders.e2e.spec.ts"
     }
    ],
    "hints": {
@@ -1271,7 +1386,19 @@
    "versionNote": {
     "id": "Menargetkan pengujian standalone Angular 17+; di Angular 21+ suite yang sama berjalan di bawah Vitest, dengan Playwright tetap sebagai lapisan e2e terpisah.",
     "en": "Targets Angular 17+ standalone testing; on Angular 21+ the same suite runs under Vitest, with Playwright kept as the separate e2e layer."
-   }
+   },
+   "files": [
+    {
+     "name": "orders.spec.ts",
+     "starter": "describe('Orders feature', () => {\n  // TODO: unit, http, error, component tests\n});\n",
+     "solution": "import { TestBed } from '@angular/core/testing';\nimport { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { OrderList, OrdersService } from './orders';\n\ndescribe('Orders feature', () => {\n  let service: OrdersService;\n  let httpMock: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      imports: [OrderList],\n      providers: [OrdersService, provideHttpClient(), provideHttpClientTesting()],\n    });\n    service = TestBed.inject(OrdersService);\n    httpMock = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => httpMock.verify());\n\n  it('loads orders over HTTP', () => {\n    let titles: string[] = [];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush([\n      { id: '1', title: 'Keyboard' },\n      { id: '2', title: 'Mouse' },\n    ]);\n    expect(titles).toEqual(['Keyboard', 'Mouse']);\n  });\n\n  it('falls back to an empty list on HTTP 500', () => {\n    let titles: string[] = ['stale'];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush('boom', { status: 500, statusText: 'Server Error' });\n    expect(titles).toEqual([]);\n  });\n\n  it('renders order names in the component', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', [{ id: '1', title: 'Keyboard' }, { id: '2', title: 'Mouse' }]);\n    fixture.detectChanges();\n    const text = fixture.nativeElement.textContent as string;\n    expect(text).toContain('Keyboard');\n    expect(text).toContain('Mouse');\n  });\n\n  it('unit: totals order prices', () => {\n    expect([{ price: 10 }, { price: 15 }].reduce((sum, o) => sum + o.price, 0)).toBe(25);\n  });\n  it('component: empty state shows', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', []);\n    fixture.detectChanges();\n    expect(fixture.nativeElement.textContent).toContain('No orders yet');\n  });\n  it('component: error state shows', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', []);\n    fixture.componentRef.setInput('error', 'Could not load orders');\n    fixture.detectChanges();\n    expect(fixture.nativeElement.textContent).toContain('Could not load orders');\n  });\n});\n\n"
+    },
+    {
+     "name": "orders.e2e.spec.ts",
+     "starter": "import { test } from '@playwright/test';\n\ntest('place order happy path', async ({ page }) => {\n  // TODO\n});\n",
+     "solution": "import { expect, test } from '@playwright/test';\n\ntest('place order happy path', async ({ page }) => {\n  await page.goto('/orders');\n  await page.getByRole('button', { name: 'Place order' }).click();\n  await expect(page.getByRole('heading', { name: 'Order confirmed' })).toBeVisible();\n});\n"
+    }
+   ]
   }
  ]
 }

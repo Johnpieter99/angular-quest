@@ -337,7 +337,7 @@
     "en": "Fix TitleSync: replace the manual sync method with an effect in the constructor that sets document.title from title(), reads analyticsId via untracked(), and registers onCleanup to clear a pending timeout."
    },
    "starter": "import { signal } from '@angular/core';\n\nexport class TitleSync {\n  readonly title = signal('Home');\n  readonly analyticsId = signal('anon');\n\n  syncManually(): void {\n    const current = this.title();\n    document.title = current;\n    console.log(this.analyticsId());\n  }\n}",
-   "solution": "import { effect, signal, untracked } from '@angular/core';\n\nexport class TitleSync {\n  readonly title = signal('Home');\n  readonly analyticsId = signal('anon');\n\n  constructor() {\n    effect(onCleanup => {\n      document.title = this.title();\n      const id = untracked(() => this.analyticsId());\n      const timer = setTimeout(() => console.log('view', id), 300);\n      onCleanup(() => clearTimeout(timer));\n    });\n  }\n}",
+   "solution": "import { Component, effect, signal, untracked } from '@angular/core';\n\n@Component({ selector: 'app-title-sync', standalone: true, template: '<p>{{ title() }}</p>' })\nexport class TitleSync {\n  readonly title = signal('Home');\n  readonly analyticsId = signal('anon');\n\n  constructor() {\n    effect(onCleanup => {\n      document.title = this.title();\n      const id = untracked(() => this.analyticsId());\n      const timer = setTimeout(() => console.log('view', id), 300);\n      onCleanup(() => clearTimeout(timer));\n    });\n  }\n}",
    "checks": [
     {
      "label": {
@@ -585,11 +585,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi QuantityStepper: quantity = model(1), min = input(0), max = input(99); increment/decrement mengupdate quantity dibatasi [min, max]. Tampilkan komentar pemakaian parent dengan [(quantity)].",
-    "en": "Complete QuantityStepper: quantity = model(1), min = input(0), max = input(99); increment/decrement update quantity clamped to [min, max]. Show parent usage comment with [(quantity)]."
+    "id": "Lengkapi QuantityStepper: quantity = model(1), min = input(0), max = input(99); increment/decrement mengupdate quantity dibatasi [min, max]. Buat component parent CartPage yang memakai [(quantity)]=\"cartCount\".",
+    "en": "Complete QuantityStepper: quantity = model(1), min = input(0), max = input(99); increment/decrement update quantity clamped to [min, max]. Build a CartPage parent component using [(quantity)]=\"cartCount\"."
    },
    "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-stepper', template: '' })\nexport class QuantityStepper {\n  // TODO: quantity model, min/max inputs, increment/decrement\n}",
-   "solution": "import { Component, input, model } from '@angular/core';\n\n@Component({\n  selector: 'app-stepper',\n  template: '<button (click)=\"decrement()\">-</button>{{ quantity() }}<button (click)=\"increment()\">+</button>',\n})\nexport class QuantityStepper {\n  readonly quantity = model(1);\n  readonly min = input(0);\n  readonly max = input(99);\n\n  increment(): void {\n    this.quantity.update(v => Math.min(this.max(), v + 1));\n  }\n\n  decrement(): void {\n    this.quantity.update(v => Math.max(this.min(), v - 1));\n  }\n}\nexport const parentUsage = `<app-stepper [(quantity)]=\"cartCount\" [max]=\"10\" />`;",
+   "solution": "import { Component, input, model } from '@angular/core';\n\n@Component({\n  selector: 'app-stepper',\n  template: '<button (click)=\"decrement()\">-</button>{{ quantity() }}<button (click)=\"increment()\">+</button>',\n})\nexport class QuantityStepper {\n  readonly quantity = model(1);\n  readonly min = input(0);\n  readonly max = input(99);\n\n  increment(): void {\n    this.quantity.update(v => Math.min(this.max(), v + 1));\n  }\n\n  decrement(): void {\n    this.quantity.update(v => Math.max(this.min(), v - 1));\n  }\n}\n@Component({\n  selector: 'app-cart-page',\n  standalone: true,\n  imports: [QuantityStepper],\n  template: '<app-stepper [(quantity)]=\"cartCount\" [max]=\"10\" />',\n})\nexport class CartPage {\n  cartCount = 1;\n}",
    "checks": [
     {
      "label": {
@@ -630,6 +630,14 @@
      },
      "kind": "contains",
      "pattern": "[(quantity)]"
+    },
+    {
+     "label": {
+      "id": "Parent component memakai stepper",
+      "en": "Parent component uses the stepper"
+     },
+     "kind": "regex",
+     "pattern": "imports: \\[QuantityStepper\\],[\\s\\S]*template: '<app-stepper \\[\\(\\quantity\\)\\]=\\\"cartCount\\\""
     }
    ],
    "hints": {
@@ -964,11 +972,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi UserPanel: signal userId; profile = resource dengan params/loader memakai fetch + abortSignal; orders = rxResource dengan params/stream memakai HttpClient get yang di-inject; ekspos isBusy computed dari kedua signal isLoading.",
-    "en": "Complete UserPanel: userId signal; profile = resource with params/loader using fetch + abortSignal; orders = rxResource with params/stream using injected HttpClient get; expose isBusy computed from both isLoading signals."
+    "id": "Lengkapi UserPanel: signal userId; profile = resource dengan params/loader memakai fetch + abortSignal; orders = rxResource dengan params/stream memakai HttpClient get yang di-inject; ekspos isBusy computed dari kedua signal isLoading. Template menampilkan nama hanya bila profile.hasValue(), pesan bila profile.error(), dan profile.status().",
+    "en": "Complete UserPanel: userId signal; profile = resource with params/loader using fetch + abortSignal; orders = rxResource with params/stream using injected HttpClient get; expose isBusy computed from both isLoading signals. The template shows the name only when profile.hasValue(), a message when profile.error(), and profile.status()."
    },
    "starter": "import { signal } from '@angular/core';\n\nexport class UserPanel {\n  readonly userId = signal('u-1');\n  // TODO: profile resource, orders rxResource, isBusy computed\n}",
-   "solution": "import { computed, inject, resource, signal } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\nimport { rxResource } from '@angular/core/rxjs-interop';\n\ninterface Profile { name: string; }\ninterface Order { id: string; total: number; }\n\nexport class UserPanel {\n  private readonly http = inject(HttpClient);\n  readonly userId = signal('u-1');\n\n  readonly profile = resource<Profile, { id: string }>({\n    params: () => ({ id: this.userId() }),\n    loader: async ({ params, abortSignal }) => {\n      const res = await fetch(`/api/users/${params.id}`, { signal: abortSignal });\n      if (!res.ok) throw new Error(`Profile failed: ${res.status}`);\n      return res.json() as Promise<Profile>;\n    },\n  });\n\n  readonly orders = rxResource<Order[], { id: string }>({\n    params: () => ({ id: this.userId() }),\n    stream: ({ params }) => this.http.get<Order[]>(`/api/users/${params.id}/orders`),\n  });\n\n  readonly isBusy = computed(() => this.profile.isLoading() || this.orders.isLoading());\n}",
+   "solution": "import { Component, computed, inject, resource, signal } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\nimport { rxResource } from '@angular/core/rxjs-interop';\n\ninterface Profile { name: string; }\ninterface Order { id: string; total: number; }\n\n@Component({ selector: 'app-user-panel', standalone: true, template: `\n  @if (profile.hasValue()) { <p>{{ profile.value().name }}</p> }\n  @if (profile.error()) { <p>Profile failed to load.</p> }\n  <p>Status: {{ profile.status() }}</p>\n` })\nexport class UserPanel {\n  private readonly http = inject(HttpClient);\n  readonly userId = signal('u-1');\n\n  readonly profile = resource<Profile, { id: string }>({\n    params: () => ({ id: this.userId() }),\n    loader: async ({ params, abortSignal }) => {\n      const res = await fetch(`/api/users/${params.id}`, { signal: abortSignal });\n      if (!res.ok) throw new Error(`Profile failed: ${res.status}`);\n      return res.json() as Promise<Profile>;\n    },\n  });\n\n  readonly orders = rxResource<Order[], { id: string }>({\n    params: () => ({ id: this.userId() }),\n    stream: ({ params }) => this.http.get<Order[]>(`/api/users/${params.id}/orders`),\n  });\n\n  readonly isBusy = computed(() => this.profile.isLoading() || this.orders.isLoading());\n}",
    "checks": [
     {
      "label": {
@@ -1017,6 +1025,22 @@
      },
      "kind": "contains",
      "pattern": "readonly isBusy = computed"
+    },
+    {
+     "label": {
+      "id": "hasValue menjaga value",
+      "en": "hasValue guards value"
+     },
+     "kind": "contains",
+     "pattern": "@if (profile.hasValue()) { <p>{{ profile.value().name }}</p> }"
+    },
+    {
+     "label": {
+      "id": "Error dan status ditampilkan",
+      "en": "Error and status shown"
+     },
+     "kind": "regex",
+     "pattern": "@if \\(profile\\.error\\(\\)\\)[\\s\\S]*\\{\\{ profile\\.status\\(\\) \\}\\}"
     }
    ],
    "hints": {
@@ -1102,8 +1126,8 @@
     "id": "Tulis SearchBox: signal query; results via toSignal dari toObservable(query) yang dialirkan melalui debounceTime(300), distinctUntilChanged, switchMap ke SearchService.search(term) yang di-inject, initialValue [].",
     "en": "Write SearchBox: query signal; results via toSignal of toObservable(query) piped through debounceTime(300), distinctUntilChanged, switchMap to injected SearchService.search(term), initialValue []."
    },
-   "starter": "import { signal } from '@angular/core';\n\nexport class SearchBox {\n  readonly query = signal('');\n  // TODO: results signal via toObservable + RxJS + toSignal\n}",
-   "solution": "import { inject, signal } from '@angular/core';\nimport { toObservable, toSignal } from '@angular/core/rxjs-interop';\nimport { debounceTime, distinctUntilChanged, switchMap } from 'rxjs';\n\ninterface SearchService { search(term: string): import('rxjs').Observable<string[]>; }\ndeclare const SEARCH_SERVICE: import('@angular/core').InjectionToken<SearchService>;\n\nexport class SearchBox {\n  private readonly searchService = inject(SEARCH_SERVICE);\n  readonly query = signal('');\n\n  readonly results = toSignal(\n    toObservable(this.query).pipe(\n      debounceTime(300),\n      distinctUntilChanged(),\n      switchMap(term => this.searchService.search(term)),\n    ),\n    { initialValue: [] as string[] },\n  );\n}",
+   "starter": "import { Component, Injectable, signal } from '@angular/core';\nimport { Observable } from 'rxjs';\n\n@Injectable({ providedIn: 'root' })\nexport abstract class SearchService {\n  abstract search(term: string): Observable<string[]>;\n}\n\n@Component({ selector: 'app-search-box', standalone: true, template: '<p>Search</p>' })\nexport class SearchBox {\n  readonly query = signal('');\n  // TODO: results via toSignal(toObservable(query)...)\n}\n",
+   "solution": "import { Component, Injectable, inject, signal } from '@angular/core';\nimport { toObservable, toSignal } from '@angular/core/rxjs-interop';\nimport { Observable, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';\n\n@Injectable({ providedIn: 'root' })\nexport abstract class SearchService {\n  abstract search(term: string): Observable<string[]>;\n}\n\n@Component({ selector: 'app-search-box', standalone: true, template: '<p>{{ results().length }} results</p>' })\nexport class SearchBox {\n  private readonly searchService = inject(SearchService);\n  readonly query = signal('');\n\n  readonly results = toSignal(\n    toObservable(this.query).pipe(\n      debounceTime(300),\n      distinctUntilChanged(),\n      switchMap(term => this.searchService.search(term)),\n    ),\n    { initialValue: [] as string[] },\n  );\n}\n",
    "checks": [
     {
      "label": {
@@ -1225,11 +1249,11 @@
     ]
    },
    "task": {
-    "id": "Bangun CartStore (signal items privat, tampilan items readonly, count/total computed, add/remove/clear dengan update immutable) dan appConfig dengan provideZonelessChangeDetection(). Tambahkan komentar tentang penghapusan polyfill zone.js.",
-    "en": "Build CartStore (private items signal, readonly items view, count/total computed, add/remove/clear with immutable updates) and appConfig with provideZonelessChangeDetection(). Add a comment noting zone.js polyfill removal."
+    "id": "Bangun CartStore (signal items privat, tampilan items readonly, count/total computed, add/remove/clear dengan update immutable), component CartSummary OnPush yang membaca store, dan appConfig dengan provideZonelessChangeDetection().",
+    "en": "Build CartStore (private items signal, readonly items view, count/total computed, immutable add/remove/clear), an OnPush CartSummary component reading the store, and appConfig with provideZonelessChangeDetection()."
    },
    "starter": "export class CartStore {\n  items: { id: string; price: number; qty: number }[] = [];\n\n  add(item: { id: string; price: number; qty: number }): void {\n    this.items.push(item);\n  }\n}",
-   "solution": "import {\n  ApplicationConfig,\n  computed,\n  provideZonelessChangeDetection,\n  signal,\n} from '@angular/core';\n\ninterface CartItem { id: string; price: number; qty: number; }\n\nexport class CartStore {\n  private readonly itemsState = signal<CartItem[]>([]);\n  readonly items = this.itemsState.asReadonly();\n  readonly count = computed(() => this.itemsState().reduce((n, i) => n + i.qty, 0));\n  readonly total = computed(() => this.itemsState().reduce((n, i) => n + i.price * i.qty, 0));\n\n  add(item: CartItem): void {\n    this.itemsState.update(items => {\n      const existing = items.find(i => i.id === item.id);\n      return existing\n        ? items.map(i => (i.id === item.id ? { ...i, qty: i.qty + item.qty } : i))\n        : [...items, item];\n    });\n  }\n\n  remove(id: string): void {\n    this.itemsState.update(items => items.filter(i => i.id !== id));\n  }\n\n  clear(): void {\n    this.itemsState.set([]);\n  }\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideZonelessChangeDetection()],\n};\n// Zoneless checklist: remove \"zone.js\" from polyfills in angular.json;\n// every UI-visible mutation must go through a signal write (or markForCheck).",
+   "solution": "import {\n  ApplicationConfig,\n  ChangeDetectionStrategy,\n  Component,\n  computed,\n  provideZonelessChangeDetection,\n  signal,\n} from '@angular/core';\n\ninterface CartItem { id: string; price: number; qty: number; }\n\nexport class CartStore {\n  private readonly itemsState = signal<CartItem[]>([]);\n  readonly items = this.itemsState.asReadonly();\n  readonly count = computed(() => this.itemsState().reduce((n, i) => n + i.qty, 0));\n  readonly total = computed(() => this.itemsState().reduce((n, i) => n + i.price * i.qty, 0));\n\n  add(item: CartItem): void {\n    this.itemsState.update(items => {\n      const existing = items.find(i => i.id === item.id);\n      return existing\n        ? items.map(i => (i.id === item.id ? { ...i, qty: i.qty + item.qty } : i))\n        : [...items, item];\n    });\n  }\n\n  remove(id: string): void {\n    this.itemsState.update(items => items.filter(i => i.id !== id));\n  }\n\n  clear(): void {\n    this.itemsState.set([]);\n  }\n}\n\n@Component({\n  selector: 'app-cart-summary',\n  standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: '<p>{{ store.count() }} items, total {{ store.total() }}</p>',\n})\nexport class CartSummary {\n  constructor(readonly store: CartStore) {}\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideZonelessChangeDetection()],\n};\n// Zoneless checklist: remove \"zone.js\" from polyfills in angular.json;\n// every UI-visible mutation must go through a signal write (or markForCheck).",
    "checks": [
     {
      "label": {
@@ -1278,6 +1302,14 @@
      },
      "kind": "notContains",
      "pattern": ".push("
+    },
+    {
+     "label": {
+      "id": "Component OnPush membaca store",
+      "en": "OnPush component reads the store"
+     },
+     "kind": "regex",
+     "pattern": "changeDetection: ChangeDetectionStrategy\\.OnPush,[\\s\\S]*store\\.count\\(\\)"
     }
    ],
    "hints": {

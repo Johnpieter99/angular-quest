@@ -1,5 +1,5 @@
 /* Angular Quest Pro workspace model (pure logic, Node-tested).
-   Derives a multi-file workspace (.ts/.html/.css/.spec.ts) from legacy stage
+   Derives a multi-file workspace (.ts/.js/.html/.css/.spec.ts) from legacy stage
    data that only has starter/solution strings, and also honours an explicit
    stage.files field when curriculum provides one:
      files: [{ name, starter, solution }]  or  { "name.ts": {starter, solution} }
@@ -81,9 +81,20 @@
 
   function baseName(stage, starter, solution) {
     var both = starter + '\n' + solution;
-    if (/@Injectable/.test(both) && !/@Component/.test(both)) return 'challenge.service';
-    if (/@Pipe/.test(both) && !/@Component/.test(both)) return 'challenge.pipe';
-    if (/@Directive/.test(both) && !/@Component/.test(both)) return 'challenge.directive';
+    if (/@Component/.test(both)) return 'challenge.component';
+    /* Non-component stages get the file name their content really is:
+       a routes file is not a component, a guard is not a component. */
+    if (/bootstrapApplication|bootstrapModule/.test(both)) return 'main';
+    if (/\bRoutes\b|loadComponent|loadChildren|export const routes/.test(both)) return 'app.routes';
+    if (/CanActivateFn|CanMatchFn|CanDeactivateFn|CanActivateChildFn/.test(both)) return 'challenge.guard';
+    if (/HttpInterceptorFn|HttpInterceptor\b|intercept\s*\(/.test(both)) return 'challenge.interceptor';
+    if (/ValidatorFn|AsyncValidatorFn|ValidationErrors/.test(both)) return 'challenge.validator';
+    if (/ApplicationConfig|export const appConfig/.test(both)) return 'app.config';
+    if (/createAction|createReducer|createSelector/.test(both)) return 'challenge.store';
+    if (/@Injectable/.test(both)) return 'challenge.service';
+    if (/@Pipe/.test(both)) return 'challenge.pipe';
+    if (/@Directive/.test(both)) return 'challenge.directive';
+    if (/\b(Subject|BehaviorSubject|Observable|switchMap|mergeMap|concatMap|exhaustMap|forkJoin|combineLatest)\b/.test(both)) return 'challenge.stream';
     return 'challenge.component';
   }
 
@@ -123,6 +134,8 @@
     if (/\.spec\.ts$/.test(name)) return 'spec';
     if (/\.html$/.test(name)) return 'html';
     if (/\.css$/.test(name)) return 'css';
+    if (/\.js$/.test(name)) return 'js';
+    if (/\.json$/.test(name)) return 'json';
     return 'ts';
   }
 
@@ -139,7 +152,9 @@
     },
     html: '<!-- Template component ini. Tulis markup Angular di sini. -->\n',
     css: '/* Style component ini. Tulis CSS di sini. */\n',
-    spec: "// Unit test untuk stage ini. Tulis describe/it di sini.\n"
+    spec: "// Unit test untuk stage ini. Tulis describe/it di sini.\n",
+    js: "// JavaScript biasa untuk halaman ini.\n",
+    json: '{}\n'
   };
 
   /* Split one code string (starter, solution, or a legacy draft) into the
@@ -147,7 +162,7 @@
   function splitCode(stage, code, set, version) {
     code = code || '';
     set = set || fileSetFor(stage);
-    var base = (set[0].name.match(/^(.*?)(?:\.spec)?\.(?:ts|html|css)$/) || [])[1] || 'challenge.component';
+    var base = (set[0].name.match(/^(.*?)(?:\.spec)?\.(?:ts|js|json|html|css)$/) || [])[1] || 'challenge.component';
     var has = function (kind) { return set.some(function (f) { return f.kind === kind; }); };
     var nameOf = function (kind) {
       var f = set.filter(function (x) { return x.kind === kind; })[0];
@@ -209,6 +224,26 @@
     if (has('ts')) out[nameOf('ts')] = ts;
     set.forEach(function (f) { if (out[f.name] == null) out[f.name] = ''; });
     return out;
+  }
+
+  /* Apakah versi Angular terpilih benar-benar mengubah stage ini?
+     Panel/kalimat versi hanya ditampilkan bila jawabannya ya: stage belum
+     tersedia di versi itu, atau materi/starter/hint/reference/checker hasil
+     adaptasi berbeda dari sumber modernnya. F1-F4 (HTML/CSS/JS dan
+     TypeScript dasar) tidak memakai sintaks Angular, jadi selalu tidak. */
+  function versionAffectsStage(stage, version) {
+    if (!stage || !version) return false;
+    if (stage.id >= 1001 && stage.id <= 1004) return false;
+    if (parseFloat(stage.minVersion) > version) return true;
+    function canon(s, v) {
+      var a = v ? adaptedStage(s, v) : s;
+      var files = deriveFiles(a, v).map(function (f) {
+        return [f.name, f.starter, f.solution];
+      });
+      return JSON.stringify({ task: a.task, hints: a.hints,
+        example: a.example, checks: a.checks, files: files });
+    }
+    return canon(stage, version) !== canon(stage, null);
   }
 
   /* Full workspace for a stage: [{name, kind, starter, solution}] */
@@ -318,6 +353,7 @@
   function buildPreview(stage, derived, codes, lang) {
     var htmlFile = derived.filter(function (f) { return f.kind === 'html'; })[0];
     var cssFile = derived.filter(function (f) { return f.kind === 'css'; })[0];
+    var jsFile = derived.filter(function (f) { return f.kind === 'js'; })[0];
     var body = '';
     if (htmlFile && codes[htmlFile.name] && !/^<!--/.test(codes[htmlFile.name].trim())) {
       body = sanitizePreviewHtml(codes[htmlFile.name]);
@@ -332,9 +368,15 @@
         return '<div class="' + escapeHtml(c) + '">' + escapeHtml(c) + '</div>';
       }).join('\n') || '<p>CSS</p>';
     }
-    var note = lang === 'en'
-      ? 'Static preview of the .html + .css tabs. Angular logic/bindings are not executed here.'
-      : 'Preview statis tab .html + .css. Logika/binding Angular tidak dijalankan di sini.';
+    var note = jsFile
+      ? (lang === 'en'
+        ? 'Preview of your .html + .css + .js files. Click the button to see your JavaScript run.'
+        : 'Preview file .html + .css + .js kamu. Klik tombolnya untuk melihat JavaScript kamu jalan.')
+      : (lang === 'en'
+        ? 'Static preview of the .html + .css tabs. Angular logic/bindings are not executed here.'
+        : 'Preview statis tab .html + .css. Logika/binding Angular tidak dijalankan di sini.');
+    var js = jsFile ? String(codes[jsFile.name] || '')
+      .replace(/<\/script/gi, '<\\/script') : '';
     var css = cssFile ? String(codes[cssFile.name] || '').replace(/<\/style/gi, '<\\/style') : '';
     return '<!doctype html><html><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width, initial-scale=1"><style>' +
@@ -345,7 +387,9 @@
       '.aq-note{color:#526078;font-size:13px;border-top:1px solid #d8dee9;margin-top:16px;padding-top:8px}' +
       css + '</style></head><body>' +
       (body || '<p>' + escapeHtml(note) + '</p>') +
-      '<p class="aq-note">' + escapeHtml(note) + '</p></body></html>';
+      '<p class="aq-note">' + escapeHtml(note) + '</p>' +
+      (js ? '<script>' + js + '<\/script>' : '') +
+      '</body></html>';
   }
 
   /* ---- progress export / import (API key never leaves the browser) ---- */
@@ -632,22 +676,23 @@
     var n = parseInt(id, 10);
     return !isNaN(n) && n >= FOUNDATION_FIRST_ID && n < 2000;
   }
+  /* Prerequisite order, audited stage by stage: safe navigation/async
+     pipe (7) right after pipes/templates, standalone/bootstrap (51/52)
+     before component communication, Observable basics (41/42) before
+     lifecycle cleanup and HTTP work, functional guard/interceptor (54)
+     after guards and interceptors, and the responsive/design/performance
+     application stages (102-105) plus the modern-forms capstone (107)
+     after the performance/security block they build on. */
   var MAIN_LEARNING_ORDER = [
-    1, 2, 3, 6, 5, 8, 9, 4, 10,
-    11, 12, 13, 14, 16, 15, 17, 18, 19, 20, 71,
-    21, 53, 22, 23, 72, 51, 52, 54,
-    31, 32,
-    24, 25, 26, 28, 73,
-    41, 42, 61, 62, 27, 29, 30,
-    35, 36, 37, 38, 39, 33, 34, 40,
-    43, 44, 45, 46, 47, 48, 7, 49, 50,
-    58, 59, 55, 56, 57, 60,
-    63, 64, 65, 66, 67, 68, 69, 70, 107,
+    1, 2, 3, 6, 5, 8, 9, 4, 7, 10,
+    51, 52, 11, 12, 13, 41, 42, 14, 16, 15, 17, 18, 19, 20, 71,
+    21, 53, 22, 23, 72, 31, 32, 24, 25, 26, 28, 73, 61, 62, 27, 29, 30,
+    35, 36, 37, 38, 39, 33, 54, 34, 40, 43, 44, 45, 46, 47, 48, 49, 50,
+    58, 59, 55, 56, 57, 60, 63, 64, 65, 66, 67, 68, 69, 70,
     74, 75, 76, 77, 78, 79, 80,
-    102, 103, 104, 105,
     81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
-    91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
-    101, 106
+    102, 103, 104, 105, 107,
+    91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 106
   ];
   /* One sequential path for everyone: 24 foundation foundation steps, then the
      107 main stages in prerequisite order. The selected Angular version
@@ -673,34 +718,34 @@
     1: [1007, 1008], 2: [1009, 1010, 1011], 3: [1012, 1013],
     6: [2], 5: [1, 3], 8: [1003, 1004, 1005], 9: [8], 4: [1, 8],
     10: [1, 2, 3, 4, 6],
-    11: [1014, 1015], 12: [1014, 1016], 13: [11, 12], 14: [13],
+    11: [1014, 1015], 12: [1014, 1016], 13: [11, 12], 14: [13, 41],
     16: [11], 15: [13], 18: [11, 12, 1017], 17: [11, 13],
-    19: [15, 16], 20: [11, 12, 14, 16, 18], 71: [11, 12],
+    19: [15, 16], 20: [11, 12, 14, 16, 18], 71: [11, 12, 51],
     21: [1017], 22: [21, 53], 23: [21, 22], 72: [21],
-    31: [1018], 32: [31], 33: [31, 54, 29, 41, 61], 34: [31, 33, 24, 42],
+    31: [1018], 32: [31], 33: [31, 29, 41, 61], 34: [31, 33, 24, 42],
     35: [1019, 2], 36: [35, 8, 41], 37: [36, 41], 38: [36, 37], 39: [36, 8],
     40: [33, 34, 36, 39, 24, 25, 26],
-    24: [21, 52, 1020], 25: [24, 54], 26: [24], 27: [24, 42], 28: [22, 24],
+    24: [21, 52, 1020], 25: [24], 26: [24], 27: [24, 42], 28: [22, 24],
     29: [24, 25, 42, 61, 62], 30: [24, 25, 26, 27, 29, 61, 62], 73: [24, 72],
-    41: [24], 42: [41], 43: [42, 35], 44: [42], 45: [42, 21],
-    46: [41, 14], 47: [41, 26], 48: [42, 35], 7: [41, 47],
+    41: [1020], 42: [41], 43: [42, 35], 44: [42], 45: [42, 21],
+    46: [41, 14], 47: [41, 26], 48: [42, 35], 7: [5, 1020],
     49: [45, 42], 50: [43, 45, 46, 48],
-    51: [11, 12], 52: [51, 21], 53: [21], 54: [53, 1018, 1020],
+    51: [1007, 1014], 52: [51, 1017], 53: [21], 54: [53, 33, 25],
     58: [3, 51], 59: [58], 55: [11, 51], 56: [51], 57: [51, 32],
     60: [51, 52, 58],
     61: [1010], 62: [61], 63: [61, 62], 64: [11, 61], 65: [64, 12],
     66: [12, 61], 67: [61, 62], 68: [61, 41], 69: [61, 41],
-    70: [61, 62, 63, 67], 107: [36, 61, 64, 68],
+    70: [61, 62, 63, 67], 107: [36, 61, 64, 68, 104, 105],
     74: [71, 41], 75: [71], 76: [71], 77: [8, 71], 78: [71, 35],
     79: [71, 72], 80: [71, 72, 73, 74],
     102: [6], 103: [102], 104: [35, 102], 105: [102, 56],
     81: [17, 3, 4], 82: [32], 83: [32, 57], 84: [31, 51],
-    85: [84], 86: [56, 105], 87: [1, 24], 88: [87], 89: [29, 87],
+    85: [84], 86: [56], 87: [1, 24], 88: [87], 89: [29, 87],
     90: [81, 84, 87, 88, 89],
     91: [51, 21], 92: [91], 93: [11, 12, 103], 94: [45, 49, 70],
     95: [24, 8], 96: [24, 47], 97: [1, 35], 98: [21, 28],
     99: [32, 51, 92], 100: [91, 94, 95, 96],
-    101: [11, 12, 51], 106: [101, 102, 103, 104, 105]
+    101: [11, 12, 51], 106: [101]
   };
   var FOUNDATION_DEPENDENCIES = {
     1001: [], 1002: [1001], 1003: [1001], 1004: [1003],
@@ -1097,6 +1142,7 @@
   }
 
   var api = { deriveFiles: deriveFiles, splitCode: splitCode, draftFiles: draftFiles,
+    versionAffectsStage: versionAffectsStage,
     filesArray: filesArray, fileSetFor: fileSetFor, buildPreview: buildPreview,
     sanitizePreviewHtml: sanitizePreviewHtml, exportState: exportState,
     importState: importState, reviewQueue: reviewQueue, progressStats: progressStats,

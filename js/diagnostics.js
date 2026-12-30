@@ -205,6 +205,35 @@
     }
   }
 
+  /* File .js adalah JavaScript biasa (fondasi awal, sebelum TypeScript dan
+     Angular diajarkan): periksa sintaks JavaScript sungguhan dan tolak
+     sintaks TypeScript/Angular yang belum diajarkan di file ini. */
+  function analyzeJs(file, lang, problems) {
+    var code = file.code || '';
+    try {
+      /* Parse saja, tidak dijalankan. File config .js boleh memakai
+         import/export module; ubah ke bentuk script hanya untuk parse. */
+      var parseCode = code
+        .replace(/^\s*import[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+        .replace(/^\s*import\s+['"][^'"]+['"];?\s*$/gm, '')
+        .replace(/\bexport\s+default\b/g, 'const __defaultExport =')
+        .replace(/\bexport\s+(const|let|var|function|class)\b/g, '$1');
+      new Function(parseCode);
+    } catch (e) {
+      problems.push({ severity: 'error', source: 'structure', file: file.name,
+        range: firstMeaningfulRange(code),
+        message: msg(lang, 'Sintaks JavaScript belum benar: ' + e.message,
+                           'JavaScript syntax is not valid yet: ' + e.message) });
+    }
+    var tsSyntax = code.match(/\binterface\s+[A-Z]|:\s*(string|number|boolean)\b|@(Component|Injectable|NgModule)\b|from\s+['"]@angular\//);
+    if (tsSyntax) {
+      problems.push({ severity: 'error', source: 'structure', file: file.name,
+        range: rangeAt(code, tsSyntax.index, tsSyntax.index + tsSyntax[0].length),
+        message: msg(lang, 'Ini sintaks TypeScript/Angular, tetapi file ini JavaScript biasa (.js). TypeScript baru diajarkan di F3 dan Angular component di F7; di sini tulis JavaScript polos.',
+                           'This is TypeScript/Angular syntax, but this file is plain JavaScript (.js). TypeScript starts in F3 and Angular components in F7; write plain JavaScript here.') });
+    }
+  }
+
   function analyzeTs(file, allFiles, lang, problems) {
     var code = file.code;
     var joined = allFiles.map(function (f) { return f.code; }).join('\n');
@@ -322,6 +351,15 @@
     }
     if (/\.html$/.test(file.name)) analyzeHtml(file, lang, problems);
     else if (/\.css$/.test(file.name)) analyzeCss(file, lang, problems);
+    else if (/\.js$/.test(file.name)) analyzeJs(file, lang, problems);
+    else if (/\.json$/.test(file.name)) {
+      try { JSON.parse(file.code || '{}'); } catch (e) {
+        problems.push({ severity: 'error', source: 'syntax', file: file.name,
+          range: rangeAt(file.code, 0, Math.min(1, file.code.length)),
+          message: msg(lang, 'File JSON ini belum valid: ' + e.message,
+                             'This JSON file is not valid yet: ' + e.message) });
+      }
+    }
     else analyzeTs(file, allFiles, lang, problems);
     /* template markup living inside a .ts file gets the HTML checks too,
        scoped to template string literals so generics like Observable<User[]>
@@ -374,6 +412,7 @@
   function versionProblems(stage, files, lang, selectedVersion, problems) {
     if (!selectedVersion) return;
     files.forEach(function (file) {
+      if (/\.js$/.test(file.name)) return; /* JavaScript polos: bukan fitur Angular */
       var clean = Checker && /\.ts$/.test(file.name)
         ? Checker.blankCodeStrings(file.code)
         : (Checker ? Checker.stripComments(file.code) : file.code);
@@ -527,7 +566,7 @@
                                  'Answers inside comments do not count. Write real code outside the comment.') });
           }
         });
-        (/\.ts$/.test(file.name) ? Checker.cheatStrings(stage, file.code) : []).forEach(function (s) {
+        (/\.(ts|js)$/.test(file.name) ? Checker.cheatStrings(stage, file.code) : []).forEach(function (s) {
           problems.push({ severity: 'error', source: 'cheat', file: file.name,
             range: rangeAt(file.code, s.start, Math.min(s.end, s.start + 40)),
             message: msg(lang, 'Jawaban disembunyikan di dalam string tidak dihitung. Tulis sebagai kode sungguhan.',

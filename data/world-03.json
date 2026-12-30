@@ -100,14 +100,6 @@
     },
     {
      "label": {
-      "id": "token property dan setToken",
-      "en": "token property and setToken"
-     },
-     "kind": "regex",
-     "pattern": "token: string \\| null = null;[\\s\\S]*setToken\\(value: string\\)"
-    },
-    {
-     "label": {
       "id": "clearToken mengosongkan",
       "en": "clearToken clears it"
      },
@@ -121,6 +113,14 @@
      },
      "kind": "contains",
      "pattern": "constructor(public session: SessionService)"
+    },
+    {
+     "label": {
+      "id": "Tidak ada providers SessionService ganda",
+      "en": "No duplicate SessionService providers"
+     },
+     "kind": "notContains",
+     "pattern": "providers: [SessionService]"
     }
    ],
    "hints": {
@@ -205,11 +205,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi kode: buat InjectionToken<string> bernama API_URL, sediakan nilainya di appConfig dengan useValue, lalu ProductService menginjeksinya dengan inject(API_URL) dan memakai untuk membangun endpoint products.",
-    "en": "Complete the code: create an InjectionToken<string> named API_URL, provide its value in appConfig with useValue, then let ProductService inject it with inject(API_URL) and use it to build the products endpoint."
+    "id": "Lengkapi kode: buat InjectionToken<string> bernama API_URL, sediakan nilainya di appConfig dengan useValue, lalu ProductService menginjeksinya secara opsional dengan inject(API_URL, { optional: true }) dan nilai cadangan, untuk membangun endpoint products.",
+    "en": "Complete the code: create an InjectionToken<string> named API_URL, provide its value in appConfig with useValue, then let ProductService inject it optionally with inject(API_URL, { optional: true }) and a fallback value to build the products endpoint."
    },
    "starter": "import { ApplicationConfig, Injectable, InjectionToken, inject } from '@angular/core';\n\n// TODO: export const API_URL = ...\n\n@Injectable({ providedIn: 'root' })\nexport class ProductService {\n  // TODO: inject API_URL and build endpoint\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    // TODO: provide API_URL\n  ]\n};",
-   "solution": "import { ApplicationConfig, Injectable, InjectionToken, inject } from '@angular/core';\n\nexport const API_URL = new InjectionToken<string>('API_URL');\n\n@Injectable({ providedIn: 'root' })\nexport class ProductService {\n  private readonly apiUrl = inject(API_URL);\n  readonly productsEndpoint = `${this.apiUrl}/products`;\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    { provide: API_URL, useValue: 'https://api.example.com' }\n  ]\n};",
+   "solution": "import { ApplicationConfig, Injectable, InjectionToken, inject } from '@angular/core';\n\nexport const API_URL = new InjectionToken<string>('API_URL');\n\n@Injectable({ providedIn: 'root' })\nexport class ProductService {\n  private readonly apiUrl = inject(API_URL, { optional: true }) ?? 'https://api.example.com';\n  readonly productsEndpoint = `${this.apiUrl}/products`;\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    { provide: API_URL, useValue: 'https://api.example.com' }\n  ]\n};",
    "checks": [
     {
      "label": {
@@ -233,7 +233,7 @@
       "en": "service injects the token"
      },
      "kind": "contains",
-     "pattern": "inject(API_URL)"
+     "pattern": "inject(API_URL, { optional: true })"
     },
     {
      "label": {
@@ -369,6 +369,14 @@
      },
      "kind": "regex",
      "pattern": "multi: true \\},\\s*\\n\\s*\\{ provide: VALIDATORS"
+    },
+    {
+     "label": {
+      "id": "Validator required dan email terdaftar",
+      "en": "required and email validators registered"
+     },
+     "kind": "regex",
+     "pattern": "provide: VALIDATORS, useValue: \\{ name: 'required' \\}, multi: true \\},\\s*\\n\\s*\\{ provide: VALIDATORS, useValue: \\{ name: 'email' \\}, multi: true \\}"
     }
    ],
    "hints": {
@@ -453,11 +461,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki kode: aktifkan provideHttpClient() di appConfig, ubah get<any> menjadi get<Product[]>, dan bangun params category serta page memakai HttpParams, bukan template string.",
-    "en": "Fix the code: enable provideHttpClient() in appConfig, change get<any> to get<Product[]>, and build category and page params with HttpParams instead of a template string."
+    "id": "Perbaiki kode: aktifkan provideHttpClient() di appConfig, ubah get<any> menjadi get<Product[]>, bangun params category serta page memakai HttpParams, dan kirim header Accept: application/json memakai HttpHeaders.",
+    "en": "Fix the code: enable provideHttpClient() in appConfig, change get<any> to get<Product[]>, build category and page params with HttpParams, and send an Accept: application/json header with HttpHeaders."
    },
    "starter": "import { ApplicationConfig, Injectable, inject } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\nimport { Observable } from 'rxjs';\n\nexport interface Product { id: number; name: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n\n  list(category: string, page: number): Observable<any> {\n    return this.http.get<any>(`/api/products?category=${category}&page=${page}`);\n  }\n}\n\nexport const appConfig: ApplicationConfig = { providers: [] };\n",
-   "solution": "import { ApplicationConfig, Injectable, inject } from '@angular/core';\nimport { HttpClient, HttpParams, provideHttpClient } from '@angular/common/http';\nimport { Observable } from 'rxjs';\n\nexport interface Product { id: number; name: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n\n  list(category: string, page: number): Observable<Product[]> {\n    const params = new HttpParams()\n      .set('category', category)\n      .set('page', page);\n    return this.http.get<Product[]>('/api/products', { params });\n  }\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideHttpClient()]\n};\n",
+   "solution": "import { ApplicationConfig, Injectable, inject } from '@angular/core';\nimport { HttpClient, HttpHeaders, HttpParams, provideHttpClient } from '@angular/common/http';\nimport { Observable } from 'rxjs';\n\nexport interface Product { id: number; name: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n\n  list(category: string, page: number): Observable<Product[]> {\n    const params = new HttpParams()\n      .set('category', category)\n      .set('page', page);\n    const headers = new HttpHeaders({ Accept: 'application/json' });\n    return this.http.get<Product[]>('/api/products', { params, headers });\n  }\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideHttpClient()]\n};\n",
    "checks": [
     {
      "label": {
@@ -473,7 +481,7 @@
       "en": "typed Product[] GET"
      },
      "kind": "contains",
-     "pattern": "this.http.get<Product[]>('/api/products', { params })"
+     "pattern": "this.http.get<Product[]>('/api/products', { params, headers })"
     },
     {
      "label": {
@@ -498,6 +506,14 @@
      },
      "kind": "contains",
      "pattern": "Observable<Product[]>"
+    },
+    {
+     "label": {
+      "id": "Header Accept JSON",
+      "en": "Accept JSON header"
+     },
+     "kind": "contains",
+     "pattern": "new HttpHeaders({ Accept: 'application/json' })"
     }
    ],
    "hints": {
@@ -921,8 +937,8 @@
   {
    "id": 28,
    "title": {
-    "id": "Environment dan konfigurasi runtime",
-    "en": "Environment and runtime configuration"
+    "id": "Environment dan konfigurasi aplikasi",
+    "en": "Environment and app configuration"
    },
    "minVersion": 15,
    "type": "complete",
@@ -1036,8 +1052,8 @@
       "id": "tidak ada secret/API key di konfigurasi frontend",
       "en": "no secret/API key in frontend configuration"
      },
-     "kind": "regex",
-     "pattern": "^(?![\\s\\S]*\\b(api[_-]?key|secret|password|private[_-]?key)\\b)[\\s\\S]*$",
+     "kind": "notContains",
+     "pattern": "(?i)\\b(api[_-]?key|secret|password|private[_-]?key)\\s*[:=]\\s*['\\\"][^'\\\"]+['\\\"]",
      "flags": "i"
     }
    ],
@@ -1174,6 +1190,22 @@
      },
      "kind": "regex",
      "pattern": "logout\\(\\): void \\{\\s*\\n\\s*this\\.accessToken\\.set\\(null\\);"
+    },
+    {
+     "label": {
+      "id": "Login menyimpan token ke signal",
+      "en": "Login stores the token in the signal"
+     },
+     "kind": "contains",
+     "pattern": "tap(result => this.accessToken.set(result.accessToken))"
+    },
+    {
+     "label": {
+      "id": "Refresh gagal logout",
+      "en": "Failed refresh logs out"
+     },
+     "kind": "regex",
+     "pattern": "error: \\(\\) => \\{\\s*this\\.refreshing\\$ = null;\\s*this\\.logout\\(\\);"
     }
    ],
    "hints": {
@@ -1309,6 +1341,30 @@
      },
      "kind": "regex",
      "pattern": "post<Product>\\('/api/products', \\{ name, price \\}\\)\\.pipe\\(\\s*\\n\\s*tap\\(\\(\\) => \\{\\s*\\n\\s*this\\.cache\\$ = null;"
+    },
+    {
+     "label": {
+      "id": "shareReplay cache",
+      "en": "shareReplay cache"
+     },
+     "kind": "contains",
+     "pattern": "shareReplay(1)"
+    },
+    {
+     "label": {
+      "id": "Retry hanya status 0 atau 5xx",
+      "en": "Retry only status 0 or 5xx"
+     },
+     "kind": "regex",
+     "pattern": "error\\.status === 0 \\|\\| error\\.status >= 500"
+    },
+    {
+     "label": {
+      "id": "Loading dinyalakan saat load",
+      "en": "Loading turned on during load"
+     },
+     "kind": "contains",
+     "pattern": "this.loading.set(true);"
     }
    ],
    "hints": {

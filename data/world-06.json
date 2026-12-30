@@ -77,8 +77,8 @@
     "id": "Lengkapi ProfileCard sebagai component standalone yang mengimpor RouterLink. Kerjakan di editor, lalu cek sampai semua kriteria lulus dan diagnostik bersih.",
     "en": "Complete ProfileCard as a standalone component importing RouterLink. Do it in the editor, then check until every criterion passes and diagnostics are clean."
    },
-   "starter": "@NgModule({ declarations: [ProfileCard] })\n// TODO: convert to standalone",
-   "solution": "@Component({\n  selector: 'app-profile-card',\n  standalone: true,\n  imports: [RouterLink],\n  template: '<a routerLink=\"/profile\">Profile</a>'\n})\nexport class ProfileCard {}",
+   "starter": "import { Component, NgModule } from '@angular/core';\nimport { RouterModule } from '@angular/router';\n\n@Component({\n  selector: 'app-profile-card',\n  template: '<a routerLink=\"/profile\">Profile</a>'\n})\nexport class ProfileCard {}\n\n@NgModule({ declarations: [ProfileCard], imports: [RouterModule] })\nexport class ProfileCardModule {}\n// TODO: convert to standalone\n",
+   "solution": "import { Component } from '@angular/core';\nimport { RouterLink } from '@angular/router';\n\n@Component({\n  selector: 'app-profile-card',\n  standalone: true,\n  imports: [RouterLink],\n  template: '<a routerLink=\"/profile\">Profile</a>'\n})\nexport class ProfileCard {}\n",
    "checks": [
     {
      "label": {
@@ -312,11 +312,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki UserPage: ganti constructor injection menjadi field inject() untuk HttpClient dan ActivatedRoute. Kerjakan di editor, lalu cek sampai semua kriteria lulus dan diagnostik bersih.",
-    "en": "Fix UserPage: replace constructor injection with inject() fields for HttpClient and ActivatedRoute. Do it in the editor, then check until every criterion passes and diagnostics are clean."
+    "id": "Perbaiki UserPage: ganti constructor injection menjadi field inject() untuk HttpClient dan ActivatedRoute, lalu tulis fungsi pabrik userPageDeps() yang mengambil keduanya dengan inject() di konteks injeksi.",
+    "en": "Fix UserPage: replace constructor injection with inject() fields for HttpClient and ActivatedRoute, then write a userPageDeps() factory function taking both with inject() in an injection context."
    },
-   "starter": "export class UserPage {\n  constructor(private http: HttpClient, private route: ActivatedRoute) {}\n}",
-   "solution": "export class UserPage {\n  private http = inject(HttpClient);\n  private route = inject(ActivatedRoute);\n}",
+   "starter": "import { HttpClient } from '@angular/common/http';\nimport { ActivatedRoute } from '@angular/router';\n\nexport class UserPage {\n  constructor(private http: HttpClient, private route: ActivatedRoute) {}\n}\n",
+   "solution": "import { HttpClient } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { ActivatedRoute } from '@angular/router';\n\nexport class UserPage {\n  private http = inject(HttpClient);\n  private route = inject(ActivatedRoute);\n}\n\nexport function userPageDeps() {\n  return { http: inject(HttpClient), route: inject(ActivatedRoute) };\n}\n",
    "checks": [
     {
      "label": {
@@ -349,6 +349,14 @@
      },
      "kind": "contains",
      "pattern": "private http ="
+    },
+    {
+     "label": {
+      "id": "Fungsi pabrik inject",
+      "en": "Factory function inject"
+     },
+     "kind": "regex",
+     "pattern": "export function userPageDeps\\(\\) \\{\\s*return \\{ http: inject\\(HttpClient\\), route: inject\\(ActivatedRoute\\) \\};"
     }
    ],
    "hints": {
@@ -438,8 +446,8 @@
     "id": "Lengkapi authGuard (CanActivateFn, redirect /login) dan authInterceptor (HttpInterceptorFn). Interceptor hanya meng-clone header Authorization Bearer untuk request relatif /api/ atau origin https://api.example.com, bukan semua URL.",
     "en": "Complete authGuard (CanActivateFn, redirect /login) and authInterceptor (HttpInterceptorFn). The interceptor clones the Bearer Authorization header only for relative /api/ requests or the https://api.example.com origin, not every URL."
    },
-   "starter": "// TODO: functional guard and interceptor",
-   "solution": "export const authGuard: CanActivateFn = () =>\n  inject(AuthService).isLoggedIn || inject(Router).createUrlTree(['/login']);\n\nconst API_ORIGIN = 'https://api.example.com';\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const isOwnApi = req.url.startsWith('/api/') ||\n    (() => { try { return new URL(req.url).origin === API_ORIGIN; } catch { return false; } })();\n  if (!isOwnApi) return next(req);\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${inject(AuthService).token}` }\n  }));\n};\n",
+   "starter": "import { CanActivateFn } from '@angular/router';\nimport { HttpInterceptorFn } from '@angular/common/http';\n\n// TODO: functional guard and interceptor\n",
+   "solution": "import { inject } from '@angular/core';\nimport { CanActivateFn, Router } from '@angular/router';\nimport { HttpInterceptorFn } from '@angular/common/http';\n\nexport abstract class AuthService {\n  abstract isLoggedIn: boolean;\n  abstract token: string | null;\n}\n\nexport const authGuard: CanActivateFn = () =>\n  inject(AuthService).isLoggedIn || inject(Router).createUrlTree(['/login']);\n\nconst API_ORIGIN = 'https://api.example.com';\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const isOwnApi = req.url.startsWith('/api/') ||\n    (() => { try { return new URL(req.url).origin === API_ORIGIN; } catch { return false; } })();\n  const token = inject(AuthService).token;\n  if (!isOwnApi || !token) return next(req);\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${token}` }\n  }));\n};\n",
    "checks": [
     {
      "label": {
@@ -467,27 +475,35 @@
     },
     {
      "label": {
-      "id": "Clone header Bearer",
-      "en": "Clones with Bearer header"
-     },
-     "kind": "regex",
-     "pattern": "req\\.clone\\([\\s\\S]*Authorization: `Bearer "
-    },
-    {
-     "label": {
-      "id": "TODO selesai",
-      "en": "TODO removed"
-     },
-     "kind": "notContains",
-     "pattern": "TODO"
-    },
-    {
-     "label": {
-      "id": "token hanya untuk origin API sendiri",
-      "en": "token only for your own API origin"
+      "id": "Request relatif /api/ dikenali",
+      "en": "Relative /api/ request recognised"
      },
      "kind": "contains",
-     "pattern": "new URL(req.url).origin"
+     "pattern": "req.url.startsWith('/api/')"
+    },
+    {
+     "label": {
+      "id": "Token hanya untuk origin API sendiri",
+      "en": "Token only for own API origin"
+     },
+     "kind": "contains",
+     "pattern": "new URL(req.url).origin === API_ORIGIN"
+    },
+    {
+     "label": {
+      "id": "Token kosong tidak dikirim",
+      "en": "Empty token is not sent"
+     },
+     "kind": "contains",
+     "pattern": "if (!isOwnApi || !token) return next(req);"
+    },
+    {
+     "label": {
+      "id": "Clone header Bearer",
+      "en": "Clone Bearer header"
+     },
+     "kind": "regex",
+     "pattern": "req\\.clone\\(\\{\\s*\\n\\s*setHeaders: \\{ Authorization: `Bearer \\$\\{token\\}` \\}"
     }
    ],
    "hints": {
@@ -573,8 +589,8 @@
     "id": "Lengkapi Badge: title required, disabled dengan booleanAttribute, count dengan numberAttribute. Kerjakan di editor, lalu cek sampai semua kriteria lulus dan diagnostik bersih.",
     "en": "Complete Badge: required title, disabled with booleanAttribute, count with numberAttribute. Do it in the editor, then check until every criterion passes and diagnostics are clean."
    },
-   "starter": "export class Badge {\n  @Input() title = '';\n  @Input() disabled = false;\n  @Input() count = 0;\n}",
-   "solution": "export class Badge {\n  @Input({ required: true }) title!: string;\n  @Input({ transform: booleanAttribute }) disabled = false;\n  @Input({ transform: numberAttribute }) count = 0;\n}",
+   "starter": "import { Component, Input } from '@angular/core';\n\n@Component({ selector: 'app-badge', standalone: true, template: '<span>{{ title }}</span>' })\nexport class Badge {\n  @Input() title = '';\n}\n",
+   "solution": "import { Component, Input, booleanAttribute, numberAttribute } from '@angular/core';\n\n@Component({ selector: 'app-badge', standalone: true, template: '<span>{{ title }}</span>' })\nexport class Badge {\n  @Input({ required: true }) title!: string;\n  @Input({ transform: booleanAttribute }) disabled = false;\n  @Input({ transform: numberAttribute }) count = 0;\n}",
    "checks": [
     {
      "label": {
@@ -689,11 +705,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki hero: impor NgOptimizedImage, pakai ngSrc 1200x630 dengan priority. Kerjakan di editor, lalu cek sampai semua kriteria lulus dan diagnostik bersih.",
-    "en": "Fix the hero: import NgOptimizedImage, use ngSrc at 1200x630 with priority. Do it in the editor, then check until every criterion passes and diagnostics are clean."
+    "id": "Perbaiki hero: impor NgOptimizedImage, pakai ngSrc 1200x630 dengan priority dan ngSrcset 600w/1200w.",
+    "en": "Fix the hero: import NgOptimizedImage, use ngSrc 1200x630 with priority and an ngSrcset of 600w/1200w."
    },
    "starter": "@Component({ standalone: true, template: '<img src=\"/hero.jpg\" alt=\"Hero\">' })\nexport class Hero {}",
-   "solution": "@Component({\n  standalone: true,\n  imports: [NgOptimizedImage],\n  template: '<img ngSrc=\"/hero.jpg\" width=\"1200\" height=\"630\" priority alt=\"Hero\">'\n})\nexport class Hero {}",
+   "solution": "import { Component } from '@angular/core';\nimport { NgOptimizedImage } from '@angular/common';\n\n@Component({\n  standalone: true,\n  imports: [NgOptimizedImage],\n  template: '<img ngSrc=\"/hero.jpg\" width=\"1200\" height=\"630\" priority alt=\"Hero\" ngSrcset=\"600w, 1200w\">'\n})\nexport class Hero {}",
    "checks": [
     {
      "label": {
@@ -734,6 +750,14 @@
      },
      "kind": "notContains",
      "pattern": "src=\"/hero.jpg\""
+    },
+    {
+     "label": {
+      "id": "srcset responsive",
+      "en": "Responsive srcset"
+     },
+     "kind": "contains",
+     "pattern": "ngSrcset=\"600w, 1200w\""
     }
    ],
    "hints": {
@@ -840,11 +864,11 @@
     },
     {
      "label": {
-      "id": "Loading minimum",
-      "en": "Loading minimum"
+      "id": "Blok loading",
+      "en": "Loading block"
      },
      "kind": "contains",
-     "pattern": "@loading (minimum 300ms)"
+     "pattern": "@loading"
     },
     {
      "label": {
@@ -943,11 +967,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki template: @if untuk user, @for items dengan track item.id, dan @empty untuk daftar kosong.",
-    "en": "Fix the template: @if for user, @for over items with track item.id, and @empty for the empty list."
+    "id": "Perbaiki template: @if/@else untuk user atau tamu, @for items dengan track item.id, dan @empty untuk daftar kosong.",
+    "en": "Fix the template: @if/@else for the user or a guest, @for items with track item.id, and @empty for an empty list."
    },
    "starter": "<p *ngIf=\"user\">Hello {{ user.name }}</p>\n<ul><li *ngFor=\"let item of items\">{{ item.name }}</li></ul>",
-   "solution": "@if (user) { <p>Hello {{ user.name }}</p> }\n<ul>\n  @for (item of items; track item.id) {\n    <li>{{ item.name }}</li>\n  } @empty {\n    <li>No items yet.</li>\n  }\n</ul>",
+   "solution": "@if (user) { <p>Hello {{ user.name }}</p> } @else { <p>Hello, guest</p> }\n<ul>\n  @for (item of items; track item.id) {\n    <li>{{ item.name }}</li>\n  } @empty {\n    <li>No items yet.</li>\n  }\n</ul>",
    "checks": [
     {
      "label": {
@@ -988,6 +1012,14 @@
      },
      "kind": "notContains",
      "pattern": "*ngFor"
+    },
+    {
+     "label": {
+      "id": "@else untuk tamu",
+      "en": "@else for guests"
+     },
+     "kind": "contains",
+     "pattern": "@else { <p>Hello, guest</p> }"
     }
    ],
    "hints": {
@@ -1201,7 +1233,7 @@
     "en": "Migrate OrdersPage: standalone importing RouterLink, inject(OrderApi), required title input, template @for over orders tracking order.id with @empty, no NgModule or *ngFor."
    },
    "starter": "@NgModule({ declarations: [OrdersPage] })\nexport class OrdersModule {}\n// template: <li *ngFor=\"let order of orders\">{{ order.id }}</li>",
-   "solution": "@Component({\n  selector: 'app-orders',\n  standalone: true,\n  imports: [RouterLink],\n  template: `\n    <h1>{{ title }}</h1>\n    @for (order of orders; track order.id) {\n      <a routerLink=\"/orders/{{ order.id }}\">{{ order.id }}</a>\n    } @empty {\n      <p>No orders yet.</p>\n    }`\n})\nexport class OrdersPage {\n  @Input({ required: true }) title!: string;\n  private api = inject(OrderApi);\n  orders: Order[] = [];\n}",
+   "solution": "import { Component, Input, inject } from '@angular/core';\nimport { RouterLink } from '@angular/router';\nimport { Observable } from 'rxjs';\n\nexport interface Order { id: number; }\nexport abstract class OrderApi { abstract list(): Observable<Order[]>; }\n\n@Component({\n  selector: 'app-orders',\n  standalone: true,\n  imports: [RouterLink],\n  template: `\n    <h1>{{ title }}</h1>\n    @for (order of orders; track order.id) {\n      <a routerLink=\"/orders/{{ order.id }}\">{{ order.id }}</a>\n    } @empty {\n      <p>No orders yet.</p>\n    }`\n})\nexport class OrdersPage {\n  @Input({ required: true }) title!: string;\n  private api = inject(OrderApi);\n  orders: Order[] = [];\n}",
    "checks": [
     {
      "label": {
@@ -1250,6 +1282,22 @@
      },
      "kind": "notContains",
      "pattern": "NgModule"
+    },
+    {
+     "label": {
+      "id": "RouterLink diimpor component",
+      "en": "RouterLink imported by the component"
+     },
+     "kind": "regex",
+     "pattern": "imports: \\[[^\\]]*RouterLink[^\\]]*\\]"
+    },
+    {
+     "label": {
+      "id": "Tanpa *ngFor",
+      "en": "No *ngFor"
+     },
+     "kind": "notContains",
+     "pattern": "*ngFor"
     }
    ],
    "hints": {

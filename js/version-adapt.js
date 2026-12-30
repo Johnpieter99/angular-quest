@@ -306,10 +306,11 @@
       var body = code.slice(cls.open + 1, cls.close);
       var injections = [];
       body = body.replace(
-        /^([ \t]*)(?:(private|protected|public)\s+)?(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*=\s*inject\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*;[ \t]*\n?/gm,
-        function (whole, indent, visibility, name, token) {
+        /^([ \t]*)(?:(private|protected|public)\s+)?(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*=\s*inject\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:,\s*\{\s*optional:\s*true\s*\})?\s*\)\s*(?:\?\?\s*('[^']*'|"[^"]*"))?\s*;[ \t]*\n?/gm,
+        function (whole, indent, visibility, name, token, fallback) {
           injections.push({ indent: indent, visibility: visibility || 'private',
-            name: name, token: token });
+            name: name, token: token, fallback: fallback || null,
+            optional: /optional:\s*true/.test(whole) });
           return '';
         });
       out += code.slice(last, cls.open + 1);
@@ -317,18 +318,23 @@
         any = true;
         var params = injections.map(function (inj) {
           if (/^[A-Z][A-Z0-9_]+$/.test(inj.token)) {
-            return '@Inject(' + inj.token + ') ' + inj.visibility + ' ' + inj.name + ': string';
+            return (inj.optional ? '@Optional() ' : '') + '@Inject(' + inj.token + ') ' +
+              inj.visibility + ' ' + inj.name + ': string' + (inj.optional ? ' | null' : '');
           }
           return inj.visibility + ' ' + inj.name + ': ' + inj.token;
         }).join(', ');
+        var fallbacks = injections.filter(function (inj) { return inj.fallback; })
+          .map(function (inj) { return 'this.' + inj.name + ' ??= ' + inj.fallback + ';'; }).join(' ');
         var ctor = body.match(/constructor\s*\(([^)]*)\)\s*\{/);
         if (ctor) {
           var existing = ctor[1].trim();
           body = body.replace(ctor[0],
-            'constructor(' + (existing ? existing + ', ' : '') + params + ') {');
+            'constructor(' + (existing ? existing + ', ' : '') + params + ') {' +
+            (fallbacks ? ' ' + fallbacks : ''));
         } else {
           var indent = injections[0].indent || '  ';
-          body = '\n' + indent + 'constructor(' + params + ') {}\n' + body;
+          body = '\n' + indent + 'constructor(' + params + ') {' +
+            (fallbacks ? ' ' + fallbacks + ' ' : '') + '}\n' + body;
         }
       }
       out += body + '}';
@@ -549,7 +555,10 @@
           var parts = splitTopLevel(obj);
           var hasImports = parts.some(function (part) { return /^imports\s*:/.test(part); });
           var hasStandalone = parts.some(function (part) { return /^standalone\s*:/.test(part); });
-          if (hasImports && !hasStandalone) {
+          if (!hasStandalone) {
+            /* Angular 14-18 default standalone:false; modern source relies
+               on the Angular 19+ default true, so state it explicitly.
+               This also makes child components importable by parents. */
             parts.unshift('standalone: true');
             inner = inner.slice(0, brace + 1) + ' ' + parts.join(', ') + ' ' +
               inner.slice(objClose);
@@ -593,6 +602,68 @@
         'imports: [HttpClientModule]');
     }
     return code;
+  }
+
+  /* Era template directives need their module in the component imports:
+     *ngIf/*ngFor need CommonModule (14-16, and 17-18 when written
+     directly), ngModel needs FormsModule, [formGroup] needs
+     ReactiveFormsModule, routerLink/router-outlet need RouterLink/
+     RouterOutlet. The HTML often lives in a separate file from the
+     component, so this runs with whole-stage context. */
+  function addComponentImports(code, names) {
+    if (!names.length || !/@Component\s*\(/.test(code)) return code;
+    var sources = { CommonModule: '@angular/common', FormsModule: '@angular/forms',
+      ReactiveFormsModule: '@angular/forms', RouterLink: '@angular/router',
+      RouterOutlet: '@angular/router' };
+    names.forEach(function (name) {
+      if (sources[name]) code = addImportNames(code, [name], sources[name]);
+    });
+    var re = /@Component\s*\(/g, m, out = '', last = 0;
+    while ((m = re.exec(code)) !== null) {
+      var open = re.lastIndex - 1;
+      var close = matchBracket(code, open);
+      if (close === -1) break;
+      var inner = code.slice(open + 1, close);
+      var brace = inner.indexOf('{');
+      if (brace !== -1) {
+        var objClose = matchBracket(inner, brace);
+        if (objClose !== -1) {
+          var obj = inner.slice(brace + 1, objClose);
+          var parts = splitTopLevel(obj);
+          if (!parts.some(function (part) { return /^standalone\s*:\s*false/.test(part); })) {
+            var idx = -1;
+            parts.forEach(function (part, i) { if (/^imports\s*:/.test(part)) idx = i; });
+            if (idx === -1) {
+              parts.push('imports: [' + names.join(', ') + ']');
+            } else {
+              var list = parts[idx].match(/\[([\s\S]*)\]/);
+              var have = list ? splitTopLevel(list[1]).map(function (x) { return x.trim(); }).filter(Boolean) : [];
+              names.forEach(function (name) { if (have.indexOf(name) === -1) have.push(name); });
+              parts[idx] = 'imports: [' + have.join(', ') + ']';
+            }
+            inner = inner.slice(0, brace + 1) + ' ' + parts.join(', ') + ' ' + inner.slice(objClose);
+          }
+        }
+      }
+      out += code.slice(last, open + 1) + inner + ')';
+      last = close + 1;
+      re.lastIndex = last;
+    }
+    return out + code.slice(last);
+  }
+
+  function eraImportsFor(stageText, version) {
+    if (version < 14 || version >= 19) return [];
+    var names = [];
+    if (/\*ngIf|\*ngFor|\[ngClass\]|\[ngStyle\]|\*ngSwitch/.test(stageText) &&
+        names.indexOf('CommonModule') === -1) names.push('CommonModule');
+    if (/\[\(ngModel\)\]|ngModel/.test(stageText)) names.push('FormsModule');
+    if (/\[formGroup\]|formControlName|formGroupName|formArrayName/.test(stageText)) {
+      names.push('ReactiveFormsModule');
+    }
+    if (/routerLink/.test(stageText)) names.push('RouterLink');
+    if (/router-outlet/.test(stageText)) names.push('RouterOutlet');
+    return names;
   }
 
   function adaptCode(code, version) {
@@ -655,6 +726,9 @@
       out = out.replace(/\bNonNullableFormBuilder\b/g, 'FormBuilder');
       out = removeImportNames(out, ['standalone']);
     }
+    if (version < 14 && /bootstrapModule\(AppModule\)/.test(out)) {
+      out = removeImportNames(out, ['AppComponent']);
+    }
     out = fixHttpClientProviders(out, version);
     out = ensureStandaloneImports(out, version);
     return cleanup(out);
@@ -668,11 +742,16 @@
     if (version < 14) {
       out = out.replace(/bootstrapApplication\(AppComponent\)/g,
         'bootstrapModule(AppModule)');
-      out = out.replace(/inject\(([A-Z][A-Z0-9_]+)\)/g, '@Inject($1)');
+      out = out.replace(/menyalakan AppComponent/g, 'menyalakan AppModule')
+        .replace(/start AppComponent/g, 'start AppModule');
+      out = out.replace(/import \{ AppComponent \}/g, 'import { AppModule }');
+      out = out.replace(/inject\(([A-Z][A-Z0-9_]+)(?:,\s*\{\s*optional:\s*true\s*\})?\)/g, '@Inject($1)');
       out = out.replace(/inject\((\w+)\)/g, ': $1)');
       out = out.replace(/,\s*standalone:\s*true/g, '');
+      out = out.replace(/^standalone:\s*true$/g, 'selector:');
       out = out.replace(/standalone:\s*true,\s*/g, '');
-      out = out.replace(/imports:\s*\[([A-Za-z_$][\w$]*)\]/g, 'declarations: [$1,');
+      out = out.replace(/imports:\s*\[([A-Za-z_$][\w$]*)\]/g, function (m, name) { return /Module$/.test(name) ? m : 'declarations: [' + name + ','; });
+      out = out.replace(/imports:\s*\[RouterLink, RouterOutlet\]/g, 'imports: [RouterModule]');
       out = out.replace(/import \{ Component \}/g, 'Component');
       out = out.replace(/@Pipe\(\{ name: '([^']+)' \}\)/g, "@Pipe({name: '$1'})");
       out = out.replace(/provideHttpClient\(\)/g, 'HttpClientModule');
@@ -721,6 +800,9 @@
       out = out.replace(/\binject\((\w+)\)/g, 'constructor injection ($1)');
       out = out.replace(/bootstrapApplication\(AppComponent\)/g,
         'bootstrapModule(AppModule)');
+      out = out.replace(/menyalakan AppComponent/g, 'menyalakan AppModule')
+        .replace(/start AppComponent/g, 'start AppModule');
+      out = out.replace(/import \{ AppComponent \}/g, 'import { AppModule }');
       out = out.replace(/provideHttpClient\(\)/g, 'HttpClientModule');
       out = out.replace(/provideRouter\(routes\)/g, 'RouterModule.forRoot(routes)');
       out = out.replace(/\bappConfig\b/g, 'AppModule');
@@ -735,7 +817,10 @@
     }
     if (version < 17) {
       out = out.replace(/\$index/g, 'idx');
-      out = out.replace(/@if\b/g, '*ngIf').replace(/@for\b/g, '*ngFor')
+      out = out.replace(/@if\s*\(\s*([^)]*?)\s*\)\s*\{[^}]*\}/g, '*ngIf="$1" pada elemen')
+        .replace(/@if\s*\(\s*([^)]*?)\s*\)/g, '*ngIf="$1"')
+        .replace(/@for\s*\(\s*(\w+)\s+of\s+(\w+)[^)]*\)/g, '*ngFor="let $1 of $2"')
+        .replace(/@if\b/g, '*ngIf').replace(/@for\b/g, '*ngFor')
         .replace(/@switch\b/g, '*ngSwitch').replace(/@defer\b/g, 'lazy route');
     }
     return out;
@@ -771,6 +856,34 @@
       else Object.keys(clone.files).forEach(function (k) {
         clone.files[k] = adaptEntry(clone.files[k]);
       });
+    }
+    var stageText = [clone.starter || '', clone.solution || ''].join('\n');
+    if (clone.files) {
+      var collect = function (entry) {
+        if (typeof entry === 'string') stageText += '\n' + entry;
+        else if (entry && typeof entry === 'object') {
+          stageText += '\n' + (entry.starter || '') + '\n' + (entry.solution || '') +
+            '\n' + (entry.code || '');
+        }
+      };
+      if (Array.isArray(clone.files)) clone.files.forEach(collect);
+      else Object.keys(clone.files).forEach(function (k) { collect(clone.files[k]); });
+    }
+    var eraNames = eraImportsFor(stageText, version);
+    if (eraNames.length) {
+      if (clone.starter) clone.starter = addComponentImports(clone.starter, eraNames);
+      if (clone.solution) clone.solution = addComponentImports(clone.solution, eraNames);
+      if (clone.files) {
+        var fixEntry = function (entry) {
+          if (entry && typeof entry === 'object') {
+            if (entry.starter) entry.starter = addComponentImports(entry.starter, eraNames);
+            if (entry.solution) entry.solution = addComponentImports(entry.solution, eraNames);
+          }
+          return entry;
+        };
+        if (Array.isArray(clone.files)) clone.files = clone.files.map(fixEntry);
+        else Object.keys(clone.files).forEach(function (k) { clone.files[k] = fixEntry(clone.files[k]); });
+      }
     }
     var reactiveNames = [], inputNames = [];
     [stage.starter || '', stage.solution || ''].forEach(function (code) {

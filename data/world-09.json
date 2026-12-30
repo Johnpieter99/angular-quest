@@ -81,40 +81,48 @@
     "id": "Perbaiki daftar produk agar memakai OnPush, men-track baris berdasarkan id produk, dan memformat harga melalui pure pipe.",
     "en": "Fix the product list so it uses OnPush, tracks rows by product id, and formats prices through a pure pipe."
    },
-   "starter": "@Component({selector:'app-products',standalone:true,template:`@for(p of products;track $index){<li>{{format(p.price)}}</li>}`})\nexport class ProductsComponent{products:Product[]=[];format(v:number){return '$'+v;}}",
-   "solution": "import {ChangeDetectionStrategy,Component,input} from '@angular/core';\nimport {Pipe,PipeTransform} from '@angular/core';\n@Pipe({name:'price',standalone:true,pure:true})\nexport class PricePipe implements PipeTransform{transform(v:number){return '$'+v.toFixed(2);}}\n@Component({selector:'app-products',standalone:true,imports:[PricePipe],changeDetection:ChangeDetectionStrategy.OnPush,template:`@for(p of products();track p.id){<li>{{p.name}} {{p.price|price}}</li>}`})\nexport class ProductsComponent{products=input.required<Product[]>();}",
+   "starter": "import { Component } from '@angular/core';\n\nexport interface Product { id: number; name: string; price: number; }\n\n@Component({ selector: 'app-products', standalone: true,\n  template: `@for (p of products; track $index) { <li>{{ format(p.price) }}</li> }` })\nexport class ProductsComponent {\n  products: Product[] = [];\n  format(v: number) { return '$' + v; }\n}\n",
+   "solution": "import { ChangeDetectionStrategy, Component, Input, Pipe, PipeTransform } from '@angular/core';\n\nexport interface Product { id: number; name: string; price: number; }\n\n@Pipe({ name: 'price', standalone: true, pure: true })\nexport class PricePipe implements PipeTransform {\n  transform(v: number): string { return '$' + v.toFixed(2); }\n}\n\n@Component({\n  selector: 'app-products',\n  standalone: true,\n  imports: [PricePipe],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `@for (p of products; track p.id) { <li>{{ p.name }} {{ p.price | price }}</li> }`\n})\nexport class ProductsComponent {\n  @Input() products: Product[] = [];\n}\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat ChangeDetectionStrategy.OnPush",
-      "en": "Solution includes ChangeDetectionStrategy.OnPush"
+      "id": "OnPush",
+      "en": "OnPush"
      },
      "kind": "contains",
-     "pattern": "ChangeDetectionStrategy.OnPush"
+     "pattern": "changeDetection: ChangeDetectionStrategy.OnPush"
     },
     {
      "label": {
-      "id": "Solusi cocok dengan pola track\\s+p\\.id",
-      "en": "Solution matches pattern track\\s+p\\.id"
+      "id": "Track berdasarkan id",
+      "en": "Track by id"
      },
      "kind": "regex",
-     "pattern": "track\\s+p\\.id"
+     "pattern": "track p\\.id"
     },
     {
      "label": {
-      "id": "Solusi memuat pure:true",
-      "en": "Solution includes pure:true"
+      "id": "Pure pipe harga",
+      "en": "Pure price pipe"
      },
-     "kind": "contains",
-     "pattern": "pure:true"
+     "kind": "regex",
+     "pattern": "@Pipe\\(\\{ name: 'price', standalone: true, pure: true \\}\\)[\\s\\S]*transform\\(v: number\\)"
     },
     {
      "label": {
-      "id": "Solusi memuat input.required<Product[]>()",
-      "en": "Solution includes input.required<Product[]>()"
+      "id": "Harga lewat pipe",
+      "en": "Price through the pipe"
      },
      "kind": "contains",
-     "pattern": "input.required<Product[]>()"
+     "pattern": "{{ p.price | price }}"
+    },
+    {
+     "label": {
+      "id": "Tanpa track $index",
+      "en": "No track $index"
+     },
+     "kind": "notContains",
+     "pattern": "track $index"
     }
    ],
    "hints": {
@@ -202,51 +210,47 @@
     ]
    },
    "task": {
-    "id": "Lengkapi route agar admin dan laporan dimuat secara lazy, dan tambahkan budget bundle awal dengan batas warning dan error.",
-    "en": "Complete the routes so admin and reports load lazily, and add initial bundle budgets with warning and error limits."
+    "id": "Lengkapi dua file: app.routes.ts memuat admin secara lazy dengan loadComponent dan reports dengan loadChildren; angular.json menambahkan budget initial maximumWarning 500kB dan maximumError 1MB.",
+    "en": "Complete two files: app.routes.ts lazy-loads admin with loadComponent and reports with loadChildren; angular.json adds an initial budget with maximumWarning 500kB and maximumError 1MB."
    },
-   "starter": "import {AdminComponent} from './admin';\nimport {ReportsComponent} from './reports';\nexport const routes=[{path:'admin',component:AdminComponent},{path:'reports',component:ReportsComponent}];",
-   "solution": "export const routes:Routes=[\n {path:'admin',loadComponent:()=>import('./admin/admin.component').then(m=>m.AdminComponent)},\n {path:'reports',loadChildren:()=>import('./reports/reports.routes').then(m=>m.REPORTS_ROUTES)}];\n// angular.json budgets entry:\nexport const budgets=[{type:'initial',maximumWarning:'500kB',maximumError:'1MB'},{type:'anyComponentStyle',maximumWarning:'4kB',maximumError:'8kB'}];",
+   "starter": "// ===== app.routes.ts =====\nimport { AdminComponent } from './admin';\nimport { ReportsComponent } from './reports';\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: 'admin', component: AdminComponent },\n  { path: 'reports', component: ReportsComponent }\n];\n\n\n// ===== angular.json =====\n{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {} } } } }\n}\n",
+   "solution": "// ===== app.routes.ts =====\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: 'admin', loadComponent: () => import('./admin/admin.component').then(m => m.AdminComponent) },\n  { path: 'reports', loadChildren: () => import('./reports/reports.routes').then(m => m.REPORTS_ROUTES) }\n];\n\n\n// ===== angular.json =====\n{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {},\n    \"configurations\": { \"production\": { \"budgets\": [\n      { \"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\" },\n      { \"type\": \"anyComponentStyle\", \"maximumWarning\": \"4kB\", \"maximumError\": \"8kB\" }\n    ] } }\n  } } } }\n}\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat loadComponent",
-      "en": "Solution includes loadComponent"
+      "id": "Admin lazy loadComponent",
+      "en": "Admin lazy loadComponent"
      },
      "kind": "contains",
-     "pattern": "loadComponent"
+     "pattern": "loadComponent: () => import('./admin/admin.component')",
+     "file": "app.routes.ts"
     },
     {
      "label": {
-      "id": "Solusi memuat loadChildren",
-      "en": "Solution includes loadChildren"
+      "id": "Reports lazy loadChildren",
+      "en": "Reports lazy loadChildren"
      },
      "kind": "contains",
-     "pattern": "loadChildren"
+     "pattern": "loadChildren: () => import('./reports/reports.routes')",
+     "file": "app.routes.ts"
     },
     {
      "label": {
-      "id": "Solusi memuat maximumError",
-      "en": "Solution includes maximumError"
-     },
-     "kind": "contains",
-     "pattern": "maximumError"
-    },
-    {
-     "label": {
-      "id": "Solusi memuat 'initial'",
-      "en": "Solution includes 'initial'"
-     },
-     "kind": "contains",
-     "pattern": "'initial'"
-    },
-    {
-     "label": {
-      "id": "Solusi tidak boleh memuat component:AdminComponent",
-      "en": "Solution must not contain component:AdminComponent"
+      "id": "Tanpa component eager",
+      "en": "No eager component"
      },
      "kind": "notContains",
-     "pattern": "component:AdminComponent"
+     "pattern": "component: AdminComponent",
+     "file": "app.routes.ts"
+    },
+    {
+     "label": {
+      "id": "Budget initial warning dan error",
+      "en": "Initial budget warning and error"
+     },
+     "kind": "regex",
+     "pattern": "\"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\"",
+     "file": "angular.json"
     }
    ],
    "hints": {
@@ -264,7 +268,19 @@
    "versionNote": {
     "id": "Membutuhkan Angular 14 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
     "en": "Requires Angular 14 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
-   }
+   },
+   "files": [
+    {
+     "name": "app.routes.ts",
+     "starter": "import { AdminComponent } from './admin';\nimport { ReportsComponent } from './reports';\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: 'admin', component: AdminComponent },\n  { path: 'reports', component: ReportsComponent }\n];\n",
+     "solution": "import { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: 'admin', loadComponent: () => import('./admin/admin.component').then(m => m.AdminComponent) },\n  { path: 'reports', loadChildren: () => import('./reports/reports.routes').then(m => m.REPORTS_ROUTES) }\n];\n"
+    },
+    {
+     "name": "angular.json",
+     "starter": "{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {} } } } }\n}\n",
+     "solution": "{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {},\n    \"configurations\": { \"production\": { \"budgets\": [\n      { \"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\" },\n      { \"type\": \"anyComponentStyle\", \"maximumWarning\": \"4kB\", \"maximumError\": \"8kB\" }\n    ] } }\n  } } } }\n}\n"
+    }
+   ]
   },
   {
    "id": 83,
@@ -337,47 +353,47 @@
     "en": "Write a selective preload strategy for routes flagged preload:true and defer the chart until it enters the viewport, prefetching on idle."
    },
    "starter": "@Component({template:`<app-chart/>`})\nexport class DashboardComponent{}",
-   "solution": "import {PreloadStrategy,Route} from '@angular/router';\nimport {Observable,of} from 'rxjs';\nexport class SelectivePreload implements PreloadStrategy{\n preload(route:Route,load:()=>Observable<any>){return route.data?.['preload']?load():of(null);}}\n@Component({selector:'app-dashboard',standalone:true,imports:[ChartComponent],template:`\n @defer(on viewport; prefetch on idle){<app-chart/>}\n @placeholder{<div class=\"chart-skeleton\">Chart</div>}\n @loading(minimum 300ms){<p>Loading chart...</p>}\n @error{<p>Chart failed to load.</p>}`})\nexport class DashboardComponent{}",
+   "solution": "import { Component } from '@angular/core';\nimport { PreloadStrategy, Route, Routes, provideRouter, withPreloading } from '@angular/router';\nimport { Observable, of } from 'rxjs';\n\n@Component({ selector: 'app-chart', standalone: true, template: '<p>Chart</p>' })\nexport class ChartComponent {}\n\nexport class SelectivePreload implements PreloadStrategy {\n  preload(route: Route, load: () => Observable<unknown>): Observable<unknown> {\n    return route.data?.['preload'] ? load() : of(null);\n  }\n}\n\nexport const routes: Routes = [\n  { path: 'reports', data: { preload: true },\n    loadComponent: () => import('./reports.component').then(m => m.ReportsComponent) },\n  { path: 'admin',\n    loadComponent: () => import('./admin.component').then(m => m.AdminComponent) }\n];\n\nexport const routerProviders = [\n  provideRouter(routes, withPreloading(SelectivePreload))\n];\n\n@Component({\n  selector: 'app-dashboard',\n  standalone: true,\n  imports: [ChartComponent],\n  template: `\n    @defer (on viewport; prefetch on idle) { <app-chart /> }\n    @placeholder { <div class=\"chart-skeleton\">Chart</div> }\n    @loading (minimum 300ms) { <p>Loading chart...</p> }\n    @error { <p>Chart failed to load.</p> }`\n})\nexport class DashboardComponent {}\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat implements PreloadStrategy",
-      "en": "Solution includes implements PreloadStrategy"
+      "id": "Strategi preload selektif",
+      "en": "Selective preload strategy"
      },
-     "kind": "contains",
-     "pattern": "implements PreloadStrategy"
+     "kind": "regex",
+     "pattern": "implements PreloadStrategy \\{[\\s\\S]*route\\.data\\?\\.\\['preload'\\] \\? load\\(\\) : of\\(null\\)"
     },
     {
      "label": {
-      "id": "Solusi memuat @defer(on viewport; prefetch on idle)",
-      "en": "Solution includes @defer(on viewport; prefetch on idle)"
+      "id": "Route bertanda preload",
+      "en": "Route marked preload"
      },
      "kind": "contains",
-     "pattern": "@defer(on viewport; prefetch on idle)"
+     "pattern": "data: { preload: true }"
     },
     {
      "label": {
-      "id": "Solusi memuat @placeholder",
-      "en": "Solution includes @placeholder"
+      "id": "Strategi didaftarkan withPreloading",
+      "en": "Strategy registered with withPreloading"
      },
      "kind": "contains",
-     "pattern": "@placeholder"
+     "pattern": "provideRouter(routes, withPreloading(SelectivePreload))"
     },
     {
      "label": {
-      "id": "Solusi memuat @loading",
-      "en": "Solution includes @loading"
+      "id": "@defer viewport prefetch idle",
+      "en": "@defer viewport prefetch idle"
      },
      "kind": "contains",
-     "pattern": "@loading"
+     "pattern": "@defer (on viewport; prefetch on idle)"
     },
     {
      "label": {
-      "id": "Solusi memuat route.data?.['preload']",
-      "en": "Solution includes route.data?.['preload']"
+      "id": "Placeholder loading error",
+      "en": "Placeholder loading error"
      },
-     "kind": "contains",
-     "pattern": "route.data?.['preload']"
+     "kind": "regex",
+     "pattern": "@placeholder[\\s\\S]*@loading[\\s\\S]*@error"
     }
    ],
    "hints": {
@@ -412,13 +428,13 @@
      "Menghasilkan HTML di server sebelum JavaScript berjalan",
      "Memilih prerender untuk route statis dan SSR untuk route personal",
      "Mengatur render mode per path di konfigurasi route server",
-     "Memahami risiko keamanan SSR: data per pengguna, cache, secret, dan template server"
+     "Menjaga keamanan SSR: halaman akun personal di-render server, bukan di-prerender jadi file statis"
     ],
     "en": [
      "Produce HTML on the server before JavaScript runs",
      "Choose prerendering for static routes and SSR for personalized routes",
      "Set a render mode per path in the server route config",
-     "Understand SSR security risks: per-user data, cache, secrets, and server templates"
+     "Keep SSR secure: the personal account page is server-rendered, not prerendered into a static file"
     ]
    },
    "lesson": {
@@ -468,51 +484,43 @@
     ]
    },
    "task": {
-    "id": "Lengkapi konfigurasi server: prerender route home dan pricing, server-render halaman akun, dan pisahkan konfigurasi browser.",
-    "en": "Complete the server configuration: prerender the home and pricing routes, server-render account pages, and keep the browser config separate."
+    "id": "Lengkapi konfigurasi server: prerender route home dan pricing, server-render halaman akun, dan pisahkan konfigurasi browser. Halaman akun bersifat personal, jadi wajib RenderMode.Server demi keamanan, bukan prerender.",
+    "en": "Complete the server configuration: prerender the home and pricing routes, server-render account pages, and keep the browser config separate. The account page is personal, so it must use RenderMode.Server for security, not prerendering."
    },
    "starter": "export const appConfig:ApplicationConfig={providers:[provideRouter(routes)]};",
-   "solution": "import {ApplicationConfig,mergeApplicationConfig} from '@angular/core';\nimport {provideServerRendering,withRoutes} from '@angular/ssr';\nimport {RenderMode,ServerRoute} from '@angular/ssr';\nexport const serverRoutes:ServerRoute[]=[\n {path:'',mode:RenderMode.Prerender},\n {path:'pricing',mode:RenderMode.Prerender},\n {path:'account/**',mode:RenderMode.Server},\n {path:'**',mode:RenderMode.Client}];\nconst serverConfig:ApplicationConfig={providers:[provideServerRendering(withRoutes(serverRoutes))]};\nexport const config=mergeApplicationConfig(appConfig,serverConfig);",
+   "solution": "import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';\nimport { provideRouter, Routes } from '@angular/router';\nimport { RenderMode, ServerRoute, provideServerRendering, withRoutes } from '@angular/ssr';\n\nexport const routes: Routes = [];\nexport const appConfig: ApplicationConfig = { providers: [provideRouter(routes)] };\n\nexport const serverRoutes: ServerRoute[] = [\n  { path: '', mode: RenderMode.Prerender },\n  { path: 'pricing', mode: RenderMode.Prerender },\n  { path: 'account/**', mode: RenderMode.Server },\n  { path: '**', mode: RenderMode.Client }\n];\nconst serverConfig: ApplicationConfig = {\n  providers: [provideServerRendering(withRoutes(serverRoutes))]\n};\nexport const config = mergeApplicationConfig(appConfig, serverConfig);\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat provideServerRendering",
-      "en": "Solution includes provideServerRendering"
+      "id": "Home dan pricing prerender",
+      "en": "Home and pricing prerender"
      },
-     "kind": "contains",
-     "pattern": "provideServerRendering"
+     "kind": "regex",
+     "pattern": "\\{ path: '', mode: RenderMode\\.Prerender \\},\\s*\\n\\s*\\{ path: 'pricing', mode: RenderMode\\.Prerender \\}"
     },
     {
      "label": {
-      "id": "Solusi memuat RenderMode.Prerender",
-      "en": "Solution includes RenderMode.Prerender"
+      "id": "Account server-render",
+      "en": "Account server-rendered"
      },
      "kind": "contains",
-     "pattern": "RenderMode.Prerender"
+     "pattern": "{ path: 'account/**', mode: RenderMode.Server }"
     },
     {
      "label": {
-      "id": "Solusi memuat RenderMode.Server",
-      "en": "Solution includes RenderMode.Server"
+      "id": "Server rendering dengan routes",
+      "en": "Server rendering with routes"
      },
      "kind": "contains",
-     "pattern": "RenderMode.Server"
+     "pattern": "provideServerRendering(withRoutes(serverRoutes))"
     },
     {
      "label": {
-      "id": "Solusi memuat mergeApplicationConfig",
-      "en": "Solution includes mergeApplicationConfig"
+      "id": "Konfigurasi browser dan server digabung",
+      "en": "Browser and server config merged"
      },
      "kind": "contains",
-     "pattern": "mergeApplicationConfig"
-    },
-    {
-     "label": {
-      "id": "Solusi memuat withRoutes(serverRoutes)",
-      "en": "Solution includes withRoutes(serverRoutes)"
-     },
-     "kind": "contains",
-     "pattern": "withRoutes(serverRoutes)"
+     "pattern": "mergeApplicationConfig(appConfig, serverConfig)"
     }
    ],
    "hints": {
@@ -604,11 +612,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki mismatch hydration: aktifkan client hydration dengan event replay, jaga kode khusus browser, dan pindahkan banner acak di balik pemeriksaan platform.",
-    "en": "Fix the hydration mismatch: enable client hydration with event replay, guard browser-only code, and move the random banner behind a platform check."
+    "id": "Perbaiki mismatch hydration: aktifkan client hydration dengan event replay, jaga kode khusus browser dengan isPlatformBrowser, label banner tetap sama di server dan browser, dan bungkus banner pihak ketiga dengan ngSkipHydration di template component sungguhan.",
+    "en": "Fix the hydration mismatch: enable client hydration with event replay, guard browser-only code with isPlatformBrowser, keep the banner label identical on server and browser, and wrap the third-party banner with ngSkipHydration in a real component template."
    },
    "starter": "export class BannerComponent{label='Sale '+Math.random();ngOnInit(){this.width=window.innerWidth;}}",
-   "solution": "import {provideClientHydration,withEventReplay} from '@angular/platform-browser';\nimport {isPlatformBrowser} from '@angular/common';\nimport {PLATFORM_ID,inject} from '@angular/core';\nexport const appConfig={providers:[provideClientHydration(withEventReplay())]};\nexport class BannerComponent{\n private platformId=inject(PLATFORM_ID);\n label='Season sale';\n width=0;\n ngOnInit(){if(isPlatformBrowser(this.platformId)){this.width=window.innerWidth;}}}\n// Escape hatch for third-party DOM only: <div ngSkipHydration></div>\nexport const skipHydrationTemplate = '<div ngSkipHydration></div>';",
+   "solution": "import { Component, PLATFORM_ID, inject } from '@angular/core';\nimport { isPlatformBrowser } from '@angular/common';\nimport { provideClientHydration, withEventReplay } from '@angular/platform-browser';\n\nexport const appConfig = {\n  providers: [provideClientHydration(withEventReplay())]\n};\n\n@Component({\n  selector: 'app-banner',\n  standalone: true,\n  template: '<div ngSkipHydration><p>{{ label }}</p></div>'\n})\nexport class BannerComponent {\n  private readonly platformId = inject(PLATFORM_ID);\n  label = 'Season sale';\n  width = 0;\n  ngOnInit(): void {\n    if (isPlatformBrowser(this.platformId)) {\n      this.width = window.innerWidth;\n    }\n  }\n}\n",
    "checks": [
     {
      "label": {
@@ -641,6 +649,14 @@
      },
      "kind": "notContains",
      "pattern": "Math.random()"
+    },
+    {
+     "label": {
+      "id": "Banner ngSkipHydration di template",
+      "en": "Banner ngSkipHydration in template"
+     },
+     "kind": "contains",
+     "pattern": "<div ngSkipHydration><p>{{ label }}</p></div>"
     }
    ],
    "hints": {
@@ -732,7 +748,7 @@
     "en": "Fix the hero section for Core Web Vitals: optimized priority image with dimensions, lazy below-fold images, and swap font loading."
    },
    "starter": "<img src=\"/hero.jpg\"><img src=\"/chart.png\">",
-   "solution": "import {NgOptimizedImage} from '@angular/common';\n@Component({selector:'app-hero',standalone:true,imports:[NgOptimizedImage],\n template:`<img ngSrc=\"/hero.jpg\" width=\"1200\" height=\"630\" priority alt=\"Product hero\">`\n +`<img ngSrc=\"/chart.png\" width=\"800\" height=\"450\" loading=\"lazy\" alt=\"Usage chart\">`,\n styles:[`@font-face{font-family:'Inter';src:url('/fonts/inter.woff2') format('woff2');font-display:swap;}`]})\nexport class HeroComponent{}",
+   "solution": "import {Component} from '@angular/core';\nimport {NgOptimizedImage} from '@angular/common';\n@Component({selector:'app-hero',standalone:true,imports:[NgOptimizedImage],\n template:`<img ngSrc=\"/hero.jpg\" width=\"1200\" height=\"630\" priority ngSrcset=\"600w, 1200w\" alt=\"Product hero\">`\n +`<img ngSrc=\"/chart.png\" width=\"800\" height=\"450\" loading=\"lazy\" alt=\"Usage chart\">`,\n styles:[`@font-face{font-family:'Inter';src:url('/fonts/inter.woff2') format('woff2');font-display:swap;}`]})\nexport class HeroComponent{}",
    "checks": [
     {
      "label": {
@@ -773,6 +789,14 @@
      },
      "kind": "contains",
      "pattern": "loading=\"lazy\""
+    },
+    {
+     "label": {
+      "id": "srcset hero",
+      "en": "Hero srcset"
+     },
+     "kind": "contains",
+     "pattern": "ngSrcset=\"600w, 1200w\""
     }
    ],
    "hints": {
@@ -872,7 +896,7 @@
     "en": "Fix the comment renderer: show the author as text, sanitize the comment body instead of bypassing, and show the profile link only when the URL uses https: and the exact hostname profiles.example.com. The external link uses rel=\"noopener noreferrer\"."
    },
    "starter": "export class CommentComponent{html=this.sanitizer.bypassSecurityTrustHtml(this.comment.body); profileUrl=this.comment.profileUrl;}",
-   "solution": "import {Component,inject,input,computed} from '@angular/core';\nimport {DomSanitizer,SafeHtml} from '@angular/platform-browser';\nimport {SecurityContext} from '@angular/core';\n@Component({selector:'app-comment',standalone:true,\n template:`<strong>{{comment().author}}</strong>\n <div [innerHTML]=\"safeBody()\"></div>\n @if (safeProfileUrl()) {\n   <a [href]=\"safeProfileUrl()\" target=\"_blank\" rel=\"noopener noreferrer\">Profil</a>\n }`})\nexport class CommentComponent{\n private sanitizer=inject(DomSanitizer);\n comment=input.required<{author:string;body:string;profileUrl:string}>();\n safeBody=computed<SafeHtml|null>(()=>this.sanitizer.sanitize(SecurityContext.HTML,this.comment().body));\n safeProfileUrl=computed<string|null>(()=>{\n  try {\n   const url=new URL(this.comment().profileUrl);\n   return url.protocol==='https:' && url.hostname==='profiles.example.com'\n     ? url.toString() : null;\n  } catch { return null; }\n });\n}\n",
+   "solution": "import {Component,inject,input,computed} from '@angular/core';\nimport {DomSanitizer} from '@angular/platform-browser';\nimport {SecurityContext} from '@angular/core';\n@Component({selector:'app-comment',standalone:true,\n template:`<strong>{{comment().author}}</strong>\n <div [innerHTML]=\"safeBody()\"></div>\n @if (safeProfileUrl()) {\n   <a [href]=\"safeProfileUrl()\" target=\"_blank\" rel=\"noopener noreferrer\">Profil</a>\n }`})\nexport class CommentComponent{\n private sanitizer=inject(DomSanitizer);\n comment=input.required<{author:string;body:string;profileUrl:string}>();\n safeBody=computed<string|null>(()=>this.sanitizer.sanitize(SecurityContext.HTML,this.comment().body));\n safeProfileUrl=computed<string|null>(()=>{\n  try {\n   const url=new URL(this.comment().profileUrl);\n   return url.protocol==='https:' && url.hostname==='profiles.example.com'\n     ? url.toString() : null;\n  } catch { return null; }\n });\n}\n",
    "checks": [
     {
      "label": {
@@ -1032,11 +1056,11 @@
     ]
    },
    "task": {
-    "id": "Tulis header keamanan produksi: CSP ketat tanpa unsafe-inline, nonce server untuk style Angular, Trusted Types dengan policy angular, angular#bundler, dan app-sanitize yang benar-benar menyanitasi HTML. Tambahkan HSTS, nosniff, Referrer-Policy, dan Permissions-Policy. Jangan tambahkan angular#unsafe-bypass karena solusi ini tidak memakai bypass.",
+    "id": "Tulis header keamanan produksi: CSP ketat tanpa unsafe-inline, nonce server untuk style Angular, Trusted Types dengan policy angular, angular#bundler, dan app-sanitize yang benar-benar menyanitasi HTML. Tambahkan HSTS, nosniff, Referrer-Policy, dan Permissions-Policy. Jangan tambahkan angular#unsafe-bypass karena solusi ini tidak memakai bypass. Sediakan juga varian Content-Security-Policy-Report-Only untuk uji coba sebelum penegakan.",
     "en": "Write production security headers: strict CSP without unsafe-inline, a server nonce for Angular styles, Trusted Types with angular, angular#bundler, and an app-sanitize policy that really sanitizes HTML. Add HSTS, nosniff, Referrer-Policy, and Permissions-Policy. Do not add angular#unsafe-bypass because this solution uses no bypass."
    },
    "starter": "// No security header is set; inline scripts run anywhere.\nconst policy=\"script-src 'unsafe-inline' *\";",
-   "solution": "export const securityHeaders={\n 'Content-Security-Policy':[\n  \"default-src 'self'\",\n  \"script-src 'self'\",\n  \"style-src 'self' 'nonce-{SERVER_NONCE}'\",\n  \"img-src 'self' data: https://images.example.com\",\n  \"font-src 'self'\",\n  \"connect-src 'self' https://api.example.com\",\n  \"object-src 'none'\",\"base-uri 'self'\",\"frame-ancestors 'none'\",\n  \"require-trusted-types-for 'script'\",\n  \"trusted-types angular angular#bundler app-sanitize\"].join('; '),\n 'Strict-Transport-Security':'max-age=31536000; includeSubDomains',\n 'X-Content-Type-Options':'nosniff',\n 'Referrer-Policy':'strict-origin-when-cross-origin',\n 'Permissions-Policy':'camera=(), microphone=(), geolocation=()'\n};\nexport const sanitizePolicy=window.trustedTypes?.createPolicy('app-sanitize',{\n createHTML:(input:string)=>DOMPurify.sanitize(input,{\n  ALLOWED_TAGS:['p','strong','em','a','ul','ol','li'],\n  ALLOWED_ATTR:['href','title']\n })});\n",
+   "solution": "export const securityHeaders={\n 'Content-Security-Policy':[\n  \"default-src 'self'\",\n  \"script-src 'self'\",\n  \"style-src 'self' 'nonce-{SERVER_NONCE}'\",\n  \"img-src 'self' data: https://images.example.com\",\n  \"font-src 'self'\",\n  \"connect-src 'self' https://api.example.com\",\n  \"object-src 'none'\",\"base-uri 'self'\",\"frame-ancestors 'none'\",\n  \"require-trusted-types-for 'script'\",\n  \"trusted-types angular angular#bundler app-sanitize\"].join('; '),\n 'Strict-Transport-Security':'max-age=31536000; includeSubDomains',\n 'X-Content-Type-Options':'nosniff',\n 'Referrer-Policy':'strict-origin-when-cross-origin',\n 'Permissions-Policy':'camera=(), microphone=(), geolocation=()'\n};\nimport DOMPurify from 'dompurify';\n\nexport function createSanitizePolicy() {\n  if (typeof window === 'undefined') return null;\n  return window.trustedTypes?.createPolicy('app-sanitize',{\n createHTML:(input:string)=>DOMPurify.sanitize(input,{\n  ALLOWED_TAGS:['p','strong','em','a','ul','ol','li'],\n  ALLOWED_ATTR:['href','title']\n })});\n}\nexport const securityHeadersReportOnly = {\n 'Content-Security-Policy-Report-Only': securityHeaders['Content-Security-Policy']\n};\n",
    "checks": [
     {
      "label": {
@@ -1098,6 +1122,38 @@
      "label": {
       "id": "HSTS dan nosniff terpasang",
       "en": "HSTS and nosniff are set"
+     },
+     "kind": "contains",
+     "pattern": "'Strict-Transport-Security'"
+    },
+    {
+     "label": {
+      "id": "DOMPurify diimpor",
+      "en": "DOMPurify imported"
+     },
+     "kind": "contains",
+     "pattern": "import DOMPurify from 'dompurify';"
+    },
+    {
+     "label": {
+      "id": "Policy hanya dibuat di browser",
+      "en": "Policy created only in the browser"
+     },
+     "kind": "regex",
+     "pattern": "if \\(typeof window === 'undefined'\\) return null;[\\s\\S]*createPolicy\\('app-sanitize'"
+    },
+    {
+     "label": {
+      "id": "Header report-only tersedia",
+      "en": "Report-only header available"
+     },
+     "kind": "contains",
+     "pattern": "'Content-Security-Policy-Report-Only'"
+    },
+    {
+     "label": {
+      "id": "nosniff terpasang",
+      "en": "nosniff set"
      },
      "kind": "contains",
      "pattern": "'X-Content-Type-Options':'nosniff'"
@@ -1299,13 +1355,13 @@
      "Menggabungkan biaya rendering dan risiko injeksi dalam satu temuan audit",
      "Memperbaiki temuan tanpa mengubah perilaku yang benar",
      "Membuktikan setiap temuan tertutup lewat verifikasi",
-     "Menghubungkan XSS, CSP, token, authorization backend, dan dependency dalam satu audit"
+     "Menyanitasi HTML ulasan sekali dengan computed, bukan tiap change detection"
     ],
     "en": [
      "Combine rendering cost and injection risk in one audit finding",
      "Fix findings without changing correct behavior",
      "Prove each finding is closed through verification",
-     "Connect XSS, CSP, tokens, backend authorization, and dependencies in one audit"
+     "Sanitise review HTML once with computed, not on every change detection"
     ]
    },
    "lesson": {
@@ -1360,71 +1416,63 @@
     "en": "Boss fight: fix every audit finding in the reviews feature — OnPush, id tracking, deferred chart, sanitized review HTML, and a lazy route."
    },
    "starter": "@Component({template:`@for(r of reviews;track $index){<div [innerHTML]=r.body></div>}<app-chart/>`})\nexport class ReviewsComponent{reviews:any[]=[];}",
-   "solution": "import {ChangeDetectionStrategy,Component,inject,input,computed} from '@angular/core';\nimport {DomSanitizer} from '@angular/platform-browser';\nimport {SecurityContext} from '@angular/core';\nexport const reviewsRoute={path:'reviews',loadComponent:()=>import('./reviews.component').then(m=>m.ReviewsComponent)};\n@Component({selector:'app-reviews',standalone:true,imports:[ChartComponent],\n changeDetection:ChangeDetectionStrategy.OnPush,\n template:`@for(r of reviews();track r.id){<article [innerHTML]=\"clean(r.body)\"></article>}`\n +`@defer(on viewport; prefetch on idle){<app-chart/>}@placeholder{<p>Chart</p>}`})\nexport class ReviewsComponent{\n private sanitizer=inject(DomSanitizer);\n reviews=input.required<Review[]>();\n clean(body:string){return this.sanitizer.sanitize(SecurityContext.HTML,body);}}",
+   "solution": "import { ChangeDetectionStrategy, Component, SecurityContext, computed, inject, input } from '@angular/core';\nimport { DomSanitizer } from '@angular/platform-browser';\n\nexport interface Review { id: number; body: string; }\n\n@Component({ selector: 'app-chart', standalone: true, template: '<p>Chart</p>' })\nexport class ChartComponent {}\n\nexport const reviewsRoute = {\n  path: 'reviews',\n  loadComponent: () => import('./reviews.component').then(m => m.ReviewsComponent)\n};\n\n@Component({\n  selector: 'app-reviews',\n  standalone: true,\n  imports: [ChartComponent],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    @for (r of safeReviews(); track r.id) {\n      <article [innerHTML]=\"r.html\"></article>\n    }\n    @defer (on viewport; prefetch on idle) { <app-chart /> }\n    @placeholder { <p>Chart</p> }`\n})\nexport class ReviewsComponent {\n  private readonly sanitizer = inject(DomSanitizer);\n  readonly reviews = input.required<Review[]>();\n  readonly safeReviews = computed(() =>\n    this.reviews().map(r => ({\n      id: r.id,\n      html: this.sanitizer.sanitize(SecurityContext.HTML, r.body)\n    })));\n}\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat ChangeDetectionStrategy.OnPush",
-      "en": "Solution includes ChangeDetectionStrategy.OnPush"
+      "id": "OnPush",
+      "en": "OnPush"
      },
      "kind": "contains",
-     "pattern": "ChangeDetectionStrategy.OnPush"
+     "pattern": "changeDetection: ChangeDetectionStrategy.OnPush"
     },
     {
      "label": {
-      "id": "Solusi cocok dengan pola track\\s+r\\.id",
-      "en": "Solution matches pattern track\\s+r\\.id"
+      "id": "Track id ulasan",
+      "en": "Track review id"
      },
      "kind": "regex",
-     "pattern": "track\\s+r\\.id"
+     "pattern": "track r\\.id"
     },
     {
      "label": {
-      "id": "Solusi memuat @defer(on viewport",
-      "en": "Solution includes @defer(on viewport"
+      "id": "Chart tertunda",
+      "en": "Deferred chart"
      },
      "kind": "contains",
-     "pattern": "@defer(on viewport"
+     "pattern": "@defer (on viewport; prefetch on idle)"
     },
     {
      "label": {
-      "id": "Solusi memuat sanitize(SecurityContext.HTML",
-      "en": "Solution includes sanitize(SecurityContext.HTML"
+      "id": "Sanitasi dihitung sekali dengan computed",
+      "en": "Sanitisation precomputed with computed"
      },
-     "kind": "contains",
-     "pattern": "sanitize(SecurityContext.HTML"
+     "kind": "regex",
+     "pattern": "safeReviews = computed\\(\\(\\) =>[\\s\\S]*sanitize\\(SecurityContext\\.HTML, r\\.body\\)"
     },
     {
      "label": {
-      "id": "Solusi memuat loadComponent",
-      "en": "Solution includes loadComponent"
+      "id": "Route lazy",
+      "en": "Lazy route"
      },
      "kind": "contains",
      "pattern": "loadComponent"
     },
     {
      "label": {
-      "id": "Solusi tidak boleh memuat track $index",
-      "en": "Solution must not contain track $index"
+      "id": "Tanpa track $index",
+      "en": "No track $index"
      },
      "kind": "notContains",
      "pattern": "track $index"
     },
     {
      "label": {
-      "id": "tidak ada bypassSecurityTrust pada solusi boss",
-      "en": "no bypassSecurityTrust in the boss solution"
+      "id": "Tanpa bypass",
+      "en": "No bypass"
      },
      "kind": "notContains",
      "pattern": "bypassSecurityTrust"
-    },
-    {
-     "label": {
-      "id": "tidak ada penulisan DOM langsung berbahaya",
-      "en": "no dangerous direct DOM writes"
-     },
-     "kind": "regex",
-     "pattern": "^(?![\\s\\S]*(nativeElement\\.innerHTML|document\\.write))[\\s\\S]*$"
     }
    ],
    "hints": {

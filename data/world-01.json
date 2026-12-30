@@ -209,11 +209,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi CounterBox: input nama terikat dua arah, tombol tambah memanggil increment(), dan tombol reset nonaktif saat count nol.",
-    "en": "Complete CounterBox: the name input is two-way bound, the add button calls increment(), and reset is disabled when count is zero."
+    "id": "Lengkapi CounterBox: input nama terikat dua arah dan event input-nya diteruskan sebagai $event ke onNameInput($event), tombol tambah memanggil increment(), dan tombol reset nonaktif saat count nol.",
+    "en": "Complete CounterBox: the name input is two-way bound and its input event is passed as $event to onNameInput($event), the add button calls increment(), and reset is disabled when count is zero."
    },
-   "starter": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n@Component({ selector: 'app-counter-box', standalone: true, imports: [FormsModule], template: `\n  <input placeholder=\"Your name\">\n  <p>{{ name }} clicked {{ count }} times</p>\n  <button>Add</button>\n  <button>Reset</button>\n`})\nexport class CounterBoxComponent {\n  name = '';\n  count = 0;\n  increment() { this.count++; }\n  reset() { this.count = 0; }\n}",
-   "solution": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n@Component({ selector: 'app-counter-box', standalone: true, imports: [FormsModule], template: `\n  <input [(ngModel)]=\"name\" placeholder=\"Your name\">\n  <p>{{ name }} clicked {{ count }} times</p>\n  <button (click)=\"increment()\">Add</button>\n  <button [disabled]=\"count === 0\" (click)=\"reset()\">Reset</button>\n`})\nexport class CounterBoxComponent {\n  name = '';\n  count = 0;\n  increment() { this.count++; }\n  reset() { this.count = 0; }\n}",
+   "starter": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n@Component({ selector: 'app-counter-box', standalone: true, imports: [FormsModule], template: `\n  <input placeholder=\"Your name\">\n  <p>{{ name }} clicked {{ count }} times</p>\n  <button>Add</button>\n  <button>Reset</button>\n`})\nexport class CounterBoxComponent {\n  name = '';\n  count = 0;\n  increment() { this.count++; }\n  reset() { this.count = 0; }\n  lastEventType = '';\n  onNameInput(event: Event) { this.lastEventType = event.type; }\n}",
+   "solution": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n@Component({ selector: 'app-counter-box', standalone: true, imports: [FormsModule], template: `\n  <input [(ngModel)]=\"name\" (input)=\"onNameInput($event)\" placeholder=\"Your name\">\n  <p>{{ name }} clicked {{ count }} times</p>\n  <button (click)=\"increment()\">Add</button>\n  <button [disabled]=\"count === 0\" (click)=\"reset()\">Reset</button>\n`})\nexport class CounterBoxComponent {\n  name = '';\n  count = 0;\n  increment() { this.count++; }\n  reset() { this.count = 0; }\n  lastEventType = '';\n  onNameInput(event: Event) { this.lastEventType = event.type; }\n}",
    "checks": [
     {
      "label": {
@@ -246,6 +246,22 @@
      },
      "kind": "contains",
      "pattern": "(click)=\"reset()\""
+    },
+    {
+     "label": {
+      "id": "$event diteruskan ke handler",
+      "en": "$event passed to the handler"
+     },
+     "kind": "contains",
+     "pattern": "(input)=\"onNameInput($event)\""
+    },
+    {
+     "label": {
+      "id": "Handler menerima Event",
+      "en": "Handler receives the Event"
+     },
+     "kind": "regex",
+     "pattern": "onNameInput\\(event:\\s*Event\\)\\s*\\{\\s*this\\.lastEventType\\s*=\\s*event\\.type;"
     }
    ],
    "hints": {
@@ -338,11 +354,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi ProductList: tampilkan pesan kosong bila tidak ada produk, selain itu ulangi produk dengan nomor urut dan trackBy berdasarkan id.",
-    "en": "Complete ProductList: show an empty message when there are no products, otherwise repeat products with numbering and trackBy on id."
+    "id": "Lengkapi ProductList: tampilkan pesan kosong bila tidak ada produk, selain itu ulangi produk dengan nomor urut, penanda first/last, dan trackBy berdasarkan id.",
+    "en": "Complete ProductList: show an empty message when there are no products, otherwise repeat the products with a number, first/last markers, and trackBy by id."
    },
    "starter": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\ninterface Product { id: number; name: string; }\n@Component({ selector: 'app-product-list', standalone: true, imports: [CommonModule], template: `\n  <!-- TODO: empty message with *ngIf and else -->\n  <!-- TODO: repeat products with index and trackBy -->\n`})\nexport class ProductListComponent {\n  products: Product[] = [{ id: 1, name: 'Keyboard' }, { id: 2, name: 'Mouse' }];\n  trackById(index: number, product: Product) { return product.id; }\n}",
-   "solution": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\ninterface Product { id: number; name: string; }\n@Component({ selector: 'app-product-list', standalone: true, imports: [CommonModule], template: `\n  <p *ngIf=\"products.length === 0; else list\">No products yet</p>\n  <ng-template #list>\n    <ul>\n      <li *ngFor=\"let product of products; let i = index; trackBy: trackById\">\n        {{ i + 1 }}. {{ product.name }}\n      </li>\n    </ul>\n  </ng-template>\n`})\nexport class ProductListComponent {\n  products: Product[] = [{ id: 1, name: 'Keyboard' }, { id: 2, name: 'Mouse' }];\n  trackById(index: number, product: Product) { return product.id; }\n}",
+   "solution": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\ninterface Product { id: number; name: string; }\n@Component({ selector: 'app-product-list', standalone: true, imports: [CommonModule], template: `\n  <p *ngIf=\"products.length === 0; else list\">No products yet</p>\n  <ng-template #list>\n    <ul>\n      <li *ngFor=\"let product of products; let i = index; let first = first; let last = last; trackBy: trackById\">\n        {{ i + 1 }}. {{ product.name }}<span *ngIf=\"first\"> (first)</span><span *ngIf=\"last\"> (last)</span>\n      </li>\n    </ul>\n  </ng-template>\n`})\nexport class ProductListComponent {\n  products: Product[] = [{ id: 1, name: 'Keyboard' }, { id: 2, name: 'Mouse' }];\n  trackById(index: number, product: Product) { return product.id; }\n}",
    "checks": [
     {
      "label": {
@@ -375,6 +391,14 @@
      },
      "kind": "contains",
      "pattern": "<ng-template #list>"
+    },
+    {
+     "label": {
+      "id": "first dan last dipakai",
+      "en": "first and last used"
+     },
+     "kind": "contains",
+     "pattern": "let first = first; let last = last"
     }
    ],
    "hints": {
@@ -382,13 +406,13 @@
      "Kondisi kosong memeriksa products.length === 0.",
      "Variabel index diambil dengan let i = index setelah titik koma.",
      "trackBy menunjuk method trackById yang sudah disediakan.",
-     "Dua structural directive butuh dua elemen; ng-container adalah pembungkus tanpa DOM."
+     "Dua structural directive butuh dua elemen; ng-template adalah pembungkus tanpa DOM."
     ],
     "en": [
      "The empty condition checks products.length === 0.",
      "Capture the index with let i = index after a semicolon.",
      "trackBy points to the provided trackById method.",
-     "Two structural directives need two elements; ng-container wraps without adding DOM."
+     "Two structural directives need two elements; ng-template wraps without adding DOM."
     ]
    },
    "versionNote": {
@@ -467,11 +491,11 @@
     ]
    },
    "task": {
-    "id": "Tulis pipe kustom TruncatePipe (standalone, nama 'truncate') yang memotong teks melebihi batas dan menambah elipsis, lalu pakai bersama pipe uppercase pada judul.",
-    "en": "Write a custom TruncatePipe (standalone, name 'truncate') that cuts text beyond a limit and adds an ellipsis, then use it together with the uppercase pipe on a title."
+    "id": "Tulis pipe kustom TruncatePipe (standalone, nama 'truncate') yang memotong teks melebihi batas dan menambah elipsis, lalu pakai bersama pipe uppercase pada judul, currency IDR pada harga, dan date pada tanggal terbit.",
+    "en": "Write a standalone TruncatePipe named 'truncate' that cuts text over the limit and adds an ellipsis, then use it with uppercase on the title, IDR currency on the price, and date on the publish date."
    },
-   "starter": "import { Component, Pipe, PipeTransform } from '@angular/core';\n// TODO: create the standalone truncate pipe\n@Component({ selector: 'app-article-card', standalone: true, imports: [], template: `\n  <h3>{{ title }}</h3>\n`})\nexport class ArticleCardComponent {\n  title = 'Belajar Angular dari nol sampai mahir';\n}",
-   "solution": "import { Component, Pipe, PipeTransform } from '@angular/core';\n@Pipe({ name: 'truncate', standalone: true })\nexport class TruncatePipe implements PipeTransform {\n  transform(value: string, limit = 20): string {\n    if (!value) return '';\n    return value.length > limit ? value.slice(0, limit) + '…' : value;\n  }\n}\n@Component({ selector: 'app-article-card', standalone: true, imports: [TruncatePipe], template: `\n  <h3>{{ title | truncate:18 | uppercase }}</h3>\n`})\nexport class ArticleCardComponent {\n  title = 'Belajar Angular dari nol sampai mahir';\n}",
+   "starter": "import { Component, Pipe, PipeTransform } from '@angular/core';\n// TODO: create the standalone truncate pipe\n@Component({ selector: 'app-article-card', standalone: true, imports: [], template: `\n  <h3>{{ title }}</h3>\n`})\nexport class ArticleCardComponent {\n  title = 'Belajar Angular dari nol sampai mahir';\n  price = 150000;\n  publishedAt = new Date(2026, 11, 30);\n}",
+   "solution": "import { Component, Pipe, PipeTransform } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Pipe({ name: 'truncate', standalone: true })\nexport class TruncatePipe implements PipeTransform {\n  transform(value: string, limit = 20): string {\n    if (!value) return '';\n    return value.length > limit ? value.slice(0, limit) + '…' : value;\n  }\n}\n@Component({ selector: 'app-article-card', standalone: true, imports: [CommonModule, TruncatePipe], template: `\n  <h3>{{ title | truncate:18 | uppercase }}</h3>\n  <p>{{ price | currency:'IDR':'symbol':'1.0-0' }}</p>\n  <p>{{ publishedAt | date:'dd MMM yyyy' }}</p>\n`})\nexport class ArticleCardComponent {\n  title = 'Belajar Angular dari nol sampai mahir';\n  price = 150000;\n  publishedAt = new Date(2026, 11, 30);\n}",
    "checks": [
     {
      "label": {
@@ -510,8 +534,32 @@
       "id": "Pipe didaftarkan ke imports",
       "en": "Pipe registered in imports"
      },
+     "kind": "regex",
+     "pattern": "(imports: \\[(CommonModule, )?TruncatePipe\\]|declarations: \\[[^\\]]*TruncatePipe)"
+    },
+    {
+     "label": {
+      "id": "Harga currency IDR",
+      "en": "IDR currency price"
+     },
      "kind": "contains",
-     "pattern": "imports: [TruncatePipe]"
+     "pattern": "price | currency:'IDR'"
+    },
+    {
+     "label": {
+      "id": "Tanggal pipe date",
+      "en": "Date pipe"
+     },
+     "kind": "contains",
+     "pattern": "publishedAt | date:'dd MMM yyyy'"
+    },
+    {
+     "label": {
+      "id": "Elipsis hanya bila melebihi batas",
+      "en": "Ellipsis only over the limit"
+     },
+     "kind": "regex",
+     "pattern": "value\\.length > limit \\? value\\.slice\\(0, limit\\) \\+ '…' : value"
     }
    ],
    "hints": {
@@ -609,7 +657,7 @@
     "en": "Complete UserPanel: an input with #emailInput reference and a focus button, a list of only active users using ng-container, and an empty template via ngTemplateOutlet when no user is active."
    },
    "starter": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\ninterface User { name: string; active: boolean; }\n@Component({ selector: 'app-user-panel', standalone: true, imports: [CommonModule], template: `\n  <input placeholder=\"Email\">\n  <button>Focus email</button>\n  <!-- TODO: active users only, empty state template -->\n`})\nexport class UserPanelComponent {\n  users: User[] = [{ name: 'Ayu', active: true }, { name: 'Bimo', active: false }];\n  get hasActive() { return this.users.some(u => u.active); }\n}",
-   "solution": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\ninterface User { name: string; active: boolean; }\n@Component({ selector: 'app-user-panel', standalone: true, imports: [CommonModule], template: `\n  <input #emailInput placeholder=\"Email\">\n  <button (click)=\"emailInput.focus()\">Focus email</button>\n  <ng-container *ngIf=\"hasActive; else emptyState\">\n    <ng-container *ngFor=\"let user of users\">\n      <p *ngIf=\"user.active\">{{ user.name }}</p>\n    </ng-container>\n  </ng-container>\n  <ng-template #emptyState><p>No active users</p></ng-template>\n`})\nexport class UserPanelComponent {\n  users: User[] = [{ name: 'Ayu', active: true }, { name: 'Bimo', active: false }];\n  get hasActive() { return this.users.some(u => u.active); }\n}",
+   "solution": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\ninterface User { name: string; active: boolean; }\n@Component({ selector: 'app-user-panel', standalone: true, imports: [CommonModule], template: `\n  <input #emailInput placeholder=\"Email\">\n  <button (click)=\"emailInput.focus()\">Focus email</button>\n  <ng-container *ngIf=\"hasActive\">\n    <ng-container *ngFor=\"let user of users\">\n      <p *ngIf=\"user.active\">{{ user.name }}</p>\n    </ng-container>\n  </ng-container>\n  <ng-container *ngIf=\"!hasActive\">\n    <ng-container [ngTemplateOutlet]=\"emptyState\"></ng-container>\n  </ng-container>\n  <ng-template #emptyState><p>No active users</p></ng-template>\n`})\nexport class UserPanelComponent {\n  users: User[] = [{ name: 'Ayu', active: true }, { name: 'Bimo', active: false }];\n  get hasActive() { return this.users.some(u => u.active); }\n}",
    "checks": [
     {
      "label": {
@@ -650,6 +698,14 @@
      },
      "kind": "contains",
      "pattern": "<ng-template #emptyState>"
+    },
+    {
+     "label": {
+      "id": "Template kosong lewat ngTemplateOutlet",
+      "en": "Empty template via ngTemplateOutlet"
+     },
+     "kind": "contains",
+     "pattern": "[ngTemplateOutlet]=\"emptyState\""
     }
    ],
    "hints": {
@@ -743,11 +799,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki StatusBadge: class active menyala saat online, lebar bar memakai persen dinamis, dan ngClass menandai keadaan danger saat error.",
-    "en": "Fix StatusBadge: the active class lights when online, the bar width uses a dynamic percent, and ngClass marks the danger state on error."
+    "id": "Perbaiki StatusBadge: class active menyala saat online, lebar bar memakai persen dinamis, ngClass menandai keadaan danger saat error, dan [ngStyle] mewarnai bar merah saat error atau teal saat sehat.",
+    "en": "Fix StatusBadge: the active class lights up when online, the bar width uses a dynamic percent, ngClass marks the danger state on error, and [ngStyle] colours the bar red on error or teal when healthy."
    },
    "starter": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Component({ selector: 'app-status-badge', standalone: true, imports: [CommonModule], template: `\n  <span class=\"{{ isOnline ? 'active' : '' }}\">Status</span>\n  <div class=\"bar\" [style.width]=\"percent\"></div>\n  <p>Health</p>\n`, styles: [`.active{color:green}.danger{color:red}.bar{height:8px;background:teal}`]})\nexport class StatusBadgeComponent {\n  isOnline = true;\n  percent = 72;\n  hasError = false;\n}",
-   "solution": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Component({ selector: 'app-status-badge', standalone: true, imports: [CommonModule], template: `\n  <span [class.active]=\"isOnline\">Status</span>\n  <div class=\"bar\" [style.width.%]=\"percent\"></div>\n  <p [ngClass]=\"{ danger: hasError }\">Health</p>\n`, styles: [`.active{color:green}.danger{color:red}.bar{height:8px;background:teal}`]})\nexport class StatusBadgeComponent {\n  isOnline = true;\n  percent = 72;\n  hasError = false;\n}",
+   "solution": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Component({ selector: 'app-status-badge', standalone: true, imports: [CommonModule], template: `\n  <span [class.active]=\"isOnline\">Status</span>\n  <div class=\"bar\" [style.width.%]=\"percent\" [ngStyle]=\"{ 'background-color': hasError ? 'red' : 'teal' }\"></div>\n  <p [ngClass]=\"{ danger: hasError }\">Health</p>\n`, styles: [`.active{color:green}.danger{color:red}.bar{height:8px;background:teal}`]})\nexport class StatusBadgeComponent {\n  isOnline = true;\n  percent = 72;\n  hasError = false;\n}",
    "checks": [
     {
      "label": {
@@ -780,6 +836,14 @@
      },
      "kind": "notContains",
      "pattern": "class=\"{{"
+    },
+    {
+     "label": {
+      "id": "ngStyle warna bar",
+      "en": "ngStyle bar colour"
+     },
+     "kind": "regex",
+     "pattern": "\\[ngStyle\\]=\\\"\\{ 'background-color': hasError \\? 'red' : 'teal' \\}\\\""
     }
    ],
    "hints": {
@@ -833,7 +897,7 @@
      "Pola profesionalnya menggabungkan async pipe dengan *ngIf dan alias: <ng-container *ngIf=\"user$ | async as user; else loading\">. Di dalam blok, user adalah nilai yang sudah dibuka dan dijamin ada, sehingga template anak bebas membaca propertinya. Selama nilai belum tiba, cabang else menampilkan template #loading. Satu subscription melayani seluruh blok; inilah alasan pola alias lebih baik daripada menaruh | async berulang-ulang di banyak interpolation, yang dapat membuat banyak subscription dan banyak request bila Observable-nya dingin. Observable dingin seperti HTTP baru bekerja saat dilanggani, jadi setiap async pipe tambahan berpotensi memicu pekerjaan ulang.",
      "Contoh User header memperlihatkan keduanya bekerja sama. Async pipe membuka user$, alias user menahan hasilnya, safe navigation menjaga profile yang mungkin belum lengkap, dan ?? memberi nama Guest sebagai cadangan terakhir. Urutan berpikirnya dari luar ke dalam: apakah aliran sudah memberi nilai, apakah objeknya lengkap, dan teks apa yang layak tampil bila belum. Di aplikasi nyata, cabang loading sebaiknya dibedakan dari cabang error dan cabang kosong, karena ketiganya meminta tindakan pengguna yang berbeda: menunggu, mencoba lagi, atau membuat data pertama.",
      "Kesalahan umum meliputi subscribe manual di ngOnInit lalu lupa berhenti, memakai async pipe berkali-kali pada Observable HTTP yang sama, mengira ?. menyelesaikan semua masalah null padahal ia menyembunyikan bug data yang seharusnya selalu ada, dan memakai || sehingga nilai 0 berubah menjadi cadangan. Safe navigation juga tidak bisa dipakai di sisi kiri assignment; ia alat membaca, bukan menulis. Bila sebuah property menurut kontrak bisnis wajib ada, lebih baik perbaiki model dan validasinya daripada menabur ?. di seluruh template.",
-     "Hubungannya dengan lifecycle dan OnPush sangat penting. Async pipe menandai component untuk diperiksa saat nilai baru tiba, sehingga ia pasangan alami change detection OnPush. Ia juga menghilangkan kebutuhan ngOnDestroy untuk subscription yang hanya dipakai template. Sebaliknya, subscription yang menjalankan efek samping di class, misalnya menavigasi halaman, tetap tanggung jawab class dan harus dibersihkan sendiri, topik stage OnDestroy di dunia berikutnya.",
+     "Hubungannya dengan lifecycle dibahas nanti, dan OnPush dibahas nanti di stage change detection. Async pipe menandai component untuk diperiksa saat nilai baru tiba, sehingga nanti ia menjadi pasangan alami change detection OnPush. Ia juga menghilangkan kebutuhan ngOnDestroy untuk subscription yang hanya dipakai template. Sebaliknya, subscription yang menjalankan efek samping di class, misalnya menavigasi halaman, tetap tanggung jawab class dan harus dibersihkan sendiri, topik stage OnDestroy di dunia berikutnya.",
      "Perlu juga membedakan nilai kosong yang sah dari nilai yang belum tiba. Daftar pesanan kosong setelah dimuat berarti pengguna belum punya pesanan, sedangkan daftar yang belum dimuat berarti kita belum tahu. Keduanya membutuhkan teks berbeda. Modelkan keadaan itu secara eksplisit, misalnya dengan discriminated union loading, loaded, dan failed, atau minimal cabang else yang jelas. Template yang mencampur keduanya membuat pengguna mengira datanya hilang padahal jaringan hanya lambat. Kejelasan keadaan asinkron adalah bagian dari kepercayaan pengguna terhadap aplikasi.",
      "?. dan async pipe adalah dua bentuk kesabaran Angular: yang satu sabar menghadapi nilai yang belum lengkap, yang lain sabar menunggu aliran yang belum tiba, dan keduanya mencegah template berpura-pura data sudah ada.",
      "Di latihan OrderSummary, buka order$ dengan async pipe dan alias di ng-container, tampilkan nama pelanggan dengan safe navigation plus cadangan 'Guest', dan sediakan template loading sebagai else. Periksa tiga keadaan dalam kepala: belum tiba, tiba tetapi pelanggan kosong, dan tiba lengkap. Bila ketiganya punya tampilan yang masuk akal, halamanmu siap menghadapi jaringan sungguhan."
@@ -845,7 +909,7 @@
      "The professional pattern combines the async pipe with *ngIf and an alias: <ng-container *ngIf=\"user$ | async as user; else loading\">. Inside the block, user is the unwrapped value guaranteed to exist, so child template code can read its properties freely. Until the value arrives, the else branch shows the #loading template. One subscription serves the whole block, which is why the alias pattern beats scattering | async across many interpolations that could create many subscriptions and repeated requests on a cold Observable. A cold Observable such as HTTP only works when subscribed, so each extra async pipe can trigger duplicate work.",
      "The User header example shows both tools cooperating. The async pipe unwraps user$, the alias holds the result, safe navigation guards a possibly incomplete profile, and ?? supplies Guest as the final fallback. Think from the outside in: has the stream emitted, is the object complete, and what text deserves to show meanwhile? In real applications, loading, error, and empty branches should be distinct because each asks something different of the user: wait, retry, or create the first record.",
      "Common mistakes include subscribing manually in ngOnInit and forgetting to unsubscribe, using the async pipe repeatedly on the same HTTP Observable, believing ?. fixes every null problem when it may hide a data bug, and using || so a legitimate 0 becomes the fallback. Safe navigation also cannot appear on the left side of an assignment; it is a reading tool, not a writing one. If a property is contractually required, fix the model and validation instead of sprinkling ?. across the template.",
-     "The connection to lifecycle and OnPush matters. The async pipe marks the component for checking when a new value arrives, making it a natural partner for OnPush change detection. It also removes the need for ngOnDestroy cleanup for subscriptions used only by the template. Subscriptions that perform side effects in the class, such as navigation, remain the class's responsibility and need their own cleanup, covered in the OnDestroy stage.",
+     "The connection to lifecycle comes later, and OnPush is covered later in the change detection stage. The async pipe marks the component for checking when a new value arrives, making it a natural partner for OnPush change detection later. It also removes the need for ngOnDestroy cleanup for subscriptions used only by the template. Subscriptions that perform side effects in the class, such as navigation, remain the class's responsibility and need their own cleanup, covered in the OnDestroy stage.",
      "So ?. and the async pipe are two forms of Angular patience: one tolerates incomplete values, the other waits for a stream that has not arrived, and both stop the template from pretending data already exists.",
      "In the OrderSummary exercise, unwrap order$ with the async pipe and an alias on ng-container, show the customer name with safe navigation plus a 'Guest' fallback, and provide a loading template as the else branch. Mentally check three states: not arrived, arrived with a missing customer, and fully arrived. If all three have sensible displays, your page is ready for a real network."
     ]
@@ -1055,6 +1119,22 @@
      },
      "kind": "notContains",
      "pattern": ": any"
+    },
+    {
+     "label": {
+      "id": "Enum CourseStatus",
+      "en": "CourseStatus enum"
+     },
+     "kind": "regex",
+     "pattern": "enum CourseStatus \\{ Draft = 'DRAFT', Published = 'PUBLISHED', Archived = 'ARCHIVED' \\}"
+    },
+    {
+     "label": {
+      "id": "isPopular rating minimal 4.5",
+      "en": "isPopular rating at least 4.5"
+     },
+     "kind": "regex",
+     "pattern": "return \\(course\\.rating \\?\\? 0\\) >= 4\\.5;"
     }
    ],
    "hints": {
@@ -1090,14 +1170,12 @@
     "id": [
      "Menulis fungsi dan class generik yang aman tipe",
      "Memodelkan alternatif dengan union type",
-     "Mempersempit tipe lewat discriminated union dan switch",
-     "Memakai constraint generic untuk menyatakan kebutuhan minimum tipe"
+     "Mempersempit tipe lewat discriminated union dan switch"
     ],
     "en": [
      "Write type-safe generic functions and classes",
      "Model alternatives with union types",
-     "Narrow types through discriminated unions and switch",
-     "Use generic constraints to state a type's minimum requirements"
+     "Narrow types through discriminated unions and switch"
     ]
    },
    "lesson": {
@@ -1202,6 +1280,22 @@
      },
      "kind": "notContains",
      "pattern": "any"
+    },
+    {
+     "label": {
+      "id": "describe loaded",
+      "en": "describe loaded"
+     },
+     "kind": "regex",
+     "pattern": "case 'loaded': return state\\.data\\.length \\+ ' items loaded';"
+    },
+    {
+     "label": {
+      "id": "describe failed",
+      "en": "describe failed"
+     },
+     "kind": "regex",
+     "pattern": "case 'failed': return 'Error: ' \\+ state\\.message;"
     }
    ],
    "hints": {
@@ -1349,6 +1443,30 @@
      },
      "kind": "contains",
      "pattern": "[disabled]=\"product.stock === 0\""
+    },
+    {
+     "label": {
+      "id": "Harga currency IDR",
+      "en": "IDR currency price"
+     },
+     "kind": "contains",
+     "pattern": "product.price | currency:'IDR'"
+    },
+    {
+     "label": {
+      "id": "Label diskon bila ada",
+      "en": "Discount label when present"
+     },
+     "kind": "regex",
+     "pattern": "\\*ngIf=\"product\\.discount\">-\\{\\{ product\\.discount \\}\\}%"
+    },
+    {
+     "label": {
+      "id": "Klik buy mencatat pilihan",
+      "en": "Buy click records the choice"
+     },
+     "kind": "contains",
+     "pattern": "(click)=\"buy(product)\""
     }
    ],
    "hints": {

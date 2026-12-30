@@ -50,10 +50,7 @@
     ]
    },
    "example": {
-    "title": {
-     "id": "Pintu resmi library: public-api",
-     "en": "The library front door: public-api"
-    },
+    "title": "Pintu resmi library: public-api",
     "code": "// projects/appointment-list/src/public-api.ts\nexport * from './lib/appointment-list.component';\nexport * from './lib/appointment.model';\n\n// Website lain memasang lalu mengimpor:\n// npm install @klinik/appointment-list\nimport { AppointmentListComponent } from '@klinik/appointment-list';",
     "explain": {
      "id": "Hanya yang diekspor dari public-api yang menjadi janji publik library. File internal tidak diekspor, jadi bebas diubah tanpa merusak website pemakai.",
@@ -73,59 +70,65 @@
     ]
    },
    "task": {
-    "id": "Lengkapi component appointment-list untuk library: selector app-appointment-list, input appointments bertipe Appointment[], dan konfigurasi package @klinik/appointment-list versi 1.0.0 dengan peerDependencies Angular. Hapus component salinan lama.",
-    "en": "Complete the appointment-list library component: selector app-appointment-list, an appointments input typed Appointment[], and package config for @klinik/appointment-list version 1.0.0 with Angular peerDependencies. Remove the old copy-pasted component."
+    "id": "Buat library appointment-list sebagai file nyata: component selector app-appointment-list dengan input appointments bertipe Appointment[], public-api.ts mengekspor component itu, package.json @klinik/appointment-list versi 1.0.0 dengan peerDependencies Angular, dan ng-package.json menunjuk entryFile public-api. Hapus component salinan lama.",
+    "en": "Build the appointment-list library as real files: a component with selector app-appointment-list and an Appointment[] appointments input, public-api.ts exporting that component, package.json @klinik/appointment-list version 1.0.0 with Angular peerDependencies, and ng-package.json pointing entryFile at public-api. Remove the old copied component."
    },
-   "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-copy-list', template: '<p>Salinan daftar janji</p>' })\nexport class CopyPasteListComponent {\n  items: any[] = [];\n}",
-   "solution": "import { Component, input } from '@angular/core';\n\nexport interface Appointment {\n  id: string;\n  patientName: string;\n  startsAt: string;\n  doctorName: string;\n}\n\n@Component({\n  selector: 'app-appointment-list',\n  standalone: true,\n  template: `\n    <ul class=\"appointment-list\">\n      @for (item of appointments(); track item.id) {\n        <li>{{ item.patientName }} - {{ item.doctorName }} - {{ item.startsAt }}</li>\n      } @empty {\n        <li>Belum ada janji temu.</li>\n      }\n    </ul>`\n})\nexport class AppointmentListComponent {\n  appointments = input.required<Appointment[]>();\n}\n\nexport const packageConfig = {\n  name: '@klinik/appointment-list',\n  version: '1.0.0',\n  peerDependencies: {\n    '@angular/core': '^17.0.0',\n    '@angular/common': '^17.0.0'\n  }\n};",
+   "starter": "// ===== projects/appointment-list/src/lib/appointment-list.component.ts =====\nimport { Component } from '@angular/core';\n\n@Component({ selector: 'app-copy-list', standalone: true, template: '<p>Salinan daftar janji</p>' })\nexport class CopyPasteListComponent {\n  items: any[] = [];\n}\n\n\n// ===== projects/appointment-list/src/public-api.ts =====\n// TODO: export the public API\n\n\n// ===== projects/appointment-list/package.json =====\n{\n  \"name\": \"appointment-list\",\n  \"version\": \"0.0.1\"\n}\n\n\n// ===== projects/appointment-list/ng-package.json =====\n{\n  \"dest\": \"../../dist/appointment-list\"\n}\n",
+   "solution": "// ===== projects/appointment-list/src/lib/appointment-list.component.ts =====\nimport { Component, input } from '@angular/core';\n\nexport interface Appointment {\n  id: string;\n  patientName: string;\n  startsAt: string;\n  doctorName: string;\n}\n\n@Component({\n  selector: 'app-appointment-list',\n  standalone: true,\n  template: `\n    <ul class=\"appointment-list\">\n      @for (item of appointments(); track item.id) {\n        <li>{{ item.patientName }} - {{ item.doctorName }} - {{ item.startsAt }}</li>\n      } @empty {\n        <li>Belum ada janji temu.</li>\n      }\n    </ul>`\n})\nexport class AppointmentListComponent {\n  appointments = input.required<Appointment[]>();\n}\n\n\n// ===== projects/appointment-list/src/public-api.ts =====\nexport * from './lib/appointment-list.component';\n\n\n// ===== projects/appointment-list/package.json =====\n{\n  \"name\": \"@klinik/appointment-list\",\n  \"version\": \"1.0.0\",\n  \"peerDependencies\": {\n    \"@angular/core\": \"^17.0.0\",\n    \"@angular/common\": \"^17.0.0\"\n  }\n}\n\n\n// ===== projects/appointment-list/ng-package.json =====\n{\n  \"$schema\": \"../../node_modules/ng-packagr/ng-package.schema.json\",\n  \"dest\": \"../../dist/appointment-list\",\n  \"lib\": { \"entryFile\": \"src/public-api.ts\" }\n}\n",
    "checks": [
     {
      "label": {
-      "id": "Selector library app-appointment-list",
-      "en": "Library selector app-appointment-list"
+      "id": "Selector library",
+      "en": "Library selector"
      },
      "kind": "contains",
-     "pattern": "selector: 'app-appointment-list'"
+     "pattern": "selector: 'app-appointment-list'",
+     "file": "projects/appointment-list/src/lib/appointment-list.component.ts"
     },
     {
      "label": {
-      "id": "Input bertipe Appointment[]",
-      "en": "Input typed as Appointment[]"
+      "id": "Input Appointment[]",
+      "en": "Appointment[] input"
      },
      "kind": "contains",
-     "pattern": "input.required<Appointment[]>()"
+     "pattern": "input.required<Appointment[]>()",
+     "file": "projects/appointment-list/src/lib/appointment-list.component.ts"
     },
     {
      "label": {
-      "id": "Nama package @klinik/appointment-list",
-      "en": "Package name @klinik/appointment-list"
+      "id": "Public API mengekspor component",
+      "en": "Public API exports the component"
      },
      "kind": "contains",
-     "pattern": "'@klinik/appointment-list'"
+     "pattern": "export * from './lib/appointment-list.component';",
+     "file": "projects/appointment-list/src/public-api.ts"
     },
     {
      "label": {
-      "id": "Versi semver 1.0.0",
-      "en": "Semver version 1.0.0"
+      "id": "Package dan peerDependencies",
+      "en": "Package and peerDependencies"
      },
      "kind": "regex",
-     "pattern": "version:\\s*'\\d+\\.\\d+\\.\\d+'"
+     "pattern": "\"name\": \"@klinik/appointment-list\",\\s*\\n\\s*\"version\": \"1\\.0\\.0\",\\s*\\n\\s*\"peerDependencies\": \\{",
+     "file": "projects/appointment-list/package.json"
     },
     {
      "label": {
-      "id": "Ada peerDependencies",
-      "en": "peerDependencies present"
+      "id": "Entry file ng-packagr",
+      "en": "ng-packagr entry file"
      },
      "kind": "contains",
-     "pattern": "peerDependencies"
+     "pattern": "\"entryFile\": \"src/public-api.ts\"",
+     "file": "projects/appointment-list/ng-package.json"
     },
     {
      "label": {
       "id": "Component salinan lama hilang",
-      "en": "Old copy-pasted component gone"
+      "en": "Old copied component gone"
      },
      "kind": "notContains",
-     "pattern": "CopyPasteListComponent"
+     "pattern": "CopyPasteListComponent",
+     "file": "projects/appointment-list/src/lib/appointment-list.component.ts"
     }
    ],
    "hints": {
@@ -143,7 +146,29 @@
    "versionNote": {
     "id": "Component standalone dan input() memerlukan Angular 17. Library yang menargetkan Angular lebih lama memakai @Input() dan NgModule.",
     "en": "Standalone components and input() need Angular 17. Libraries targeting older Angular use @Input() and an NgModule."
-   }
+   },
+   "files": [
+    {
+     "name": "projects/appointment-list/src/lib/appointment-list.component.ts",
+     "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-copy-list', standalone: true, template: '<p>Salinan daftar janji</p>' })\nexport class CopyPasteListComponent {\n  items: any[] = [];\n}\n",
+     "solution": "import { Component, input } from '@angular/core';\n\nexport interface Appointment {\n  id: string;\n  patientName: string;\n  startsAt: string;\n  doctorName: string;\n}\n\n@Component({\n  selector: 'app-appointment-list',\n  standalone: true,\n  template: `\n    <ul class=\"appointment-list\">\n      @for (item of appointments(); track item.id) {\n        <li>{{ item.patientName }} - {{ item.doctorName }} - {{ item.startsAt }}</li>\n      } @empty {\n        <li>Belum ada janji temu.</li>\n      }\n    </ul>`\n})\nexport class AppointmentListComponent {\n  appointments = input.required<Appointment[]>();\n}\n"
+    },
+    {
+     "name": "projects/appointment-list/src/public-api.ts",
+     "starter": "// TODO: export the public API\n",
+     "solution": "export * from './lib/appointment-list.component';\n"
+    },
+    {
+     "name": "projects/appointment-list/package.json",
+     "starter": "{\n  \"name\": \"appointment-list\",\n  \"version\": \"0.0.1\"\n}\n",
+     "solution": "{\n  \"name\": \"@klinik/appointment-list\",\n  \"version\": \"1.0.0\",\n  \"peerDependencies\": {\n    \"@angular/core\": \"^17.0.0\",\n    \"@angular/common\": \"^17.0.0\"\n  }\n}\n"
+    },
+    {
+     "name": "projects/appointment-list/ng-package.json",
+     "starter": "{\n  \"dest\": \"../../dist/appointment-list\"\n}\n",
+     "solution": "{\n  \"$schema\": \"../../node_modules/ng-packagr/ng-package.schema.json\",\n  \"dest\": \"../../dist/appointment-list\",\n  \"lib\": { \"entryFile\": \"src/public-api.ts\" }\n}\n"
+    }
+   ]
   },
   {
    "id": 102,
@@ -170,24 +195,21 @@
    "lesson": {
     "id": [
      "Lihat halaman daftar janji di HP: kartu-kartu janji tersusun satu kolom, tombol besar, teks mudah dibaca tanpa memperbesar layar. Buka halaman yang sama di monitor lebar: kartu berubah menjadi tiga kolom dan ruang kosong terpakai dengan baik. Itulah layout responsive, dan alat utamanya dua: flexbox dan CSS grid. Flexbox cocok untuk susunan satu arah, misalnya baris tombol atau header berisi logo di kiri dan menu di kanan; flex-wrap membuat item turun ke baris baru saat ruang sempit. Grid cocok untuk susunan dua arah seperti daftar kartu: grid-template-columns dengan repeat(auto-fit, minmax(min(100%, 16rem), 1fr)) membuat kolom bertambah atau berkurang sendiri mengikuti lebar yang tersedia, tanpa kita menulis banyak aturan. Kata kunci min(100%, 16rem) penting karena di layar sangat sempit kolom tidak akan lebih lebar dari layar itu sendiri. Mulailah dari tampilan HP terlebih dahulu, yang disebut mobile-first, karena ruang sempit memaksa kita memilih isi terpenting; setelah itu tambahkan ruang untuk layar besar. Cara ini biasanya menghasilkan CSS lebih sedikit dan lebih rapi daripada memulai dari desktop lalu menambal tampilan kecil di akhir. Perhatikan juga urutan isi saat layar menyempit: informasi terpenting harus tetap muncul lebih dulu, bukan terdorong ke bawah oleh hiasan, karena pengguna HP sering hanya membaca bagian atas halaman sebelum memutuskan tindakan berikutnya yang akan mereka ambil.",
-     "Kadang layout perlu berubah pada lebar tertentu, misalnya menu samping disembunyikan di bawah 640 piksel. Perubahan seperti itu memakai breakpoint lewat media query, contohnya @media (max-width: 640px). Pilih angka breakpoint dari isi, bukan dari nama perangkat: kecilkan jendela perlahan, dan saat tampilan mulai terasa sempit atau teks mulai bertabrakan, di situlah breakpoint diletakkan. Untuk component yang dipakai ulang seperti kartu janji, ada alat yang lebih tepat bernama container query. Dengan container-type: inline-size pada pembungkus dan @container (max-width: 420px) pada isinya, component bereaksi terhadap lebar ruang yang ia tempati, bukan lebar seluruh layar. Kartu yang sama bisa tampil ringkas di kolom samping sempit dan tampil lega di area utama lebar, pada halaman yang sama. Inilah pasangan sempurna untuk library dari stage sebelumnya: component responsive terhadap tempatnya, bukan menebak ukuran layar pemakai. Gunakan media query untuk kerangka halaman dan container query untuk isi component, maka keduanya tidak saling bertabrakan dan layout terasa masuk akal di mana pun component dipasang. Setelah breakpoint dan container query dipasang, geser lebar jendela perlahan dari sempit ke lebar dan perhatikan transisinya; layout yang baik berubah dengan tenang pada titik yang jelas, bukan melompat-lompat atau menyisakan celah kosong yang membingungkan pengguna.",
+     "Kadang layout perlu berubah pada lebar tertentu, misalnya menu samping disembunyikan di bawah 640 piksel. Perubahan seperti itu memakai breakpoint lewat media query, contohnya @media (max-width: 640px). Pilih angka breakpoint dari isi, bukan dari nama perangkat: kecilkan jendela perlahan, dan saat tampilan mulai terasa sempit atau teks mulai bertabrakan, di situlah breakpoint diletakkan. Untuk component yang dipakai ulang seperti kartu janji, ada alat yang lebih tepat bernama container query. Dengan container-type: inline-size pada pembungkus dan @container (max-width: 420px) pada isinya, component bereaksi terhadap lebar ruang yang ia tempati, bukan lebar seluruh layar. Kartu yang sama bisa tampil ringkas di kolom samping sempit dan tampil lega di area utama lebar, pada halaman yang sama. Inilah pasangan sempurna untuk library appointment-list: component responsive terhadap tempatnya, bukan menebak ukuran layar pemakai. Gunakan media query untuk kerangka halaman dan container query untuk isi component, maka keduanya tidak saling bertabrakan dan layout terasa masuk akal di mana pun component dipasang. Setelah breakpoint dan container query dipasang, geser lebar jendela perlahan dari sempit ke lebar dan perhatikan transisinya; layout yang baik berubah dengan tenang pada titik yang jelas, bukan melompat-lompat atau menyisakan celah kosong yang membingungkan pengguna.",
      "Dua kesalahan membuat website terasa tidak profesional di HP. Pertama, scroll horizontal: halaman bisa digeser ke samping karena ada elemen yang lebih lebar dari layar, biasanya gambar tanpa max-width: 100%, tabel lebar, atau lebar tetap seperti width: 1200px. Obatnya sederhana: box-sizing: border-box untuk semua elemen, gambar dan video max-width: 100%, dan hindari lebar tetap besar; gunakan max-width dengan margin otomatis untuk membatasi isi di layar lebar. Kedua, target sentuh terlalu kecil: tombol dan tautan yang hanya setinggi 24 piksel sulit ditekan jari dan sering salah pencet. Pedoman umum meminta area sentuh minimal sekitar 44 kali 44 piksel, jadi beri tombol min-height: 44px dan jarak yang cukup antar tombol. Terakhir, uji layout pada beberapa lebar nyata, misalnya 360, 768, dan 1280 piksel, sambil memeriksa tidak ada teks terpotong, tidak ada scroll samping, dan semua tombol mudah ditekan. Layout responsive yang baik tidak terasa istimewa; ia hanya terasa benar di setiap layar, dan pengguna tidak pernah perlu memikirkannya. Kebiasaan terakhir yang membedakan hasil profesional adalah memeriksa halaman dengan teks yang lebih panjang dari contoh, karena nama pasien dan nama dokter di dunia nyata sering lebih panjang dan layout harus tetap rapi tanpa memotong informasi penting.",
      "Di proyek nyata, contohnya bisa dibaca sebagai tiga lapisan. Kerangka halaman memakai .page { width: min(100% - 2rem, 72rem); margin-inline: auto; } sehingga di HP ada napas 1rem di kiri-kanan, sedangkan di monitor isi berhenti melebar pada 72rem dan tetap di tengah. Baris tindakan memakai flexbox: .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; } karena tombol adalah susunan satu arah yang boleh turun baris. Daftar kartu memakai grid: grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));. Artinya browser membuat sebanyak mungkin kolom yang muat, tiap kolom minimal 16rem tetapi tidak pernah melebihi lebar wadah, lalu sisa ruang dibagi rata lewat 1fr. Bedakan auto-fit dan auto-fill: auto-fit meruntuhkan jalur kosong sehingga kartu yang ada bisa melebar, sedangkan auto-fill mempertahankan jalur kosong; untuk daftar janji yang jumlahnya berubah, auto-fit biasanya terasa lebih alami. Satuan rem mengikuti ukuran huruf dasar pengguna, jadi layout ikut menghormati pengaturan huruf yang lebih besar, tidak kaku seperti piksel di semua tempat. Setelah CSS ditulis, uji berurutan pada lebar sekitar 320, 360, 768, dan 1280 piksel, lalu dengan zoom browser 200 persen. Coba satu kartu, banyak kartu, nama pasien sangat panjang, dan tombol berlabel panjang; layout yang hanya rapi pada data contoh belum tentu siap dipakai.",
      "Pilih alat sesuai pertanyaan yang dijawab. Media query menjawab “seberapa lebar layar atau jendela?” sehingga cocok untuk kerangka halaman, misalnya menu samping menjadi tombol menu. Container query menjawab “seberapa lebar ruang component ini?” sehingga cocok untuk kartu library yang bisa dipasang di sidebar sempit atau area utama lebar. Grid cocok untuk kartu dua dimensi, flexbox untuk toolbar dan baris tombol satu dimensi. Sebaliknya, jangan membuat breakpoint untuk setiap nama HP, jangan menyembunyikan informasi penting hanya karena layar kecil, dan jangan mengatur posisi dengan absolute hanya agar terlihat pas di satu ukuran. Kesalahan halus lain adalah width: 100vw pada elemen di dalam halaman yang punya scrollbar vertikal; 100vw dapat sedikit lebih lebar dari ruang isi dan memunculkan scroll samping. Tinggi tetap seperti height: 180px juga berbahaya karena teks panjang atau huruf besar bisa terpotong; lebih aman memakai min-height bila memang perlu. Terakhir, urutan visual jangan bertabrakan dengan urutan DOM, karena keyboard dan pembaca layar mengikuti DOM, bukan posisi mata. Responsive bukan membuat “versi HP” terpisah, melainkan satu isi yang aturan ruangnya lentur dan tetap masuk akal saat ruang berubah. Latihan stage ini meminta bukti aturan itu bekerja: grid auto-fit, media query layar kecil, container query kartu, tombol minimal 44px, dan lebar tetap 1200px dibuang."
     ],
     "en": [
      "Look at an appointment list page on a phone: the appointment cards stack in one column, buttons are large, and text is readable without zooming. Open the same page on a wide monitor: the cards become three columns and the extra space is used well. That is responsive layout, and its two main tools are flexbox and CSS grid. Flexbox fits one-direction arrangements, such as a row of buttons or a header with a logo on the left and a menu on the right; flex-wrap lets items drop to a new line when space gets tight. Grid fits two-direction arrangements like a card list: grid-template-columns with repeat(auto-fit, minmax(min(100%, 16rem), 1fr)) adds or removes columns by itself as the available width changes, without us writing many rules. The min(100%, 16rem) part matters because on a very narrow screen a column will never become wider than the screen itself. Start from the phone view first, called mobile-first, because tight space forces us to choose the most important content; then add room for large screens. This usually produces less and cleaner CSS than starting from desktop and patching the small view at the end. Also watch the content order as the screen narrows: the most important information must stay first instead of being pushed below decorations, because phone users often read only the top of the page before deciding their next action.",
-     "Sometimes a layout must change at a certain width, for example hiding a side menu below 640 pixels. Such changes use breakpoints through media queries, for example @media (max-width: 640px). Choose breakpoint numbers from the content, not from device names: shrink the window slowly, and where the layout starts to feel cramped or text starts colliding, that is where the breakpoint belongs. For reusable components like an appointment card, there is a more precise tool called container queries. With container-type: inline-size on the wrapper and @container (max-width: 420px) on its contents, a component reacts to the width of the space it occupies, not the width of the whole screen. The same card can look compact in a narrow sidebar and roomy in a wide main area, on the very same page. This is the perfect partner for the library from the previous stage: the component responds to its place instead of guessing the user's screen size. Use media queries for the page frame and container queries for component internals, and the two will not fight each other, so the layout feels sensible wherever the component is placed. After breakpoints and container queries are in place, drag the window width slowly from narrow to wide and watch the transitions; a good layout changes calmly at clear points instead of jumping around or leaving confusing empty gaps for users.",
+     "Sometimes a layout must change at a certain width, for example hiding a side menu below 640 pixels. Such changes use breakpoints through media queries, for example @media (max-width: 640px). Choose breakpoint numbers from the content, not from device names: shrink the window slowly, and where the layout starts to feel cramped or text starts colliding, that is where the breakpoint belongs. For reusable components like an appointment card, there is a more precise tool called container queries. With container-type: inline-size on the wrapper and @container (max-width: 420px) on its contents, a component reacts to the width of the space it occupies, not the width of the whole screen. The same card can look compact in a narrow sidebar and roomy in a wide main area, on the very same page. This is the perfect partner for the appointment-list library: the component responds to its place instead of guessing the user's screen size. Use media queries for the page frame and container queries for component internals, and the two will not fight each other, so the layout feels sensible wherever the component is placed. After breakpoints and container queries are in place, drag the window width slowly from narrow to wide and watch the transitions; a good layout changes calmly at clear points instead of jumping around or leaving confusing empty gaps for users.",
      "Two mistakes make a website feel unprofessional on a phone. The first is horizontal scrolling: the page can be dragged sideways because some element is wider than the screen, usually an image without max-width: 100%, a wide table, or a fixed width such as width: 1200px. The cure is simple: box-sizing: border-box on everything, max-width: 100% on images and videos, and avoid large fixed widths; use max-width with automatic margins to limit content on wide screens. The second mistake is touch targets that are too small: buttons and links only 24 pixels tall are hard to tap and easy to mis-tap. Common guidance asks for a touch area of at least about 44 by 44 pixels, so give buttons min-height: 44px and enough spacing between them. Finally, test the layout at a few real widths, for example 360, 768, and 1280 pixels, checking that no text is cut off, there is no sideways scrolling, and every button is easy to tap. A good responsive layout does not feel special; it simply feels right on every screen, and users never have to think about it. One last habit separating professional results is checking the page with longer text than the sample, because real patient and doctor names are often longer, and the layout must stay tidy without cutting off important information anywhere.",
      "A professional example can be read as three layers. The page frame uses .page { width: min(100% - 2rem, 72rem); margin-inline: auto; }, so a phone keeps 1rem of breathing room on each side while a monitor stops widening the content at 72rem and keeps it centered. The action row uses flexbox, .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }, because buttons form a one-direction row that may wrap. The card list uses grid with grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));. The browser creates as many columns as fit, each at least 16rem but never wider than its container, then shares leftover space equally through 1fr. Distinguish auto-fit from auto-fill: auto-fit collapses empty tracks so existing cards can stretch, while auto-fill preserves empty tracks; for an appointment list whose count changes, auto-fit usually feels more natural. The rem unit follows the user's base font size, so the layout respects larger text settings instead of being rigid everywhere. After writing the CSS, test in order around 320, 360, 768, and 1280 pixels, then at 200 percent browser zoom. Try one card, many cards, a very long patient name, and long button labels; a layout that is tidy only with sample data is not necessarily ready for real use.",
      "Choose each tool by the question it answers. A media query asks “how wide is the screen or window?”, so it fits the page frame, such as turning a sidebar into a menu button. A container query asks “how wide is this component's space?”, so it fits a library card that may sit in a narrow sidebar or a wide main area. Grid fits two-dimensional cards, flexbox fits one-dimensional toolbars and button rows. Conversely, do not create a breakpoint for every phone model, hide important information merely because the screen is small, or use absolute positioning just to make one size look right. Another subtle mistake is width: 100vw inside a page with a vertical scrollbar; 100vw can be slightly wider than the content area and create sideways scrolling. A fixed height such as height: 180px is also risky because long text or larger fonts can be clipped; min-height is safer when a minimum is truly needed. Finally, visual order must not fight DOM order, because keyboards and screen readers follow the DOM, not eye position. Oh, so responsive design is not a separate “phone version”; it is one body of content whose space rules flex while staying sensible. This stage's exercise asks for proof those rules work: an auto-fit grid, a small-screen media query, a card container query, buttons at least 44px, and the fixed 1200px width removed."
     ]
    },
    "example": {
-    "title": {
-     "id": "Grid kartu yang menyesuaikan sendiri",
-     "en": "A card grid that adjusts itself"
-    },
+    "title": "Grid kartu yang menyesuaikan sendiri",
     "code": ".cards {\n  display: grid;\n  gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n}\n.card img { max-width: 100%; height: auto; }",
     "explain": {
      "id": "Satu aturan grid ini membuat kartu menjadi satu kolom di HP dan beberapa kolom di layar lebar, tanpa breakpoint tambahan.",
@@ -207,35 +229,47 @@
     ]
    },
    "task": {
-    "id": "Perbaiki CSS daftar janji: pakai grid auto-fit, media query untuk layar kecil, container query untuk kartu, tombol minimal 44px, dan hilangkan lebar tetap 1200px.",
-    "en": "Fix the appointment list CSS: use an auto-fit grid, a media query for small screens, a container query for the card, buttons at least 44px, and remove the fixed 1200px width."
+    "id": "Perbaiki halaman daftar janji: HTML membungkus kartu dengan .card-wrap sebagai container, CSS memakai grid auto-fit, media query layar kecil, container query kartu, tombol minimal 44px, dan menghilangkan lebar tetap 1200px.",
+    "en": "Fix the appointment list page: the HTML wraps the card in a .card-wrap container, and the CSS uses an auto-fit grid, a small-screen media query, a card container query, buttons at least 44px, and removes the fixed 1200px width."
    },
-   "starter": ".page { width: 1200px; margin: 0 auto; }\n.cards { float: left; }\n.card { width: 380px; padding: 8px; }\nbutton { height: 24px; font-size: 12px; }",
-   "solution": "* { box-sizing: border-box; }\n.page { max-width: 72rem; margin: 0 auto; padding: 1rem; }\n.cards {\n  display: grid;\n  gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n}\n.card-wrap { container-type: inline-size; }\n.card { padding: 1rem; }\n.card img { max-width: 100%; height: auto; }\n.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }\nbutton { min-height: 44px; min-width: 44px; padding: 0.625rem 1rem; }\n@container (max-width: 420px) {\n  .card { padding: 0.75rem; }\n  .actions { flex-direction: column; }\n}\n@media (max-width: 640px) {\n  .page { padding: 0.75rem; }\n  .actions button { flex: 1 1 auto; }\n}",
+   "starter": "// ===== appointments.page.html =====\n<main class=\"page\"><div class=\"cards\"><article class=\"card\"><button>Detail</button></article></div></main>\n\n\n// ===== appointments.page.css =====\n.page { width: 1200px; margin: 0 auto; }\n.cards { float: left; }\n.card { width: 380px; padding: 8px; }\nbutton { height: 24px; font-size: 12px; }",
+   "solution": "// ===== appointments.page.html =====\n<main class=\"page\">\n  <div class=\"cards\">\n    <div class=\"card-wrap\">\n      <article class=\"card\">\n        <h2>Janji temu</h2>\n        <div class=\"actions\"><button type=\"button\">Detail</button></div>\n      </article>\n    </div>\n  </div>\n</main>\n\n\n// ===== appointments.page.css =====\n* { box-sizing: border-box; }\n.page { max-width: 72rem; margin: 0 auto; padding: 1rem; }\n.cards {\n  display: grid;\n  gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n}\n.card-wrap { container-type: inline-size; }\n.card { padding: 1rem; }\n.card img { max-width: 100%; height: auto; }\n.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }\nbutton { min-height: 44px; min-width: 44px; padding: 0.625rem 1rem; }\n@container (max-width: 420px) {\n  .card { padding: 0.75rem; }\n  .actions { flex-direction: column; }\n}\n@media (max-width: 640px) {\n  .page { padding: 0.75rem; }\n  .actions button { flex: 1 1 auto; }\n}",
    "checks": [
+    {
+     "label": {
+      "id": "Container kartu di HTML",
+      "en": "Card container in HTML"
+     },
+     "kind": "regex",
+     "pattern": "<div class=\"card-wrap\">\\s*\\n\\s*<article class=\"card\">",
+     "file": "appointments.page.html"
+    },
     {
      "label": {
       "id": "Grid auto-fit responsive",
       "en": "Responsive auto-fit grid"
      },
      "kind": "contains",
-     "pattern": "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))"
+     "pattern": "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))",
+     "file": "appointments.page.css"
     },
     {
      "label": {
-      "id": "Ada media query layar kecil",
-      "en": "Small-screen media query present"
+      "id": "Media query layar kecil",
+      "en": "Small-screen media query"
      },
-     "kind": "contains",
-     "pattern": "@media (max-width: 640px)"
+     "kind": "regex",
+     "pattern": "@media \\(max-width: \\d+px\\)",
+     "file": "appointments.page.css"
     },
     {
      "label": {
-      "id": "Ada container query kartu",
-      "en": "Card container query present"
+      "id": "Container query kartu",
+      "en": "Card container query"
      },
-     "kind": "contains",
-     "pattern": "@container (max-width: 420px)"
+     "kind": "regex",
+     "pattern": "\\.card-wrap \\{ container-type: inline-size; \\}[\\s\\S]*@container \\(max-width: \\d+px\\)",
+     "file": "appointments.page.css"
     },
     {
      "label": {
@@ -243,15 +277,8 @@
       "en": "Touch target at least 44px"
      },
      "kind": "contains",
-     "pattern": "min-height: 44px"
-    },
-    {
-     "label": {
-      "id": "Gambar tidak melebihi wadah",
-      "en": "Images never overflow their container"
-     },
-     "kind": "contains",
-     "pattern": "max-width: 100%"
+     "pattern": "min-height: 44px",
+     "file": "appointments.page.css"
     },
     {
      "label": {
@@ -259,7 +286,8 @@
       "en": "Fixed 1200px width gone"
      },
      "kind": "notContains",
-     "pattern": "width: 1200px"
+     "pattern": "width: 1200px",
+     "file": "appointments.page.css"
     }
    ],
    "hints": {
@@ -277,7 +305,19 @@
    "versionNote": {
     "id": "Container query adalah fitur CSS modern dan didukung browser utama sejak 2023; Angular hanya menuliskan CSS-nya, jadi tidak tergantung versi Angular.",
     "en": "Container queries are a modern CSS feature supported by major browsers since 2023; Angular only writes the CSS, so they do not depend on the Angular version."
-   }
+   },
+   "files": [
+    {
+     "name": "appointments.page.html",
+     "starter": "<main class=\"page\"><div class=\"cards\"><article class=\"card\"><button>Detail</button></article></div></main>\n",
+     "solution": "<main class=\"page\">\n  <div class=\"cards\">\n    <div class=\"card-wrap\">\n      <article class=\"card\">\n        <h2>Janji temu</h2>\n        <div class=\"actions\"><button type=\"button\">Detail</button></div>\n      </article>\n    </div>\n  </div>\n</main>\n"
+    },
+    {
+     "name": "appointments.page.css",
+     "starter": ".page { width: 1200px; margin: 0 auto; }\n.cards { float: left; }\n.card { width: 380px; padding: 8px; }\nbutton { height: 24px; font-size: 12px; }",
+     "solution": "* { box-sizing: border-box; }\n.page { max-width: 72rem; margin: 0 auto; padding: 1rem; }\n.cards {\n  display: grid;\n  gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n}\n.card-wrap { container-type: inline-size; }\n.card { padding: 1rem; }\n.card img { max-width: 100%; height: auto; }\n.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }\nbutton { min-height: 44px; min-width: 44px; padding: 0.625rem 1rem; }\n@container (max-width: 420px) {\n  .card { padding: 0.75rem; }\n  .actions { flex-direction: column; }\n}\n@media (max-width: 640px) {\n  .page { padding: 0.75rem; }\n  .actions button { flex: 1 1 auto; }\n}"
+    }
+   ]
   },
   {
    "id": 103,
@@ -318,10 +358,7 @@
     ]
    },
    "example": {
-    "title": {
-     "id": "Token di :root, dipakai di mana-mana",
-     "en": "Tokens on :root, used everywhere"
-    },
+    "title": "Token di :root, dipakai di mana-mana",
     "code": ":root {\n  --space-4: 1rem;\n  --color-text: #17202a;\n  --font-size-lg: 1.5rem;\n}\n.card { padding: var(--space-4); color: var(--color-text); }\n.card h2 { font-size: var(--font-size-lg); }",
     "explain": {
      "id": "Satu tempat menentukan nilai, semua component memakai nama tokennya. Mengganti tema cukup mengubah nilai di :root.",
@@ -341,11 +378,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi token design system: skala spasi --space-*, warna --color-text dan --color-accent, ukuran huruf clamp untuk judul, line-height 1.5, dan pakai var(--space-4) pada kartu. Hilangkan ukuran acak 13px.",
-    "en": "Complete the design tokens: a --space-* spacing scale, --color-text and --color-accent colors, a clamp font size for headings, line-height 1.5, and use var(--space-4) on the card. Remove the random 13px size."
+    "id": "Lengkapi styles.css global: token skala spasi --space-*, warna --color-text dan --color-accent, ukuran huruf clamp untuk judul, line-height 1.5, dan pakai var(--space-4) pada kartu. Hilangkan ukuran acak 13px.",
+    "en": "Complete the global styles.css: spacing scale tokens --space-*, colours --color-text and --color-accent, a clamp heading size, line-height 1.5, and var(--space-4) on the card. Remove the random 13px size."
    },
-   "starter": ".card { padding: 13px; margin: 7px; }\nh1 { font-size: 27px; }\np { font-size: 13px; color: #333; }",
-   "solution": ":root {\n  --space-1: 0.25rem;\n  --space-2: 0.5rem;\n  --space-3: 0.75rem;\n  --space-4: 1rem;\n  --space-6: 1.5rem;\n  --space-8: 2rem;\n  --color-text: #17202a;\n  --color-muted: #5b6b7a;\n  --color-accent: #0b6e4f;\n  --color-surface: #ffffff;\n  --font-size-base: 1rem;\n  --font-size-lg: 1.5rem;\n  --radius-card: 0.75rem;\n}\nbody {\n  font-size: var(--font-size-base);\n  line-height: 1.5;\n  color: var(--color-text);\n}\nh1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; }\nh2 { font-size: var(--font-size-lg); margin-bottom: var(--space-3); }\n.card {\n  padding: var(--space-4);\n  margin-bottom: var(--space-6);\n  background: var(--color-surface);\n  border-radius: var(--radius-card);\n}\n.card p { max-width: 65ch; color: var(--color-muted); }\n.button-primary { background: var(--color-accent); padding: var(--space-3) var(--space-4); }",
+   "starter": "// ===== styles.css =====\n.card { padding: 13px; margin: 7px; }\nh1 { font-size: 27px; }\np { font-size: 13px; color: #333; }",
+   "solution": "// ===== styles.css =====\n:root {\n  --space-1: 0.25rem;\n  --space-2: 0.5rem;\n  --space-3: 0.75rem;\n  --space-4: 1rem;\n  --space-6: 1.5rem;\n  --space-8: 2rem;\n  --color-text: #17202a;\n  --color-muted: #5b6b7a;\n  --color-accent: #0b6e4f;\n  --color-surface: #ffffff;\n  --font-size-base: 1rem;\n  --font-size-lg: 1.5rem;\n  --radius-card: 0.75rem;\n}\nbody {\n  font-size: var(--font-size-base);\n  line-height: 1.5;\n  color: var(--color-text);\n}\nh1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; }\nh2 { font-size: var(--font-size-lg); margin-bottom: var(--space-3); }\n.card {\n  padding: var(--space-4);\n  margin-bottom: var(--space-6);\n  background: var(--color-surface);\n  border-radius: var(--radius-card);\n}\n.card p { max-width: 65ch; color: var(--color-muted); }\n.button-primary { background: var(--color-accent); padding: var(--space-3) var(--space-4); }",
    "checks": [
     {
      "label": {
@@ -353,7 +390,8 @@
       "en": "Spacing scale token"
      },
      "kind": "contains",
-     "pattern": "--space-4: 1rem"
+     "pattern": "--space-4: 1rem",
+     "file": "styles.css"
     },
     {
      "label": {
@@ -361,7 +399,8 @@
       "en": "Text color token"
      },
      "kind": "contains",
-     "pattern": "--color-text:"
+     "pattern": "--color-text:",
+     "file": "styles.css"
     },
     {
      "label": {
@@ -369,7 +408,8 @@
       "en": "Accent color token"
      },
      "kind": "contains",
-     "pattern": "--color-accent:"
+     "pattern": "--color-accent:",
+     "file": "styles.css"
     },
     {
      "label": {
@@ -377,7 +417,8 @@
       "en": "Heading uses clamp"
      },
      "kind": "contains",
-     "pattern": "clamp(1.75rem, 4vw, 2.5rem)"
+     "pattern": "clamp(1.75rem, 4vw, 2.5rem)",
+     "file": "styles.css"
     },
     {
      "label": {
@@ -385,7 +426,8 @@
       "en": "Body line-height 1.5"
      },
      "kind": "contains",
-     "pattern": "line-height: 1.5"
+     "pattern": "line-height: 1.5",
+     "file": "styles.css"
     },
     {
      "label": {
@@ -393,7 +435,8 @@
       "en": "Card uses var(--space-4)"
      },
      "kind": "contains",
-     "pattern": "padding: var(--space-4)"
+     "pattern": "padding: var(--space-4)",
+     "file": "styles.css"
     },
     {
      "label": {
@@ -401,7 +444,8 @@
       "en": "Random 13px size gone"
      },
      "kind": "notContains",
-     "pattern": "13px"
+     "pattern": "13px",
+     "file": "styles.css"
     }
    ],
    "hints": {
@@ -419,7 +463,14 @@
    "versionNote": {
     "id": "Custom property CSS dan clamp didukung semua browser modern; Angular tidak perlu versi khusus untuk token CSS.",
     "en": "CSS custom properties and clamp are supported by all modern browsers; Angular needs no special version for CSS tokens."
-   }
+   },
+   "files": [
+    {
+     "name": "styles.css",
+     "starter": ".card { padding: 13px; margin: 7px; }\nh1 { font-size: 27px; }\np { font-size: 13px; color: #333; }",
+     "solution": ":root {\n  --space-1: 0.25rem;\n  --space-2: 0.5rem;\n  --space-3: 0.75rem;\n  --space-4: 1rem;\n  --space-6: 1.5rem;\n  --space-8: 2rem;\n  --color-text: #17202a;\n  --color-muted: #5b6b7a;\n  --color-accent: #0b6e4f;\n  --color-surface: #ffffff;\n  --font-size-base: 1rem;\n  --font-size-lg: 1.5rem;\n  --radius-card: 0.75rem;\n}\nbody {\n  font-size: var(--font-size-base);\n  line-height: 1.5;\n  color: var(--color-text);\n}\nh1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; }\nh2 { font-size: var(--font-size-lg); margin-bottom: var(--space-3); }\n.card {\n  padding: var(--space-4);\n  margin-bottom: var(--space-6);\n  background: var(--color-surface);\n  border-radius: var(--radius-card);\n}\n.card p { max-width: 65ch; color: var(--color-muted); }\n.button-primary { background: var(--color-accent); padding: var(--space-3) var(--space-4); }"
+    }
+   ]
   },
   {
    "id": 104,
@@ -460,10 +511,7 @@
     ]
    },
    "example": {
-    "title": {
-     "id": "Label, petunjuk, dan error yang terhubung",
-     "en": "Label, hint, and error connected together"
-    },
+    "title": "Label, petunjuk, dan error yang terhubung",
     "code": "<label for=\"phone\">Nomor telepon</label>\n<p id=\"phone-hint\">Contoh: 081234567890</p>\n<input id=\"phone\" type=\"tel\" aria-describedby=\"phone-hint phone-error\"\n       [attr.aria-invalid]=\"phoneInvalid()\" />\n@if (phoneInvalid()) {\n  <p id=\"phone-error\" role=\"alert\">Nomor telepon harus 10-13 digit angka.</p>\n}",
     "explain": {
      "id": "for dan id menghubungkan label ke kolom; aria-describedby menghubungkan petunjuk dan error, sehingga pembaca layar membacakan semuanya sebagai satu kesatuan.",
@@ -487,47 +535,55 @@
     "en": "Write an accessible appointment form and table template: connected labels, aria-describedby and aria-invalid on the phone field, caption and scope col on the table, a real button element, and a :focus-visible style."
    },
    "starter": "<input placeholder=\"Nomor telepon\" />\n<div onclick=\"save()\">Simpan</div>\n<div class=\"row\"><span>Pasien</span><span>Dokter</span></div>",
-   "solution": "import { Component, signal } from '@angular/core';\n\n@Component({\n  selector: 'app-booking-form',\n  standalone: true,\n  template: `\n    <form (ngSubmit)=\"save()\">\n      <label for=\"patient-name\">Nama pasien</label>\n      <input id=\"patient-name\" name=\"patientName\" autocomplete=\"name\" required />\n\n      <label for=\"phone\">Nomor telepon</label>\n      <p id=\"phone-hint\">Contoh: 081234567890</p>\n      <input id=\"phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\"\n             aria-describedby=\"phone-hint phone-error\"\n             [attr.aria-invalid]=\"phoneInvalid()\" />\n      @if (phoneInvalid()) {\n        <p id=\"phone-error\" role=\"alert\">Nomor telepon harus 10-13 digit angka.</p>\n      }\n      <button type=\"submit\">Simpan janji temu</button>\n      <p aria-live=\"polite\">{{ status() }}</p>\n    </form>\n\n    <div class=\"table-wrap\">\n      <table>\n        <caption>Daftar janji temu hari ini</caption>\n        <thead>\n          <tr><th scope=\"col\">Pasien</th><th scope=\"col\">Dokter</th><th scope=\"col\">Status</th></tr>\n        </thead>\n        <tbody>\n          <tr><th scope=\"row\">Sari</th><td>dr. Budi</td><td>Batal</td></tr>\n        </tbody>\n      </table>\n    </div>` ,\n  styles: [`\n    :focus-visible { outline: 3px solid var(--color-accent, #0b6e4f); outline-offset: 2px; }\n    .table-wrap { overflow-x: auto; }\n    button { min-height: 44px; }\n  `]\n})\nexport class BookingFormComponent {\n  phoneInvalid = signal(false);\n  status = signal('');\n  save(): void { this.status.set('Janji temu tersimpan.'); }\n}",
+   "solution": "import { Component, signal } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-booking-form',\n  standalone: true,\n  imports: [FormsModule],\n  template: `\n    <form (ngSubmit)=\"save()\">\n      <label for=\"patient-name\">Nama pasien</label>\n      <input id=\"patient-name\" name=\"patientName\" autocomplete=\"name\" required />\n\n      <label for=\"phone\">Nomor telepon</label>\n      <p id=\"phone-hint\">Contoh: 081234567890</p>\n      <input id=\"phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\" [(ngModel)]=\"phone\"\n             aria-describedby=\"phone-hint phone-error\"\n             [attr.aria-invalid]=\"phoneInvalid()\" />\n      @if (phoneInvalid()) {\n        <p id=\"phone-error\" role=\"alert\">Nomor telepon harus 10-13 digit angka.</p>\n      }\n      <button type=\"submit\">Simpan janji temu</button>\n      <p aria-live=\"polite\">{{ status() }}</p>\n    </form>\n\n    <div class=\"table-wrap\">\n      <table>\n        <caption>Daftar janji temu hari ini</caption>\n        <thead>\n          <tr><th scope=\"col\">Pasien</th><th scope=\"col\">Dokter</th><th scope=\"col\">Status</th></tr>\n        </thead>\n        <tbody>\n          <tr><th scope=\"row\">Sari</th><td>dr. Budi</td><td>Batal</td></tr>\n        </tbody>\n      </table>\n    </div>` ,\n  styles: [`\n    :focus-visible { outline: 3px solid var(--color-accent, #0b6e4f); outline-offset: 2px; }\n    .table-wrap { overflow-x: auto; }\n    button { min-height: 44px; }\n  `]\n})\nexport class BookingFormComponent {\n  phone = '';\n  readonly phoneInvalid = signal(false);\n  readonly status = signal('');\n\n  save(): void {\n    const digits = this.phone.replace(/\\D/g, '');\n    this.phoneInvalid.set(digits.length < 10 || digits.length > 13);\n    this.status.set(this.phoneInvalid() ? '' : 'Janji temu tersimpan.');\n  }\n}\n",
    "checks": [
     {
      "label": {
+      "id": "FormsModule untuk ngSubmit/ngModel",
+      "en": "FormsModule for ngSubmit/ngModel"
+     },
+     "kind": "contains",
+     "pattern": "imports: [FormsModule]"
+    },
+    {
+     "label": {
       "id": "Label terhubung ke kolom",
-      "en": "Label connected to its field"
+      "en": "Label connected to the field"
      },
      "kind": "contains",
      "pattern": "<label for=\"phone\">"
     },
     {
      "label": {
-      "id": "Petunjuk dan error terhubung aria-describedby",
-      "en": "Hint and error linked with aria-describedby"
+      "id": "Telepon terikat ngModel",
+      "en": "Phone bound with ngModel"
+     },
+     "kind": "contains",
+     "pattern": "[(ngModel)]=\"phone\""
+    },
+    {
+     "label": {
+      "id": "Petunjuk dan error aria-describedby",
+      "en": "Hint and error aria-describedby"
      },
      "kind": "contains",
      "pattern": "aria-describedby=\"phone-hint phone-error\""
     },
     {
      "label": {
-      "id": "Kolom error ditandai aria-invalid",
-      "en": "Invalid field marked aria-invalid"
+      "id": "Validasi telepon mengisi phoneInvalid",
+      "en": "Phone validation sets phoneInvalid"
      },
-     "kind": "contains",
-     "pattern": "aria-invalid"
+     "kind": "regex",
+     "pattern": "const digits = this\\.phone\\.replace\\(/\\\\D/g, ''\\);\\s*\\n\\s*this\\.phoneInvalid\\.set\\(digits\\.length < 10 \\|\\| digits\\.length > 13\\);"
     },
     {
      "label": {
-      "id": "Tabel punya caption",
-      "en": "Table has a caption"
+      "id": "Tabel caption dan scope",
+      "en": "Table caption and scope"
      },
-     "kind": "contains",
-     "pattern": "<caption>"
-    },
-    {
-     "label": {
-      "id": "Judul kolom memakai scope col",
-      "en": "Column headers use scope col"
-     },
-     "kind": "contains",
-     "pattern": "scope=\"col\""
+     "kind": "regex",
+     "pattern": "<caption>[\\s\\S]*scope=\"col\""
     },
     {
      "label": {
@@ -602,10 +658,7 @@
     ]
    },
    "example": {
-    "title": {
-     "id": "Gambar hemat dan route malas",
-     "en": "Frugal images and a lazy route"
-    },
+    "title": "Gambar hemat dan route malas",
     "code": "<img src=\"clinic-800.webp\"\n     srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n     sizes=\"(max-width: 640px) 100vw, 800px\"\n     width=\"800\" height=\"450\" loading=\"lazy\" decoding=\"async\"\n     alt=\"Ruang tunggu klinik\" />\n\nexport const routes = [{\n  path: 'appointments',\n  loadComponent: () => import('./appointments.page')\n    .then(m => m.AppointmentsPage)\n}];",
     "explain": {
      "id": "srcset membuat HP mengunduh gambar kecil, width dan height mencegah lompatan layout, dan loadComponent menunda kode halaman sampai dibuka.",
@@ -625,67 +678,74 @@
     ]
    },
    "task": {
-    "id": "Perbaiki halaman klinik: gambar WebP dengan srcset, loading lazy dan decoding async, font-display swap, route loadComponent, dan header cache immutable untuk file ber-hash. Hilangkan loading eager.",
-    "en": "Fix the clinic page: WebP image with srcset, lazy loading and async decoding, font-display swap, a loadComponent route, and an immutable cache header for hashed files. Remove eager loading."
+    "id": "Perbaiki halaman klinik sebagai file nyata: gambar WebP srcset loading lazy decoding async di HTML, font-display swap di styles.css, route loadComponent di app.routes.ts, header cache immutable untuk file ber-hash di server-headers.json, dan budget initial di angular.json. Hilangkan loading eager.",
+    "en": "Fix the clinic page as real files: a WebP srcset image with lazy loading and async decoding in HTML, font-display swap in styles.css, a loadComponent route in app.routes.ts, immutable cache headers for hashed files in server-headers.json, and an initial budget in angular.json. Remove eager loading."
    },
-   "starter": "<img src=\"clinic-huge.png\" loading=\"eager\" />\nimport { AppointmentsPage } from './appointments.page';\nexport const routes = [{ path: 'appointments', component: AppointmentsPage }];",
-   "solution": "export const clinicImage = `\n  <img src=\"clinic-800.webp\"\n       srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n       sizes=\"(max-width: 640px) 100vw, 800px\"\n       width=\"800\" height=\"450\"\n       loading=\"lazy\" decoding=\"async\"\n       alt=\"Ruang tunggu klinik\" />`;\n\nexport const fontCss = `\n  @font-face {\n    font-family: 'Inter';\n    src: url('/fonts/inter-var.woff2') format('woff2');\n    font-display: swap;\n  }`;\n\nexport const routes = [{\n  path: 'appointments',\n  loadComponent: () => import('./appointments.page')\n    .then(m => m.AppointmentsPage)\n}];\n\nexport const cacheHeaders = {\n  hashedAssets: 'public, max-age=31536000, immutable',\n  indexHtml: 'no-cache'\n};\n\nexport const performanceBudget = {\n  initialBundleKb: 500,\n  lcpSeconds: 2.5,\n  inpMilliseconds: 200,\n  cls: 0.1\n};",
+   "starter": "// ===== clinic.page.html =====\n<img src=\"clinic-huge.png\" loading=\"eager\" alt=\"Klinik\" />\n\n\n// ===== styles.css =====\nbody { font-family: Inter, sans-serif; }\n\n\n// ===== app.routes.ts =====\nimport { AppointmentsPage } from './appointments.page';\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [{ path: 'appointments', component: AppointmentsPage }];\n\n\n// ===== server-headers.json =====\n{\n  \"hashedAssets\": \"no-cache\",\n  \"indexHtml\": \"public, max-age=31536000\"\n}\n\n\n// ===== angular.json =====\n{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {} } } } }\n}\n",
+   "solution": "// ===== clinic.page.html =====\n<img src=\"clinic-800.webp\"\n     srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n     sizes=\"(max-width: 640px) 100vw, 800px\"\n     width=\"800\" height=\"450\"\n     loading=\"lazy\" decoding=\"async\"\n     alt=\"Ruang tunggu klinik\" />\n\n\n// ===== styles.css =====\n@font-face {\n  font-family: 'Inter';\n  src: url('/fonts/inter-var.woff2') format('woff2');\n  font-display: swap;\n}\nbody { font-family: Inter, sans-serif; }\n\n\n// ===== app.routes.ts =====\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: 'appointments',\n    loadComponent: () => import('./appointments.page').then(m => m.AppointmentsPage) }\n];\n\n\n// ===== server-headers.json =====\n{\n  \"hashedAssets\": \"public, max-age=31536000, immutable\",\n  \"indexHtml\": \"no-cache\"\n}\n\n\n// ===== angular.json =====\n{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {},\n    \"configurations\": { \"production\": { \"budgets\": [\n      { \"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\" }\n    ] } }\n  } } } }\n}\n",
    "checks": [
     {
      "label": {
-      "id": "Gambar memakai srcset",
-      "en": "Image uses srcset"
+      "id": "Gambar WebP srcset",
+      "en": "WebP srcset image"
      },
-     "kind": "contains",
-     "pattern": "srcset="
+     "kind": "regex",
+     "pattern": "src=\"clinic-800\\.webp\"[\\s\\S]*srcset=\"clinic-400\\.webp 400w, clinic-800\\.webp 800w\"",
+     "file": "clinic.page.html"
     },
     {
      "label": {
-      "id": "Gambar bawah layar loading lazy",
-      "en": "Below-screen image loads lazily"
+      "id": "Lazy dan decoding async",
+      "en": "Lazy and async decoding"
      },
      "kind": "contains",
-     "pattern": "loading=\"lazy\""
+     "pattern": "loading=\"lazy\" decoding=\"async\"",
+     "file": "clinic.page.html"
     },
     {
      "label": {
-      "id": "Decoding async",
-      "en": "Async decoding"
-     },
-     "kind": "contains",
-     "pattern": "decoding=\"async\""
-    },
-    {
-     "label": {
-      "id": "Huruf font-display swap",
-      "en": "Font uses font-display swap"
-     },
-     "kind": "contains",
-     "pattern": "font-display: swap"
-    },
-    {
-     "label": {
-      "id": "Route dimuat malas",
-      "en": "Route is lazy loaded"
-     },
-     "kind": "contains",
-     "pattern": "loadComponent"
-    },
-    {
-     "label": {
-      "id": "Cache immutable untuk aset ber-hash",
-      "en": "Immutable cache for hashed assets"
-     },
-     "kind": "contains",
-     "pattern": "immutable"
-    },
-    {
-     "label": {
-      "id": "Tidak ada loading eager",
+      "id": "Tanpa loading eager",
       "en": "No eager loading"
      },
      "kind": "notContains",
-     "pattern": "loading=\"eager\""
+     "pattern": "loading=\"eager\"",
+     "file": "clinic.page.html"
+    },
+    {
+     "label": {
+      "id": "Font-display swap",
+      "en": "Font-display swap"
+     },
+     "kind": "contains",
+     "pattern": "font-display: swap;",
+     "file": "styles.css"
+    },
+    {
+     "label": {
+      "id": "Route loadComponent",
+      "en": "loadComponent route"
+     },
+     "kind": "contains",
+     "pattern": "loadComponent: () => import('./appointments.page')",
+     "file": "app.routes.ts"
+    },
+    {
+     "label": {
+      "id": "Cache immutable aset ber-hash",
+      "en": "Immutable cache for hashed assets"
+     },
+     "kind": "contains",
+     "pattern": "\"hashedAssets\": \"public, max-age=31536000, immutable\"",
+     "file": "server-headers.json"
+    },
+    {
+     "label": {
+      "id": "Budget initial",
+      "en": "Initial budget"
+     },
+     "kind": "regex",
+     "pattern": "\"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\"",
+     "file": "angular.json"
     }
    ],
    "hints": {
@@ -703,7 +763,34 @@
    "versionNote": {
     "id": "loadComponent untuk route standalone tersedia sejak Angular 14; srcset, font-display, dan header cache adalah standar web di semua versi.",
     "en": "loadComponent for standalone routes exists since Angular 14; srcset, font-display, and cache headers are web standards in every version."
-   }
+   },
+   "files": [
+    {
+     "name": "clinic.page.html",
+     "starter": "<img src=\"clinic-huge.png\" loading=\"eager\" alt=\"Klinik\" />\n",
+     "solution": "<img src=\"clinic-800.webp\"\n     srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n     sizes=\"(max-width: 640px) 100vw, 800px\"\n     width=\"800\" height=\"450\"\n     loading=\"lazy\" decoding=\"async\"\n     alt=\"Ruang tunggu klinik\" />\n"
+    },
+    {
+     "name": "styles.css",
+     "starter": "body { font-family: Inter, sans-serif; }\n",
+     "solution": "@font-face {\n  font-family: 'Inter';\n  src: url('/fonts/inter-var.woff2') format('woff2');\n  font-display: swap;\n}\nbody { font-family: Inter, sans-serif; }\n"
+    },
+    {
+     "name": "app.routes.ts",
+     "starter": "import { AppointmentsPage } from './appointments.page';\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [{ path: 'appointments', component: AppointmentsPage }];\n",
+     "solution": "import { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: 'appointments',\n    loadComponent: () => import('./appointments.page').then(m => m.AppointmentsPage) }\n];\n"
+    },
+    {
+     "name": "server-headers.json",
+     "starter": "{\n  \"hashedAssets\": \"no-cache\",\n  \"indexHtml\": \"public, max-age=31536000\"\n}\n",
+     "solution": "{\n  \"hashedAssets\": \"public, max-age=31536000, immutable\",\n  \"indexHtml\": \"no-cache\"\n}\n"
+    },
+    {
+     "name": "angular.json",
+     "starter": "{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {} } } } }\n}\n",
+     "solution": "{\n  \"projects\": { \"app\": { \"architect\": { \"build\": { \"options\": {},\n    \"configurations\": { \"production\": { \"budgets\": [\n      { \"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\" }\n    ] } }\n  } } } }\n}\n"
+    }
+   ]
   },
   {
    "id": 106,
@@ -744,10 +831,7 @@
     ]
    },
    "example": {
-    "title": {
-     "id": "Demo memasang package terbit, bukan kode sumber",
-     "en": "The demo installs the published package, not source code"
-    },
+    "title": "Demo memasang package terbit, bukan kode sumber",
     "code": "// Di aplikasi demo yang bersih:\n// npm install @klinik/appointment-list@1.1.0\nimport { AppointmentListComponent } from '@klinik/appointment-list';\n\n@Component({\n  standalone: true,\n  imports: [AppointmentListComponent],\n  template: '<app-appointment-list [appointments]=\"items\" />'\n})\nexport class DemoPage { items = []; }",
     "explain": {
      "id": "Demo yang mengimpor dari nama package membuktikan pengalaman pemakai sebenarnya, termasuk bahwa hasil build dan public-api benar-benar bekerja.",
@@ -767,67 +851,74 @@
     ]
    },
    "task": {
-    "id": "Gabungkan semuanya: component library app-appointment-list dengan peerDependencies dan versi semver, halaman demo grid responsive dengan media query, token spasi, form berlabel dengan aria-describedby, gambar loading lazy, dan tanpa lebar tetap 1200px.",
-    "en": "Combine everything: the app-appointment-list library component with peerDependencies and a semver version, a responsive grid demo page with a media query, spacing tokens, a labeled form with aria-describedby, a lazy-loaded image, and no fixed 1200px width."
+    "id": "Terbitkan library dan demo sebagai file nyata: public-api.ts mengekspor component, package.json versi 1.1.0 dengan peerDependencies, CHANGELOG.md mencatat rilis dan uji package di aplikasi bersih, dan demo.component.ts mengimpor @klinik/appointment-list (bukan file lokal) dengan grid responsive, token spasi, form berlabel aria-describedby, gambar loading lazy, tanpa lebar tetap 1200px.",
+    "en": "Publish the library and demo as real files: public-api.ts exports the component, package.json version 1.1.0 with peerDependencies, CHANGELOG.md records the release and clean-app package test, and demo.component.ts imports @klinik/appointment-list (not a local file) with a responsive grid, spacing tokens, a labelled aria-describedby form, a lazy image, and no fixed 1200px width."
    },
-   "starter": "<div style=\"width: 1200px\">\n  <input placeholder=\"Nomor telepon\" />\n  <img src=\"clinic-huge.png\" loading=\"eager\" />\n</div>",
-   "solution": "import { Component, input, signal } from '@angular/core';\n\nexport interface Appointment {\n  id: string;\n  patientName: string;\n  doctorName: string;\n  startsAt: string;\n}\n\nexport const packageConfig = {\n  name: '@klinik/appointment-list',\n  version: '1.1.0',\n  peerDependencies: { '@angular/core': '^17.0.0', '@angular/common': '^17.0.0' }\n};\n\n@Component({\n  selector: 'app-appointment-list',\n  standalone: true,\n  template: `\n    <ul class=\"cards\">\n      @for (item of appointments(); track item.id) {\n        <li class=\"card\">\n          <strong>{{ item.patientName }}</strong>\n          <span>{{ item.doctorName }} - {{ item.startsAt }}</span>\n        </li>\n      } @empty {\n        <li>Belum ada janji temu.</li>\n      }\n    </ul>` ,\n  styles: [`\n    :root { --space-4: 1rem; --color-text: #17202a; --color-accent: #0b6e4f; }\n    .cards {\n      display: grid; gap: var(--space-4); padding: 0; list-style: none;\n      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n    }\n    .card { padding: var(--space-4); color: var(--color-text); }\n    @media (max-width: 640px) { .card { padding: 0.75rem; } }\n  `]\n})\nexport class AppointmentListComponent {\n  appointments = input.required<Appointment[]>();\n}\n\n@Component({\n  selector: 'app-library-demo',\n  standalone: true,\n  imports: [AppointmentListComponent],\n  template: `\n    <main class=\"demo\">\n      <h1>Demo appointment-list 1.1.0</h1>\n      <img src=\"clinic-800.webp\" srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n           width=\"800\" height=\"450\" loading=\"lazy\" decoding=\"async\"\n           alt=\"Ruang tunggu klinik\" />\n      <label for=\"demo-phone\">Nomor telepon</label>\n      <p id=\"demo-phone-hint\">Contoh: 081234567890</p>\n      <input id=\"demo-phone\" type=\"tel\"\n             aria-describedby=\"demo-phone-hint\"\n             [attr.aria-invalid]=\"phoneInvalid()\" />\n      <app-appointment-list [appointments]=\"items()\" />\n      <button type=\"button\">Simpan janji temu</button>\n    </main>` ,\n  styles: [`\n    .demo { max-width: 72rem; margin: 0 auto; padding: 1rem; line-height: 1.5; }\n    .demo img { max-width: 100%; height: auto; }\n    button { min-height: 44px; }\n    :focus-visible { outline: 3px solid #0b6e4f; outline-offset: 2px; }\n  `]\n})\nexport class LibraryDemoPage {\n  items = signal<Appointment[]>([]);\n  phoneInvalid = signal(false);\n}",
+   "starter": "// ===== projects/appointment-list/src/public-api.ts =====\n// TODO\n\n\n// ===== projects/appointment-list/package.json =====\n{\n  \"name\": \"@klinik/appointment-list\",\n  \"version\": \"1.0.0\"\n}\n\n\n// ===== CHANGELOG.md =====\n# Changelog\n\n\n// ===== demo.component.ts =====\nimport { Component } from '@angular/core';\n\n@Component({ selector: 'app-library-demo', standalone: true, template: '<div style=\"width: 1200px\"></div>' })\nexport class LibraryDemoComponent {}\n",
+   "solution": "// ===== projects/appointment-list/src/public-api.ts =====\nexport * from './lib/appointment-list.component';\n\n\n// ===== projects/appointment-list/package.json =====\n{\n  \"name\": \"@klinik/appointment-list\",\n  \"version\": \"1.1.0\",\n  \"peerDependencies\": {\n    \"@angular/core\": \"^17.0.0\",\n    \"@angular/common\": \"^17.0.0\"\n  }\n}\n\n\n// ===== CHANGELOG.md =====\n# Changelog\n\n## 1.1.0\n\n- Demo page with responsive grid, design tokens, accessible form, and lazy image.\n- Verified by installing the published package in a clean demo app.\n\n\n// ===== demo.component.ts =====\nimport { Component, signal } from '@angular/core';\nimport { Appointment, AppointmentListComponent } from '@klinik/appointment-list';\n\n@Component({\n  selector: 'app-library-demo',\n  standalone: true,\n  imports: [AppointmentListComponent],\n  template: `\n    <main class=\"demo\">\n      <h1>Demo appointment-list 1.1.0</h1>\n      <app-appointment-list [appointments]=\"appointments()\" />\n      <form>\n        <label for=\"demo-phone\">Nomor telepon</label>\n        <p id=\"demo-phone-hint\">Contoh: 081234567890</p>\n        <input id=\"demo-phone\" type=\"tel\" aria-describedby=\"demo-phone-hint\" />\n        <button type=\"submit\">Simpan</button>\n      </form>\n      <img src=\"clinic-800.webp\" width=\"800\" height=\"450\" loading=\"lazy\" alt=\"Ruang tunggu klinik\" />\n    </main>`,\n  styles: [`\n    :host { --space-4: 1rem; --color-text: #17202a; --color-accent: #0b6e4f; }\n    .demo { max-width: 72rem; margin: 0 auto; padding: var(--space-4); color: var(--color-text); }\n    .cards {\n      display: grid; gap: var(--space-4); padding: 0; list-style: none;\n      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n    }\n    @media (max-width: 640px) { .demo { padding: 0.75rem; } }\n  `]\n})\nexport class LibraryDemoComponent {\n  readonly appointments = signal<Appointment[]>([\n    { id: '1', patientName: 'Sari', doctorName: 'dr. Budi', startsAt: '2026-12-31 09:00' }\n  ]);\n}\n",
    "checks": [
     {
      "label": {
-      "id": "Selector library app-appointment-list",
-      "en": "Library selector app-appointment-list"
+      "id": "Public API",
+      "en": "Public API"
      },
      "kind": "contains",
-     "pattern": "selector: 'app-appointment-list'"
+     "pattern": "export * from './lib/appointment-list.component';",
+     "file": "projects/appointment-list/src/public-api.ts"
     },
     {
      "label": {
-      "id": "Ada peerDependencies dan versi semver",
-      "en": "peerDependencies and semver version present"
+      "id": "Versi dan peerDependencies",
+      "en": "Version and peerDependencies"
      },
      "kind": "regex",
-     "pattern": "peerDependencies[\\s\\S]*version|'1\\.1\\.0'"
+     "pattern": "\"version\": \"1\\.1\\.0\",\\s*\\n\\s*\"peerDependencies\": \\{",
+     "file": "projects/appointment-list/package.json"
     },
     {
      "label": {
-      "id": "Grid demo responsive auto-fit",
-      "en": "Responsive auto-fit demo grid"
+      "id": "Catatan rilis dan uji aplikasi bersih",
+      "en": "Release notes and clean-app test"
+     },
+     "kind": "regex",
+     "pattern": "## 1\\.1\\.0[\\s\\S]*installing the published package in a clean demo app",
+     "file": "CHANGELOG.md"
+    },
+    {
+     "label": {
+      "id": "Demo mengimpor package terbit",
+      "en": "Demo imports the published package"
      },
      "kind": "contains",
-     "pattern": "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))"
+     "pattern": "from '@klinik/appointment-list'",
+     "file": "demo.component.ts"
     },
     {
      "label": {
-      "id": "Ada media query layar kecil",
-      "en": "Small-screen media query present"
+      "id": "Grid responsive dan media query",
+      "en": "Responsive grid and media query"
      },
-     "kind": "contains",
-     "pattern": "@media (max-width: 640px)"
+     "kind": "regex",
+     "pattern": "repeat\\(auto-fit, minmax\\(min\\(100%, 16rem\\), 1fr\\)\\)[\\s\\S]*@media \\(max-width: 640px\\)",
+     "file": "demo.component.ts"
     },
     {
      "label": {
-      "id": "Form demo aksesibel aria-describedby",
-      "en": "Accessible demo form with aria-describedby"
+      "id": "Form aksesibel dan gambar lazy",
+      "en": "Accessible form and lazy image"
      },
-     "kind": "contains",
-     "pattern": "aria-describedby=\"demo-phone-hint\""
+     "kind": "regex",
+     "pattern": "aria-describedby=\"demo-phone-hint\"[\\s\\S]*loading=\"lazy\"",
+     "file": "demo.component.ts"
     },
     {
      "label": {
-      "id": "Gambar demo loading lazy",
-      "en": "Demo image loads lazily"
-     },
-     "kind": "contains",
-     "pattern": "loading=\"lazy\""
-    },
-    {
-     "label": {
-      "id": "Tidak ada lebar tetap 1200px",
+      "id": "Tanpa lebar tetap 1200px",
       "en": "No fixed 1200px width"
      },
      "kind": "notContains",
-     "pattern": "width: 1200px"
+     "pattern": "width: 1200px",
+     "file": "demo.component.ts"
     }
    ],
    "hints": {
@@ -845,7 +936,29 @@
    "versionNote": {
     "id": "Standalone component, input(), dan @for memerlukan Angular 17; peerDependencies library harus menyebut rentang versi yang benar-benar diuji.",
     "en": "Standalone components, input(), and @for need Angular 17; the library peerDependencies must state the version range actually tested."
-   }
+   },
+   "files": [
+    {
+     "name": "projects/appointment-list/src/public-api.ts",
+     "starter": "// TODO\n",
+     "solution": "export * from './lib/appointment-list.component';\n"
+    },
+    {
+     "name": "projects/appointment-list/package.json",
+     "starter": "{\n  \"name\": \"@klinik/appointment-list\",\n  \"version\": \"1.0.0\"\n}\n",
+     "solution": "{\n  \"name\": \"@klinik/appointment-list\",\n  \"version\": \"1.1.0\",\n  \"peerDependencies\": {\n    \"@angular/core\": \"^17.0.0\",\n    \"@angular/common\": \"^17.0.0\"\n  }\n}\n"
+    },
+    {
+     "name": "CHANGELOG.md",
+     "starter": "# Changelog\n",
+     "solution": "# Changelog\n\n## 1.1.0\n\n- Demo page with responsive grid, design tokens, accessible form, and lazy image.\n- Verified by installing the published package in a clean demo app.\n"
+    },
+    {
+     "name": "demo.component.ts",
+     "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-library-demo', standalone: true, template: '<div style=\"width: 1200px\"></div>' })\nexport class LibraryDemoComponent {}\n",
+     "solution": "import { Component, signal } from '@angular/core';\nimport { Appointment, AppointmentListComponent } from '@klinik/appointment-list';\n\n@Component({\n  selector: 'app-library-demo',\n  standalone: true,\n  imports: [AppointmentListComponent],\n  template: `\n    <main class=\"demo\">\n      <h1>Demo appointment-list 1.1.0</h1>\n      <app-appointment-list [appointments]=\"appointments()\" />\n      <form>\n        <label for=\"demo-phone\">Nomor telepon</label>\n        <p id=\"demo-phone-hint\">Contoh: 081234567890</p>\n        <input id=\"demo-phone\" type=\"tel\" aria-describedby=\"demo-phone-hint\" />\n        <button type=\"submit\">Simpan</button>\n      </form>\n      <img src=\"clinic-800.webp\" width=\"800\" height=\"450\" loading=\"lazy\" alt=\"Ruang tunggu klinik\" />\n    </main>`,\n  styles: [`\n    :host { --space-4: 1rem; --color-text: #17202a; --color-accent: #0b6e4f; }\n    .demo { max-width: 72rem; margin: 0 auto; padding: var(--space-4); color: var(--color-text); }\n    .cards {\n      display: grid; gap: var(--space-4); padding: 0; list-style: none;\n      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n    }\n    @media (max-width: 640px) { .demo { padding: 0.75rem; } }\n  `]\n})\nexport class LibraryDemoComponent {\n  readonly appointments = signal<Appointment[]>([\n    { id: '1', patientName: 'Sari', doctorName: 'dr. Budi', startsAt: '2026-12-31 09:00' }\n  ]);\n}\n"
+    }
+   ]
   },
   {
    "id": 107,
@@ -859,16 +972,16 @@
    "minutes": 90,
    "objectives": {
     "id": [
-     "Memigrasikan form janji dari Reactive Forms ke Signal Forms stabil Angular 22 dengan schema, field state, dan submission yang benar",
-     "Memahami OnPush sebagai default v22, Eager sebagai jalan keluar terbatas, dan zoneless sebagai default aplikasi baru sejak v21",
-     "Memakai Angular Aria headless dan resource untuk pola aksesibel serta data async yang punya status loading, error, dan reload",
-     "Menyusun migrasi bertahap dari Angular 21/reactive forms tanpa menulis ulang seluruh aplikasi sekaligus"
+     "Memigrasikan form janji ke Signal Forms Angular 22",
+     "Tahu OnPush jadi default di Angular 22 dan zoneless default aplikasi baru",
+     "Memakai Angular Aria dan resource untuk form aksesibel dan data async",
+     "Memigrasikan bertahap tanpa menulis ulang seluruh aplikasi"
     ],
     "en": [
-     "Migrate an appointment form from Reactive Forms to stable Angular 22 Signal Forms with schema, field state, and correct submission",
-     "Understand OnPush as the v22 default, Eager as a limited escape hatch, and zoneless as the new-application default since v21",
-     "Use headless Angular Aria and resource for accessible patterns and async data with loading, error, and reload states",
-     "Plan a gradual migration from Angular 21 and reactive forms without rewriting the whole application at once"
+     "Migrate an appointment form to Angular 22 Signal Forms",
+     "Know OnPush is the Angular 22 default and zoneless is the new-app default",
+     "Use Angular Aria and resource for accessible forms and async data",
+     "Migrate step by step without rewriting the whole app"
     ]
    },
    "lesson": {
@@ -888,10 +1001,7 @@
     ]
    },
    "example": {
-    "title": {
-     "id": "Signal Form janji dengan resource dokter",
-     "en": "Appointment Signal Form with a doctor resource"
-    },
+    "title": "Signal Form janji dengan resource dokter",
     "code": "model = signal({ patientName: '', phone: '', doctorId: '' });\nbookingForm = form(this.model, (path) => {\n  required(path.patientName, { message: 'Nama pasien wajib diisi' });\n  pattern(path.phone, /^[0-9]{10,13}$/, { message: 'Telepon harus 10-13 digit' });\n}, { submission: { action: async (field) => this.save(field().value()) } });\n\ndoctors = resource({\n  params: () => ({ date: this.selectedDate() }),\n  loader: ({ params, abortSignal }) => this.loadDoctors(params.date, abortSignal)\n});\n\n// Template: <form [formRoot]=\"bookingForm\"> ... [formField]=\"bookingForm.phone\"",
     "explain": {
      "id": "Model signal adalah sumber data, schema menyimpan aturan validasi, FormRoot menjalankan submit, dan resource memisahkan status loading, error, serta nilai dokter dari form.",
@@ -983,7 +1093,7 @@
       "en": "Resource loading, error, hasValue, and reload"
      },
      "kind": "regex",
-     "pattern": "doctors\\.isLoading\\(\\)[\\s\\S]*doctors\\.error\\(\\)[\\s\\S]*doctors\\.hasValue\\(\\)[\\s\\S]*doctors\\.reload\\(\\)|doctors\\.reload\\(\\)[\\s\\S]*doctors\\.isLoading\\(\\)"
+     "pattern": "(?=[\\s\\S]*doctors\\.isLoading\\(\\))(?=[\\s\\S]*doctors\\.error\\(\\))(?=[\\s\\S]*doctors\\.hasValue\\(\\))(?=[\\s\\S]*doctors\\.reload\\(\\))[\\s\\S]*"
     },
     {
      "label": {
@@ -998,8 +1108,8 @@
       "id": "Eager hanya host legacy",
       "en": "Eager only on the legacy host"
      },
-     "kind": "contains",
-     "pattern": "changeDetection: ChangeDetectionStrategy.Eager"
+     "kind": "regex",
+     "pattern": "selector: 'app-legacy-widget-host',\\s*\\n\\s*changeDetection: ChangeDetectionStrategy\\.Eager,[\\s\\S]*selector: 'app-booking-v22',\\s*\\n\\s*imports:"
     },
     {
      "label": {
@@ -1024,6 +1134,14 @@
      },
      "kind": "notContains",
      "pattern": "ChangeDetectionStrategy.Default"
+    },
+    {
+     "label": {
+      "id": "Eager tidak dipakai component utama",
+      "en": "Eager not used by the main component"
+     },
+     "kind": "regex",
+     "pattern": "selector: 'app-booking-v22',\\s*\\n\\s*imports: \\[[^\\]]*\\],\\s*\\n\\s*template"
     }
    ],
    "hints": {

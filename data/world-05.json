@@ -41,7 +41,8 @@
      "Di proyek nyata, contohnya terlihat pada component pemuat profil yang rapi: private sub?: Subscription; load() { this.sub = this.http.get<User>('/api/me').subscribe({ next: user => this.user = user, error: () => this.error = 'Gagal memuat profil' }); } ngOnDestroy() { this.sub?.unsubscribe(); }. Perhatikan tiga hal. Objek observer dengan next dan error lebih jelas daripada callback lepas, karena jalur gagal tidak tertelan diam-diam. Subscription disimpan sebagai field agar bisa dibatalkan nanti, bukan dibiarkan melayang. Dan ngOnDestroy, hook yang dipanggil Angular tepat sebelum component dihancurkan, menjadi tempat resmi untuk membereskan subscription. Saat unsubscribe dipanggil, teardown producer berjalan: untuk HttpClient, request yang masih terbang dibatalkan, sehingga callback tidak akan menyentuh component yang sudah mati.",
      "Kapan memilih yang mana? Observable cocok bila nilai bisa datang berkali-kali, bila pekerjaan harus bisa dibatalkan, atau bila kamu butuh operator untuk menyaring, menunda, dan menggabungkan aliran, misalnya pencarian dengan debounce. Promise tetap cocok untuk operasi satu kali yang tidak perlu dibatalkan dan berada di luar ekosistem Angular, misalnya membaca berkas lewat API browser yang memang mengembalikan Promise, atau fungsi utilitas kecil yang hasilnya langsung di-await. Yang tidak cocok adalah mencampur keduanya tanpa alasan: mengubah Observable HttpClient menjadi Promise lewat firstValueFrom hanya untuk memakai .then akan membuang kemampuan batal dan memaksa kamu menangani pembersihan secara manual. Sebaliknya, membungkus Promise menjadi Observable dengan from() masuk akal bila hasil satu kali itu perlu masuk ke pipa operator yang sudah ada.",
      "Kesalahan umum di tahap ini ada empat yang paling sering muncul di code review. Pertama, membuat Observable lalu heran mengapa request tidak jalan, padahal subscribe belum dipanggil; ingat, tanpa subscriber, producer dingin tidak bekerja. Kedua, subscribe di banyak tempat untuk aliran yang sama sehingga request berlipat; solusinya bisa pipe template untuk aliran nanti di template, atau operator berbagi seperti operator berbagi hasil nanti bila memang disengaja. Ketiga, lupa unsubscribe pada aliran yang tidak pernah complete, seperti interval atau valueChanges, sehingga callback hidup lebih lama dari component dan menumpuk setiap halaman dibuka kembali. Keempat, menelan error tanpa callback error, membuat kegagalan jaringan tampak seperti halaman kosong yang misterius. Pipe template untuk aliran nanti patut diingat sebagai jalan pintas yang sah: {{ user$ | async }} membuat Angular yang subscribe dan berhenti otomatis mengikuti umur template.",
-     "Hubungan konsep ini dengan materi berikutnya sangat langsung. Operator seperti map dan operator pemetaan aliran nanti yang akan kamu pelajari hanya bermakna karena Observable adalah aliran yang bisa diubah sebelum sampai ke subscriber. store aliran bersama nanti sebagai store juga bertumpu pada gagasan yang sama: banyak component subscribe ke satu aliran state. Bahkan takeUntilDestroyed nanti hanyalah cara yang lebih rapi untuk melakukan unsubscribe yang di tahap ini kamu lakukan manual. Jadi fondasinya adalah memahami siapa yang memulai pekerjaan, siapa yang menerima nilai, dan siapa yang bertanggung jawab menghentikannya. Observable bukan Promise yang lebih rumit, melainkan model waktu yang berbeda: malas sebelum subscribe, bisa banyak nilai, dan bisa dibatalkan lewat Subscription. Di latihan ini, pada UserLoader, ganti fetch().then menjadi HttpClient Observable, simpan Subscription-nya, lalu unsubscribe di ngOnDestroy, persis seperti pola profesional di atas."
+     "Hubungan konsep ini dengan materi berikutnya sangat langsung. Operator seperti map dan operator pemetaan aliran nanti yang akan kamu pelajari hanya bermakna karena Observable adalah aliran yang bisa diubah sebelum sampai ke subscriber. store aliran bersama nanti sebagai store juga bertumpu pada gagasan yang sama: banyak component subscribe ke satu aliran state. Bahkan takeUntilDestroyed nanti hanyalah cara yang lebih rapi untuk melakukan unsubscribe yang di tahap ini kamu lakukan manual. Jadi fondasinya adalah memahami siapa yang memulai pekerjaan, siapa yang menerima nilai, dan siapa yang bertanggung jawab menghentikannya. Observable bukan Promise yang lebih rumit, melainkan model waktu yang berbeda: malas sebelum subscribe, bisa banyak nilai, dan bisa dibatalkan lewat Subscription. Di latihan ini, pada UserLoader, ganti fetch().then menjadi HttpClient Observable, simpan Subscription-nya, lalu unsubscribe di ngOnDestroy, persis seperti pola profesional di atas.",
+     "Subject adalah Observable yang bisa kamu dorong sendiri dengan next(nilai). Semua subscriber yang sedang mendengarkan menerima nilai itu. Nanti Subject dipakai sebagai sinyal berhenti dan sumber event."
     ],
     "en": [
      "Picture a profile page that the user leaves before its data arrives. With fetch and a Promise, the request that already started still finishes, and its .then callback writes this.user on a component that is no longer on screen. Once or twice this is invisible, but the same pattern in search, notifications, and polling piles up orphaned work: state changes where nobody is looking, errors surface from a page the user already left, and the bug depends on network speed, so it is hard to reproduce. That practical problem is why Angular speaks Observable for asynchronous data, not merely a difference in writing style.",
@@ -50,7 +51,8 @@
      "A professional example is a tidy profile loader: private sub?: Subscription; load() { this.sub = this.http.get<User>('/api/me').subscribe({ next: user => this.user = user, error: () => this.error = 'Could not load profile' }); } ngOnDestroy() { this.sub?.unsubscribe(); }. Notice three things. An observer object with next and error is clearer than a lone callback, because the failure path is not silently swallowed. The Subscription is stored in a field so it can be cancelled later instead of floating away. And ngOnDestroy, the hook Angular calls just before destroying the component, is the official cleanup point. Unsubscribing runs the producer teardown: for HttpClient the in-flight request is aborted, so no callback touches a dead component.",
      "When does each fit? Observables fit when values may arrive repeatedly, when work must be cancellable, or when you need operators to filter, delay, and combine streams, as in debounced search. Promises still fit one-off work that needs no cancellation and lives outside Angular, such as browser APIs that return Promises or a small utility whose result is awaited immediately. What does not fit is mixing them without a reason: converting an HttpClient Observable to a Promise with firstValueFrom just to use .then discards cancellation and forces manual cleanup. Conversely, wrapping a Promise with from() makes sense when that one result must join an existing operator pipeline.",
      "Four mistakes dominate code reviews here. First, creating an Observable and wondering why no request fires, because subscribe was never called; without a subscriber, a cold producer does nothing. Second, subscribing in many places to the same stream so requests multiply; the pipe template untuk aliran nanti in the template, or a deliberate sharing operator such as operator berbagi hasil nanti, solves that. Third, forgetting to unsubscribe from streams that never complete, such as interval or valueChanges, so callbacks outlive the component and accumulate on every revisit. Fourth, swallowing errors by omitting an error callback, which makes a network failure look like a mysteriously empty page. Remember the pipe template untuk aliran nanti as a legitimate shortcut: {{ user$ | async }} lets Angular subscribe and tear down with the template's lifetime.",
-     "This concept connects directly to everything after it. Operators like map and operator pemetaan aliran nanti only make sense because an Observable is a stream you can transform before it reaches a subscriber. A store aliran bersama nanti store relies on the same idea: many components subscribe to one state stream. Even takeUntilDestroyed later is just a tidier way to perform the unsubscribe you do manually here. The foundation is knowing who starts the work, who receives values, and who is responsible for stopping it. In short, oh, an Observable is not a more complicated Promise but a different model of time: lazy before subscribe, possibly many values, cancellable through its Subscription. Bridge to the exercise: in UserLoader, replace fetch().then with an HttpClient Observable, store the Subscription, and unsubscribe in ngOnDestroy, exactly the professional pattern above."
+     "This concept connects directly to everything after it. Operators like map and operator pemetaan aliran nanti only make sense because an Observable is a stream you can transform before it reaches a subscriber. A store aliran bersama nanti store relies on the same idea: many components subscribe to one state stream. Even takeUntilDestroyed later is just a tidier way to perform the unsubscribe you do manually here. The foundation is knowing who starts the work, who receives values, and who is responsible for stopping it. In short, oh, an Observable is not a more complicated Promise but a different model of time: lazy before subscribe, possibly many values, cancellable through its Subscription. Bridge to the exercise: in UserLoader, replace fetch().then with an HttpClient Observable, store the Subscription, and unsubscribe in ngOnDestroy, exactly the professional pattern above.",
+     "A Subject is an Observable you can push into yourself with next(value). Every current subscriber receives that value. Later, Subject is used as a stop signal and an event source."
     ]
    },
    "example": {
@@ -328,11 +330,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki pencarian: ganti mergeMap menjadi switchMap dan tambahkan distinctUntilChanged sebelum request. Kerjakan di editor, lalu cek sampai semua kriteria lulus dan diagnostik bersih.",
-    "en": "Fix the search: replace mergeMap with switchMap and add distinctUntilChanged before the request. Do it in the editor, then check until every criterion passes and diagnostics are clean."
+    "id": "Perbaiki pencarian: ganti mergeMap menjadi switchMap supaya request lama dibatalkan saat kata pencarian berubah. Kerjakan di editor, lalu cek sampai semua kriteria lulus dan diagnostik bersih.",
+    "en": "Fix the search: replace mergeMap with switchMap so the old request is cancelled when the search term changes. Work in the editor, then check until every criterion passes with clean diagnostics."
    },
    "starter": "this.results$ = this.search.valueChanges.pipe(\n  mergeMap(term => this.api.search(term))\n);",
-   "solution": "this.results$ = this.search.valueChanges.pipe(\n  distinctUntilChanged(),\n  switchMap(term => this.api.search(term))\n);",
+   "solution": "this.results$ = this.search.valueChanges.pipe(\n  switchMap(term => this.api.search(term))\n);",
    "checks": [
     {
      "label": {
@@ -352,19 +354,19 @@
     },
     {
      "label": {
-      "id": "Mengabaikan kata sama",
-      "en": "Ignores duplicate keywords"
+      "id": "Hasil pencarian masuk results$",
+      "en": "Search results flow into results$"
      },
-     "kind": "contains",
-     "pattern": "distinctUntilChanged()"
+     "kind": "regex",
+     "pattern": "this\\.results\\$ = this\\.search\\.valueChanges\\.pipe\\(\\s*\\n\\s*switchMap"
     },
     {
      "label": {
-      "id": "distinct sebelum switchMap",
-      "en": "distinct before switchMap"
+      "id": "API search dipanggil dengan term",
+      "en": "Search API called with the term"
      },
-     "kind": "regex",
-     "pattern": "distinctUntilChanged\\(\\),\\s*\\n\\s*switchMap\\(term => this\\.api\\.search\\(term\\)\\)"
+     "kind": "contains",
+     "pattern": "this.api.search(term)"
     }
    ],
    "hints": {
@@ -450,8 +452,8 @@
     "id": "Lengkapi tiga aliran: query$ dengan combineLatest, initial$ dengan forkJoin objek, save$ dari klik withLatestFrom form$.",
     "en": "Complete three streams: query$ via combineLatest, initial$ via object forkJoin, save$ from clicks withLatestFrom form$."
    },
-   "starter": "const query$ = null; // TODO\nconst initial$ = null; // TODO\nconst save$ = null; // TODO",
-   "solution": "const query$ = combineLatest([term$, category$]).pipe(\n  map(([term, category]) => ({ term, category }))\n);\nconst initial$ = forkJoin({ user: userApi$, settings: settingsApi$ });\nconst save$ = saveClick$.pipe(withLatestFrom(form$));",
+   "starter": "import { Subject, combineLatest, forkJoin } from 'rxjs';\nimport { map, withLatestFrom } from 'rxjs/operators';\n\ndeclare const term$: import('rxjs').Observable<string>;\ndeclare const category$: import('rxjs').Observable<string>;\ndeclare const userApi$: import('rxjs').Observable<{ name: string }>;\ndeclare const settingsApi$: import('rxjs').Observable<{ theme: string }>;\ndeclare const form$: import('rxjs').Observable<{ title: string }>;\nconst saveClick$ = new Subject<void>();\n\nconst query$ = null; // TODO\nconst initial$ = null; // TODO\nconst save$ = null; // TODO",
+   "solution": "import { Subject, combineLatest, forkJoin } from 'rxjs';\nimport { map, withLatestFrom } from 'rxjs/operators';\n\ndeclare const term$: import('rxjs').Observable<string>;\ndeclare const category$: import('rxjs').Observable<string>;\ndeclare const userApi$: import('rxjs').Observable<{ name: string }>;\ndeclare const settingsApi$: import('rxjs').Observable<{ theme: string }>;\ndeclare const form$: import('rxjs').Observable<{ title: string }>;\nconst saveClick$ = new Subject<void>();\n\nconst query$ = combineLatest([term$, category$]).pipe(\n  map(([term, category]) => ({ term, category }))\n);\nconst initial$ = forkJoin({ user: userApi$, settings: settingsApi$ });\nconst save$ = saveClick$.pipe(withLatestFrom(form$));",
    "checks": [
     {
      "label": {
@@ -484,6 +486,30 @@
      },
      "kind": "notContains",
      "pattern": "TODO"
+    },
+    {
+     "label": {
+      "id": "Projection map query",
+      "en": "Query projection map"
+     },
+     "kind": "regex",
+     "pattern": "map\\(\\(\\[term, category\\]\\) => \\(\\{ term, category \\}\\)\\)"
+    },
+    {
+     "label": {
+      "id": "forkJoin user dan settings",
+      "en": "forkJoin user and settings"
+     },
+     "kind": "contains",
+     "pattern": "forkJoin({ user: userApi$, settings: settingsApi$ })"
+    },
+    {
+     "label": {
+      "id": "Sumber klik saveClick$",
+      "en": "saveClick$ click source"
+     },
+     "kind": "contains",
+     "pattern": "const saveClick$ = new Subject<void>();"
     }
    ],
    "hints": {
@@ -1054,39 +1080,39 @@
     "en": "Complete the cart slice: addItem action, a reducer appending immutably, and selectTotal summing prices."
    },
    "starter": "// TODO: action, reducer, selector",
-   "solution": "export const addItem = createAction('[Cart] Item Added', props<{ item: Item }>());\nexport const cartReducer = createReducer(initialState,\n  on(addItem, (state, { item }) => ({ ...state, items: [...state.items, item] })));\nexport const selectTotal = createSelector(selectItems,\n  items => items.reduce((sum, i) => sum + i.price, 0));",
+   "solution": "import { createAction, createReducer, createSelector, on, props } from '@ngrx/store';\n\nexport interface Item { id: number; name: string; price: number; }\nexport interface CartState { items: Item[]; }\nexport const initialState: CartState = { items: [] };\n\nexport const addItem = createAction('[Cart] Item Added', props<{ item: Item }>());\nexport const cartReducer = createReducer(initialState,\n  on(addItem, (state, { item }) => ({ ...state, items: [...state.items, item] })));\nexport const selectItems = (state: { cart: CartState }) => state.cart.items;\nexport const selectTotal = createSelector(selectItems,\n  items => items.reduce((sum, i) => sum + i.price, 0));\n",
    "checks": [
     {
      "label": {
-      "id": "Action bertipe",
-      "en": "Typed action"
+      "id": "Action bertipe props item",
+      "en": "Typed action with item props"
      },
      "kind": "contains",
-     "pattern": "createAction('[Cart] Item Added'"
+     "pattern": "createAction('[Cart] Item Added', props<{ item: Item }>())"
     },
     {
      "label": {
-      "id": "Reducer immutable",
-      "en": "Immutable reducer"
+      "id": "Reducer on addItem immutable",
+      "en": "Reducer on addItem immutable"
      },
      "kind": "regex",
-     "pattern": "items: \\[\\.\\.\\.state\\.items, item\\]"
+     "pattern": "on\\(addItem, \\(state, \\{ item \\}\\) => \\(\\{ \\.\\.\\.state, items: \\[\\.\\.\\.state\\.items, item\\] \\}\\)\\)"
     },
     {
      "label": {
-      "id": "Selector termemoisasi",
-      "en": "Memoized selector"
+      "id": "Selector menjumlah harga",
+      "en": "Selector sums prices"
      },
-     "kind": "contains",
-     "pattern": "createSelector(selectItems"
+     "kind": "regex",
+     "pattern": "createSelector\\(selectItems,\\s*\\n\\s*items => items\\.reduce\\(\\(sum, i\\) => sum \\+ i\\.price, 0\\)\\)"
     },
     {
      "label": {
-      "id": "TODO selesai",
-      "en": "TODO removed"
+      "id": "State awal dan selectItems terdefinisi",
+      "en": "Initial state and selectItems defined"
      },
-     "kind": "notContains",
-     "pattern": "TODO"
+     "kind": "regex",
+     "pattern": "export const initialState: CartState = \\{ items: \\[\\] \\};[\\s\\S]*export const selectItems"
     }
    ],
    "hints": {
@@ -1169,12 +1195,20 @@
     ]
    },
    "task": {
-    "id": "Bangun SearchStore: state BehaviorSubject {results,loading,error}, search(term$) dengan debounce 300, distinct, switchMap, catchError di dalam ke of([]), finalize mematikan loading, takeUntilDestroyed.",
-    "en": "Build SearchStore: BehaviorSubject state {results,loading,error}, search(term$) with debounce 300, distinct, switchMap, inner catchError to of([]), finalize clearing loading, takeUntilDestroyed."
+    "id": "Bangun SearchStore: state BehaviorSubject {results,loading,error}, search(term$) dengan debounce 300, distinct, loading true saat mulai, switchMap, catchError di dalam mengisi error dan hasil kosong, loading mati pada hasil terbaru, takeUntilDestroyed.",
+    "en": "Build SearchStore: a BehaviorSubject state {results,loading,error}, search(term$) with debounce 300, distinct, loading true at the start, switchMap, inner catchError filling error and empty results, loading off on the latest result, takeUntilDestroyed."
    },
    "starter": "export class SearchStore {\n  // TODO: build the reactive search store\n}",
-   "solution": "import { DestroyRef, Injectable, inject } from '@angular/core';\nimport { BehaviorSubject, Observable, of } from 'rxjs';\nimport { catchError, debounceTime, distinctUntilChanged, finalize, switchMap, tap } from 'rxjs';\nimport { takeUntilDestroyed } from '@angular/core/rxjs-interop';\n\nexport interface Item { id: string; title: string; }\nexport abstract class SearchApi { abstract search(term: string): Observable<Item[]>; }\n\n@Injectable()\nexport class SearchStore {\n  private readonly destroyRef = inject(DestroyRef);\n  private readonly api = inject(SearchApi);\n  private state = new BehaviorSubject({ results: [] as Item[], loading: false, error: '' });\n  state$ = this.state.asObservable();\n  search(term$: Observable<string>) {\n    term$.pipe(\n      debounceTime(300),\n      distinctUntilChanged(),\n      tap(() => this.state.next({ ...this.state.getValue(), loading: true, error: '' })),\n      switchMap(term => this.api.search(term).pipe(\n        catchError(() => of([] as Item[])),\n        finalize(() => this.state.next({ ...this.state.getValue(), loading: false }))\n      )),\n      takeUntilDestroyed(this.destroyRef)\n    ).subscribe(results => this.state.next({ ...this.state.getValue(), results }));\n  }\n}\n",
+   "solution": "import { DestroyRef, Injectable, inject } from '@angular/core';\nimport { BehaviorSubject, Observable, of } from 'rxjs';\nimport { catchError, debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs';\nimport { takeUntilDestroyed } from '@angular/core/rxjs-interop';\n\nexport interface Item { id: string; title: string; }\nexport abstract class SearchApi { abstract search(term: string): Observable<Item[]>; }\n\n@Injectable()\nexport class SearchStore {\n  private readonly destroyRef = inject(DestroyRef);\n  private readonly api = inject(SearchApi);\n  private state = new BehaviorSubject({ results: [] as Item[], loading: false, error: '' });\n  state$ = this.state.asObservable();\n  search(term$: Observable<string>) {\n    term$.pipe(\n      debounceTime(300),\n      distinctUntilChanged(),\n      tap(() => this.state.next({ ...this.state.getValue(), loading: true, error: '' })),\n      switchMap(term => this.api.search(term).pipe(\n        tap(results => this.state.next({ results, loading: false, error: '' })),\n        catchError(() => {\n          this.state.next({ results: [], loading: false, error: 'Search failed' });\n          return of([] as Item[]);\n        })\n      )),\n      takeUntilDestroyed(this.destroyRef)\n    ).subscribe();\n  }\n}\n",
    "checks": [
+    {
+     "label": {
+      "id": "State BehaviorSubject lengkap",
+      "en": "Complete BehaviorSubject state"
+     },
+     "kind": "contains",
+     "pattern": "new BehaviorSubject({ results: [] as Item[], loading: false, error: '' })"
+    },
     {
      "label": {
       "id": "Debounce dan distinct",
@@ -1185,27 +1219,35 @@
     },
     {
      "label": {
+      "id": "Loading dinyalakan",
+      "en": "Loading turned on"
+     },
+     "kind": "contains",
+     "pattern": "loading: true, error: ''"
+    },
+    {
+     "label": {
       "id": "switchMap ke API",
-      "en": "switchMap into the API"
+      "en": "switchMap to the API"
      },
      "kind": "contains",
      "pattern": "switchMap(term => this.api.search(term)"
     },
     {
      "label": {
-      "id": "catchError di dalam",
-      "en": "Inner catchError"
+      "id": "Hasil terbaru mematikan loading",
+      "en": "Latest result turns loading off"
      },
      "kind": "contains",
-     "pattern": "catchError(() => of([] as Item[]))"
+     "pattern": "tap(results => this.state.next({ results, loading: false, error: '' }))"
     },
     {
      "label": {
-      "id": "finalize mematikan loading",
-      "en": "finalize clears loading"
+      "id": "catchError di dalam mengisi error",
+      "en": "Inner catchError fills error"
      },
-     "kind": "contains",
-     "pattern": "loading: false"
+     "kind": "regex",
+     "pattern": "catchError\\(\\(\\) => \\{\\s*\\n\\s*this\\.state\\.next\\(\\{ results: \\[\\], loading: false, error: 'Search failed' \\}\\);\\s*\\n\\s*return of\\(\\[\\] as Item\\[\\]\\);"
     },
     {
      "label": {
@@ -1217,11 +1259,11 @@
     },
     {
      "label": {
-      "id": "TODO selesai",
-      "en": "TODO removed"
+      "id": "Subscription berjalan",
+      "en": "Subscription running"
      },
-     "kind": "notContains",
-     "pattern": "TODO"
+     "kind": "contains",
+     "pattern": ").subscribe();"
     }
    ],
    "hints": {

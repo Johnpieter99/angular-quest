@@ -79,51 +79,47 @@
     ]
    },
    "task": {
-    "id": "Tulis arsitektur folder untuk fitur billing dengan public API dan aturan lint yang melarang deep import ke fitur lain.",
-    "en": "Write the folder architecture for a billing feature with a public API and a lint rule banning deep imports into other features."
+    "id": "Tulis arsitektur folder fitur billing sebagai file nyata: public-api.ts hanya mengekspor BillingPageComponent dan type Invoice, component di ui/, model di data/, dan eslint.config.js melarang deep import ke data/ui fitur lain.",
+    "en": "Write the billing feature folder architecture as real files: public-api.ts exports only BillingPageComponent and the Invoice type, the component lives in ui/, the model in data/, and eslint.config.js forbids deep imports into another feature's data/ui."
    },
-   "starter": "import {InvoiceStore} from '../billing/data/invoice.store';",
-   "solution": "// Folder layout:\n// src/app/features/billing/{ui,data,public-api.ts}\n// src/app/features/reports/{ui,data,public-api.ts}\n// src/app/shared/ui  (stateless, reusable)\n// src/app/core       (singletons: auth, config)\n// features/billing/public-api.ts\nexport {BillingPageComponent} from './ui/billing-page.component';\nexport type {Invoice} from './data/invoice.model';\n// eslint boundary rule\nexport const boundaryRule={files:['src/app/features/**/*.ts'],rules:{\n 'no-restricted-imports':['error',{patterns:['**/features/*/data/*','**/features/*/ui/*']}]}};\n// Consumers import only: import {Invoice} from '@features/billing/public-api';\nexport const folderLayout = ['features/billing/public-api.ts','features/reports/public-api.ts','shared/ui','core'];",
+   "starter": "// ===== src/app/features/billing/public-api.ts =====\n// TODO: export only the public billing API\n\n\n// ===== src/app/features/billing/ui/billing-page.component.ts =====\nimport { Component } from '@angular/core';\n\n@Component({ selector: 'app-billing-page', standalone: true, template: '<h1>Billing</h1>' })\nexport class BillingPageComponent {}\n\n\n// ===== src/app/features/billing/data/invoice.model.ts =====\nexport interface Invoice { id: string; total: number; }\n\n\n// ===== eslint.config.js =====\nexport default [];\n",
+   "solution": "// ===== src/app/features/billing/public-api.ts =====\nexport { BillingPageComponent } from './ui/billing-page.component';\nexport type { Invoice } from './data/invoice.model';\n\n\n// ===== src/app/features/billing/ui/billing-page.component.ts =====\nimport { Component } from '@angular/core';\n\n@Component({ selector: 'app-billing-page', standalone: true, template: '<h1>Billing</h1>' })\nexport class BillingPageComponent {}\n\n\n// ===== src/app/features/billing/data/invoice.model.ts =====\nexport interface Invoice { id: string; total: number; }\n\n\n// ===== eslint.config.js =====\nexport default [\n  {\n    files: ['src/app/features/**/*.ts'],\n    rules: {\n      'no-restricted-imports': ['error', { patterns: [\n        '**/features/*/data/*', '**/features/*/ui/*'\n      ] }]\n    }\n  }\n];\nexport const consumerImportPath = '@features/billing/public-api';\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat public-api",
-      "en": "Solution includes public-api"
+      "id": "Public API billing",
+      "en": "Billing public API"
      },
-     "kind": "contains",
-     "pattern": "public-api"
+     "kind": "regex",
+     "pattern": "export \\{ BillingPageComponent \\} from '\\./ui/billing-page\\.component';\\s*\\n\\s*export type \\{ Invoice \\} from '\\./data/invoice\\.model';",
+     "file": "src/app/features/billing/public-api.ts"
     },
     {
      "label": {
-      "id": "Solusi memuat no-restricted-imports",
-      "en": "Solution includes no-restricted-imports"
+      "id": "Lint melarang deep import",
+      "en": "Lint forbids deep imports"
      },
      "kind": "contains",
-     "pattern": "no-restricted-imports"
+     "pattern": "no-restricted-imports",
+     "file": "eslint.config.js"
     },
     {
      "label": {
-      "id": "Solusi memuat features/billing",
-      "en": "Solution includes features/billing"
+      "id": "Konsumen lewat public-api",
+      "en": "Consumers via public-api"
      },
      "kind": "contains",
-     "pattern": "features/billing"
+     "pattern": "'@features/billing/public-api'",
+     "file": "eslint.config.js"
     },
     {
      "label": {
-      "id": "Solusi memuat shared/ui",
-      "en": "Solution includes shared/ui"
+      "id": "Component billing di folder ui",
+      "en": "Billing component in the ui folder"
      },
      "kind": "contains",
-     "pattern": "shared/ui"
-    },
-    {
-     "label": {
-      "id": "Solusi tidak boleh memuat ../billing/data/invoice.store",
-      "en": "Solution must not contain ../billing/data/invoice.store"
-     },
-     "kind": "notContains",
-     "pattern": "../billing/data/invoice.store"
+     "pattern": "export class BillingPageComponent",
+     "file": "src/app/features/billing/ui/billing-page.component.ts"
     }
    ],
    "hints": {
@@ -141,7 +137,29 @@
    "versionNote": {
     "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
     "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
-   }
+   },
+   "files": [
+    {
+     "name": "src/app/features/billing/public-api.ts",
+     "starter": "// TODO: export only the public billing API\n",
+     "solution": "export { BillingPageComponent } from './ui/billing-page.component';\nexport type { Invoice } from './data/invoice.model';\n"
+    },
+    {
+     "name": "src/app/features/billing/ui/billing-page.component.ts",
+     "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-billing-page', standalone: true, template: '<h1>Billing</h1>' })\nexport class BillingPageComponent {}\n",
+     "solution": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-billing-page', standalone: true, template: '<h1>Billing</h1>' })\nexport class BillingPageComponent {}\n"
+    },
+    {
+     "name": "src/app/features/billing/data/invoice.model.ts",
+     "starter": "export interface Invoice { id: string; total: number; }\n",
+     "solution": "export interface Invoice { id: string; total: number; }\n"
+    },
+    {
+     "name": "eslint.config.js",
+     "starter": "export default [];\n",
+     "solution": "export default [\n  {\n    files: ['src/app/features/**/*.ts'],\n    rules: {\n      'no-restricted-imports': ['error', { patterns: [\n        '**/features/*/data/*', '**/features/*/ui/*'\n      ] }]\n    }\n  }\n];\nexport const consumerImportPath = '@features/billing/public-api';\n"
+    }
+   ]
   },
   {
    "id": 92,
@@ -211,51 +229,47 @@
     ]
    },
    "task": {
-    "id": "Lengkapi setup Nx: beri tag library billing berdasarkan scope dan type dan tambahkan batasan dependency agar feature tidak dapat mengimpor feature lain.",
-    "en": "Complete the Nx setup: tag the billing libraries by scope and type and add dependency constraints so features cannot import other features."
+    "id": "Lengkapi setup Nx sebagai file nyata: project.json tiap library dengan tag scope/type, dan eslint.config.js @nx/enforce-module-boundaries dengan depConstraints agar feature tidak mengimpor feature lain.",
+    "en": "Complete the Nx setup as real files: each library project.json with scope/type tags, and an eslint.config.js @nx/enforce-module-boundaries rule with depConstraints so a feature cannot import another feature."
    },
-   "starter": "// One giant app: src/app/everything.ts (4000 lines, no libraries)",
-   "solution": "// Libraries: libs/billing/feature, libs/billing/data-access, libs/shared/ui\nexport const projectTags={\n 'billing-feature':['scope:billing','type:feature'],\n 'billing-data-access':['scope:billing','type:data-access'],\n 'shared-ui':['scope:shared','type:ui']};\nexport const depConstraints=[\n {sourceTag:'type:feature',onlyDependOnLibsWithTags:['type:data-access','type:ui','type:util']},\n {sourceTag:'type:ui',onlyDependOnLibsWithTags:['type:ui','type:util']},\n {sourceTag:'scope:billing',onlyDependOnLibsWithTags:['scope:billing','scope:shared']}];\n// eslint: '@nx/enforce-module-boundaries':['error',{depConstraints}]\n// Import path: import {BillingFeature} from '@acme/billing/feature';\nexport const boundaryLint = { '@nx/enforce-module-boundaries': 'error', importPath: '@acme/billing/feature' };",
+   "starter": "// ===== libs/billing/feature/project.json =====\n{\n  \"name\": \"billing-feature\",\n  \"tags\": []\n}\n\n\n// ===== libs/billing/data-access/project.json =====\n{\n  \"name\": \"billing-data-access\",\n  \"tags\": []\n}\n\n\n// ===== libs/shared/ui/project.json =====\n{\n  \"name\": \"shared-ui\",\n  \"tags\": []\n}\n\n\n// ===== eslint.config.js =====\nexport default [];\n",
+   "solution": "// ===== libs/billing/feature/project.json =====\n{\n  \"name\": \"billing-feature\",\n  \"tags\": [\"scope:billing\", \"type:feature\"]\n}\n\n\n// ===== libs/billing/data-access/project.json =====\n{\n  \"name\": \"billing-data-access\",\n  \"tags\": [\"scope:billing\", \"type:data-access\"]\n}\n\n\n// ===== libs/shared/ui/project.json =====\n{\n  \"name\": \"shared-ui\",\n  \"tags\": [\"scope:shared\", \"type:ui\"]\n}\n\n\n// ===== eslint.config.js =====\nexport default [\n  {\n    files: ['**/*.ts'],\n    rules: {\n      '@nx/enforce-module-boundaries': ['error', {\n        depConstraints: [\n          { sourceTag: 'type:feature', onlyDependOnLibsWithTags: ['type:data-access', 'type:ui', 'type:util'] },\n          { sourceTag: 'type:ui', onlyDependOnLibsWithTags: ['type:ui', 'type:util'] },\n          { sourceTag: 'scope:billing', onlyDependOnLibsWithTags: ['scope:billing', 'scope:shared'] }\n        ]\n      }]\n    }\n  }\n];\n// Import path: import { BillingFeature } from '@acme/billing/feature';\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat type:feature",
-      "en": "Solution includes type:feature"
+      "id": "Tag billing feature",
+      "en": "Billing feature tags"
      },
      "kind": "contains",
-     "pattern": "type:feature"
+     "pattern": "\"tags\": [\"scope:billing\", \"type:feature\"]",
+     "file": "libs/billing/feature/project.json"
     },
     {
      "label": {
-      "id": "Solusi memuat scope:billing",
-      "en": "Solution includes scope:billing"
+      "id": "Tag data-access dan shared ui",
+      "en": "Data-access and shared ui tags"
      },
      "kind": "contains",
-     "pattern": "scope:billing"
+     "pattern": "\"tags\": [\"scope:shared\", \"type:ui\"]",
+     "file": "libs/shared/ui/project.json"
     },
     {
      "label": {
-      "id": "Solusi memuat enforce-module-boundaries",
-      "en": "Solution includes enforce-module-boundaries"
+      "id": "Batas modul Nx",
+      "en": "Nx module boundaries"
      },
-     "kind": "contains",
-     "pattern": "enforce-module-boundaries"
+     "kind": "regex",
+     "pattern": "@nx/enforce-module-boundaries[\\s\\S]*sourceTag: 'type:feature', onlyDependOnLibsWithTags: \\['type:data-access', 'type:ui', 'type:util'\\]",
+     "file": "eslint.config.js"
     },
     {
      "label": {
-      "id": "Solusi memuat @acme/billing/feature",
-      "en": "Solution includes @acme/billing/feature"
+      "id": "Scope billing terbatas",
+      "en": "Billing scope constrained"
      },
      "kind": "contains",
-     "pattern": "@acme/billing/feature"
-    },
-    {
-     "label": {
-      "id": "Solusi memuat onlyDependOnLibsWithTags",
-      "en": "Solution includes onlyDependOnLibsWithTags"
-     },
-     "kind": "contains",
-     "pattern": "onlyDependOnLibsWithTags"
+     "pattern": "sourceTag: 'scope:billing', onlyDependOnLibsWithTags: ['scope:billing', 'scope:shared']",
+     "file": "eslint.config.js"
     }
    ],
    "hints": {
@@ -273,7 +287,29 @@
    "versionNote": {
     "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
     "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
-   }
+   },
+   "files": [
+    {
+     "name": "libs/billing/feature/project.json",
+     "starter": "{\n  \"name\": \"billing-feature\",\n  \"tags\": []\n}\n",
+     "solution": "{\n  \"name\": \"billing-feature\",\n  \"tags\": [\"scope:billing\", \"type:feature\"]\n}\n"
+    },
+    {
+     "name": "libs/billing/data-access/project.json",
+     "starter": "{\n  \"name\": \"billing-data-access\",\n  \"tags\": []\n}\n",
+     "solution": "{\n  \"name\": \"billing-data-access\",\n  \"tags\": [\"scope:billing\", \"type:data-access\"]\n}\n"
+    },
+    {
+     "name": "libs/shared/ui/project.json",
+     "starter": "{\n  \"name\": \"shared-ui\",\n  \"tags\": []\n}\n",
+     "solution": "{\n  \"name\": \"shared-ui\",\n  \"tags\": [\"scope:shared\", \"type:ui\"]\n}\n"
+    },
+    {
+     "name": "eslint.config.js",
+     "starter": "export default [];\n",
+     "solution": "export default [\n  {\n    files: ['**/*.ts'],\n    rules: {\n      '@nx/enforce-module-boundaries': ['error', {\n        depConstraints: [\n          { sourceTag: 'type:feature', onlyDependOnLibsWithTags: ['type:data-access', 'type:ui', 'type:util'] },\n          { sourceTag: 'type:ui', onlyDependOnLibsWithTags: ['type:ui', 'type:util'] },\n          { sourceTag: 'scope:billing', onlyDependOnLibsWithTags: ['scope:billing', 'scope:shared'] }\n        ]\n      }]\n    }\n  }\n];\n// Import path: import { BillingFeature } from '@acme/billing/feature';\n"
+    }
+   ]
   },
   {
    "id": 93,
@@ -346,47 +382,55 @@
     "en": "Write a design-system button with variant and size inputs, a disabled state, projected content, and an accessible pressed output."
    },
    "starter": "<div class=\"btn\" (click)=\"save()\" style=\"background:red\">Save</div>",
-   "solution": "import {Component,input,output} from '@angular/core';\ntype Variant='primary'|'secondary'|'danger';\ntype Size='sm'|'md'|'lg';\n@Component({selector:'app-button',standalone:true,\n template:`<button type=\"button\" [class]=\"'btn btn-'+variant()+' btn-'+size()\"`\n +` [disabled]=\"disabled()\" [attr.aria-disabled]=\"disabled()\" (click)=\"pressed.emit()\">`\n +`<ng-content/></button>`,\n styles:[`.btn{border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);}`]})\nexport class ButtonComponent{\n variant=input<Variant>('primary');\n size=input<Size>('md');\n disabled=input(false);\n pressed=output<void>();}",
+   "solution": "import { Component, input, output } from '@angular/core';\n\ntype Variant = 'primary' | 'secondary' | 'danger';\ntype Size = 'sm' | 'md' | 'lg';\n\n@Component({\n  selector: 'app-button',\n  standalone: true,\n  template: `<button type=\"button\" [class]=\"'btn btn-' + variant() + ' btn-' + size()\"\n    [disabled]=\"disabled()\" [attr.aria-disabled]=\"disabled()\"\n    (click)=\"pressed.emit()\"><ng-content /></button>`,\n  styles: [`\n    :host { --radius-md: 0.5rem; --space-2: 0.5rem; --space-4: 1rem; }\n    .btn { border-radius: var(--radius-md); border: 0; cursor: pointer; }\n    .btn-primary { background: #0b6e4f; color: #fff; }\n    .btn-secondary { background: #e8eef2; color: #17202a; }\n    .btn-danger { background: #b42318; color: #fff; }\n    .btn-sm { padding: var(--space-2) var(--space-4); font-size: 0.875rem; }\n    .btn-md { padding: var(--space-2) var(--space-4); font-size: 1rem; }\n    .btn-lg { padding: var(--space-4); font-size: 1.125rem; }\n    .btn:disabled { opacity: 0.55; cursor: not-allowed; }\n  `]\n})\nexport class ButtonComponent {\n  readonly variant = input<Variant>('primary');\n  readonly size = input<Size>('md');\n  readonly disabled = input(false);\n  readonly pressed = output<void>();\n}\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat input<Variant>",
-      "en": "Solution includes input<Variant>"
+      "id": "Variant dan size input",
+      "en": "Variant and size inputs"
      },
-     "kind": "contains",
-     "pattern": "input<Variant>"
+     "kind": "regex",
+     "pattern": "variant = input<Variant>\\('primary'\\);\\s*\\n\\s*readonly size = input<Size>\\('md'\\);"
     },
     {
      "label": {
-      "id": "Solusi memuat output<void>()",
-      "en": "Solution includes output<void>()"
+      "id": "Style variant lengkap",
+      "en": "Complete variant styles"
      },
-     "kind": "contains",
-     "pattern": "output<void>()"
+     "kind": "regex",
+     "pattern": "\\.btn-primary \\{[\\s\\S]*\\.btn-secondary \\{[\\s\\S]*\\.btn-danger \\{"
     },
     {
      "label": {
-      "id": "Solusi memuat <ng-content/>",
-      "en": "Solution includes <ng-content/>"
+      "id": "Style size lengkap",
+      "en": "Complete size styles"
      },
-     "kind": "contains",
-     "pattern": "<ng-content/>"
+     "kind": "regex",
+     "pattern": "\\.btn-sm \\{[\\s\\S]*\\.btn-md \\{[\\s\\S]*\\.btn-lg \\{"
     },
     {
      "label": {
-      "id": "Solusi memuat aria-disabled",
-      "en": "Solution includes aria-disabled"
+      "id": "Token radius dan spasi terdefinisi",
+      "en": "Radius and spacing tokens defined"
      },
      "kind": "contains",
-     "pattern": "aria-disabled"
+     "pattern": "--radius-md: 0.5rem; --space-2: 0.5rem; --space-4: 1rem;"
     },
     {
      "label": {
-      "id": "Solusi memuat var(--radius-md)",
-      "en": "Solution includes var(--radius-md)"
+      "id": "Disabled dan emit pressed",
+      "en": "Disabled and pressed emit"
+     },
+     "kind": "regex",
+     "pattern": "\\[disabled\\]=\"disabled\\(\\)\"[\\s\\S]*\\(click\\)=\"pressed\\.emit\\(\\)\""
+    },
+    {
+     "label": {
+      "id": "Konten terproyeksi",
+      "en": "Projected content"
      },
      "kind": "contains",
-     "pattern": "var(--radius-md)"
+     "pattern": "<ng-content />"
     }
    ],
    "hints": {
@@ -473,51 +517,43 @@
     ]
    },
    "task": {
-    "id": "Tulis store keranjang berbasis signals dengan state readonly dan total computed, plus catatan keputusan kapan NgRx menggantikannya.",
-    "en": "Write a signals-based cart store with readonly state and computed totals, plus a decision note for when NgRx would replace it."
+    "id": "Tulis store keranjang berbasis signals (state readonly, count menjumlah qty, total computed) plus fungsi decideState() yang memilih NgRx hanya bila minimal dua kriteria terpenuhi: state bersama banyak fitur, effects kompleks, atau kebutuhan audit/time-travel.",
+    "en": "Write a signals cart store (readonly state, count summing qty, total computed) plus a decideState() function choosing NgRx only when at least two criteria hold: state shared across many features, complex effects, or audit/time-travel needs."
    },
    "starter": "export class CartService{items:any[]=[];add(i:any){this.items.push(i);}}",
-   "solution": "import {Injectable,signal,computed} from '@angular/core';\n@Injectable({providedIn:'root'})\nexport class CartStore{\n private state=signal<CartItem[]>([]);\n readonly items=this.state.asReadonly();\n readonly total=computed(()=>this.state().reduce((s,i)=>s+i.price*i.qty,0));\n readonly count=computed(()=>this.state().length);\n add(item:CartItem){this.state.update(list=>[...list,item]);}\n remove(id:string){this.state.update(list=>list.filter(i=>i.id!==id));}}\n// Decision: signals service for feature-local state; choose NgRx when many\n// features mutate shared state, effects orchestrate workflows, or audit/\n// time-travel debugging is a hard requirement.\nexport const stateDecision = 'choose NgRx when many features mutate shared state with effects and devtools time-travel needs';",
+   "solution": "import {Injectable,signal,computed} from '@angular/core';\n\nexport interface CartItem { id: string; price: number; qty: number; }\n@Injectable({providedIn:'root'})\nexport class CartStore{\n private state=signal<CartItem[]>([]);\n readonly items=this.state.asReadonly();\n readonly total=computed(()=>this.state().reduce((s,i)=>s+i.price*i.qty,0));\n readonly count=computed(()=>this.state().reduce((n,i)=>n+i.qty,0));\n add(item:CartItem){this.state.update(list=>[...list,item]);}\n remove(id:string){this.state.update(list=>list.filter(i=>i.id!==id));}}\n// Decision: signals service for feature-local state; choose NgRx when many\n// features mutate shared state, effects orchestrate workflows, or audit/\n// time-travel debugging is a hard requirement.\nexport interface StateDecision {\n  choice: 'signals-service' | 'ngrx';\n  reasons: string[];\n}\nexport function decideState(input: {\n  sharedAcrossFeatures: boolean;\n  complexEffects: boolean;\n  needsAuditTrail: boolean;\n}): StateDecision {\n  const reasons: string[] = [];\n  if (input.sharedAcrossFeatures) reasons.push('state shared across many features');\n  if (input.complexEffects) reasons.push('effects orchestrate workflows');\n  if (input.needsAuditTrail) reasons.push('audit/time-travel debugging required');\n  return reasons.length >= 2\n    ? { choice: 'ngrx', reasons }\n    : { choice: 'signals-service', reasons: ['feature-local state is enough'] };\n}",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat signal<CartItem[]>",
-      "en": "Solution includes signal<CartItem[]>"
+      "id": "Store signal readonly",
+      "en": "Readonly signal store"
      },
-     "kind": "contains",
-     "pattern": "signal<CartItem[]>"
+     "kind": "regex",
+     "pattern": "private state=signal<CartItem\\[\\]>\\(\\[\\]\\);\\s*\\n\\s*readonly items=this\\.state\\.asReadonly\\(\\);"
     },
     {
      "label": {
-      "id": "Solusi memuat computed(",
-      "en": "Solution includes computed("
+      "id": "Count menjumlah qty",
+      "en": "Count sums qty"
      },
      "kind": "contains",
-     "pattern": "computed("
+     "pattern": "reduce((n,i)=>n+i.qty,0)"
     },
     {
      "label": {
-      "id": "Solusi memuat asReadonly()",
-      "en": "Solution includes asReadonly()"
+      "id": "Total computed",
+      "en": "Total computed"
      },
      "kind": "contains",
-     "pattern": "asReadonly()"
+     "pattern": "reduce((s,i)=>s+i.price*i.qty,0)"
     },
     {
      "label": {
-      "id": "Solusi memuat choose NgRx when",
-      "en": "Solution includes choose NgRx when"
+      "id": "Keputusan NgRx dari kriteria",
+      "en": "NgRx decision from criteria"
      },
-     "kind": "contains",
-     "pattern": "choose NgRx when"
-    },
-    {
-     "label": {
-      "id": "Solusi tidak boleh memuat this.items.push",
-      "en": "Solution must not contain this.items.push"
-     },
-     "kind": "notContains",
-     "pattern": "this.items.push"
+     "kind": "regex",
+     "pattern": "reasons\\.length >= 2\\s*\\n\\s*\\? \\{ choice: \\'ngrx\\', reasons \\}"
     }
    ],
    "hints": {
@@ -609,7 +645,7 @@
     "en": "Complete the API layer: map the user DTO to a domain model and send a versioned Accept header from an interceptor."
    },
    "starter": "getUser(){return this.http.get<any>('/api/user');}",
-   "solution": "export interface UserDto{id:number;full_name:string;created_at:string;}\nexport interface User{id:string;name:string;createdAt:Date;}\nexport function mapUserDto(dto:UserDto):User{\n return {id:String(dto.id),name:dto.full_name,createdAt:new Date(dto.created_at)};}\nexport const API_VERSION='2';\nexport const versionInterceptor:HttpInterceptorFn=(req,next)=>next(req.clone({\n setHeaders:{Accept:`application/vnd.acme.v${API_VERSION}+json`}}));\n@Injectable({providedIn:'root'})\nexport class UserApi{private http=inject(HttpClient);\n getUser(id:string){return this.http.get<UserDto>(`/api/users/${id}`).pipe(map(mapUserDto));}}",
+   "solution": "import { HttpClient, HttpInterceptorFn } from '@angular/common/http';\nimport { Injectable, inject } from '@angular/core';\nimport { map } from 'rxjs';\n\nexport interface UserDto{id:number;full_name:string;created_at:string;}\nexport interface User{id:string;name:string;createdAt:Date;}\nexport function mapUserDto(dto:UserDto):User{\n return {id:String(dto.id),name:dto.full_name,createdAt:new Date(dto.created_at)};}\nexport const API_VERSION='2';\nexport const versionInterceptor:HttpInterceptorFn=(req,next)=>{\n const isOwnApi=req.url.startsWith('/api/') ||\n  (()=>{try{return new URL(req.url).origin==='https://api.example.com';}catch{return false;}})();\n if(!isOwnApi) return next(req);\n return next(req.clone({\n  setHeaders:{Accept:`application/vnd.acme.v${API_VERSION}+json`}}));\n};\n@Injectable({providedIn:'root'})\nexport class UserApi{private http=inject(HttpClient);\n getUser(id:string){return this.http.get<UserDto>(`/api/users/${id}`).pipe(map(mapUserDto));}}",
    "checks": [
     {
      "label": {
@@ -650,6 +686,14 @@
      },
      "kind": "notContains",
      "pattern": "get<any>"
+    },
+    {
+     "label": {
+      "id": "Header versi hanya API sendiri",
+      "en": "Version header only for own API"
+     },
+     "kind": "regex",
+     "pattern": "isOwnApi=req\\.url\\.startsWith\\('/api/'\\)[\\s\\S]*if\\(!isOwnApi\\) return next\\(req\\);"
     }
    ],
    "hints": {
@@ -745,63 +789,55 @@
     "en": "Write a global error handler that reports sanitized errors with a correlation id to telemetry and shows a friendly fallback message."
    },
    "starter": "try{save();}catch(e){console.log(e);}",
-   "solution": "import {ErrorHandler,Injectable,inject} from '@angular/core';\n@Injectable()\nexport class GlobalErrorHandler implements ErrorHandler{\n private telemetry=inject(TelemetryService);\n private toast=inject(ToastService);\n handleError(error:unknown){\n  const correlationId=crypto.randomUUID();\n  const raw=error instanceof Error ? error.message : 'Unknown error';\n  const safeMessage=raw\n   .replace(/Bearer\\s+[^\\s]+/gi,'Bearer [REDACTED]')\n   .replace(/(password|token|secret)=[^&\\s]+/gi,'$1=[REDACTED]');\n  this.telemetry.captureException(\n   {name:error instanceof Error ? error.name : 'UnknownError',message:safeMessage},\n   {correlationId,route:location.pathname});\n  this.toast.error(`Something went wrong. Reference: ${correlationId}`);}}\nexport const appConfig={providers:[{provide:ErrorHandler,useClass:GlobalErrorHandler}]};\n",
+   "solution": "import { ErrorHandler, Injectable, inject } from '@angular/core';\n\n@Injectable({ providedIn: 'root' })\nexport abstract class TelemetryService {\n  abstract captureException(error: { name: string; message: string },\n    context: { correlationId: string; route: string }): void;\n}\n@Injectable({ providedIn: 'root' })\nexport abstract class ToastService {\n  abstract error(message: string): void;\n}\n\nexport function redactSecrets(text: string): string {\n  return text\n    .replace(/Bearer\\s+[^\\s]+/gi, 'Bearer [REDACTED]')\n    .replace(/(password|token|secret)=[^&\\s]+/gi, '$1=[REDACTED]')\n    .replace(/([?&][^=\\s]+)=[^&\\s]+/g, '$1=[REDACTED]');\n}\n\n@Injectable()\nexport class GlobalErrorHandler implements ErrorHandler {\n  private readonly telemetry = inject(TelemetryService);\n  private readonly toast = inject(ToastService);\n\n  handleError(error: unknown): void {\n    const correlationId = crypto.randomUUID();\n    const raw = error instanceof Error ? error.message : 'Unknown error';\n    const safeMessage = redactSecrets(raw);\n    const safeName = redactSecrets(error instanceof Error ? error.name : 'UnknownError');\n    this.telemetry.captureException(\n      { name: safeName, message: safeMessage },\n      { correlationId, route: location.pathname });\n    this.toast.error(`Something went wrong. Reference: ${correlationId}`);\n  }\n}\n\nexport const appConfig = {\n  providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }]\n};\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat implements ErrorHandler",
-      "en": "Solution includes implements ErrorHandler"
+      "id": "Handler global terdaftar",
+      "en": "Global handler registered"
      },
      "kind": "contains",
-     "pattern": "implements ErrorHandler"
+     "pattern": "provide: ErrorHandler, useClass: GlobalErrorHandler"
     },
     {
      "label": {
-      "id": "Solusi memuat correlationId",
-      "en": "Solution includes correlationId"
+      "id": "Correlation id",
+      "en": "Correlation id"
      },
      "kind": "contains",
-     "pattern": "correlationId"
+     "pattern": "crypto.randomUUID()"
     },
     {
      "label": {
-      "id": "Solusi memuat captureException",
-      "en": "Solution includes captureException"
+      "id": "Seluruh payload diredaksi",
+      "en": "Whole payload redacted"
      },
-     "kind": "contains",
-     "pattern": "captureException"
+     "kind": "regex",
+     "pattern": "safeMessage = redactSecrets\\(raw\\);[\\s\\S]*safeName = redactSecrets"
     },
     {
      "label": {
-      "id": "Solusi memuat provide:ErrorHandler",
-      "en": "Solution includes provide:ErrorHandler"
+      "id": "Query string diredaksi",
+      "en": "Query string redacted"
      },
      "kind": "contains",
-     "pattern": "provide:ErrorHandler"
+     "pattern": "([?&][^=\\s]+)=[^&\\s]+"
     },
     {
      "label": {
-      "id": "Solusi tidak boleh memuat console.log(e)",
-      "en": "Solution must not contain console.log(e)"
+      "id": "Route tanpa query string",
+      "en": "Route without query string"
      },
-     "kind": "notContains",
-     "pattern": "console.log(e)"
+     "kind": "contains",
+     "pattern": "route: location.pathname"
     },
     {
      "label": {
-      "id": "pesan error diredaksi sebelum telemetry",
-      "en": "error message is redacted before telemetry"
+      "id": "Pesan fallback ramah",
+      "en": "Friendly fallback message"
      },
      "kind": "contains",
-     "pattern": "[REDACTED]"
-    },
-    {
-     "label": {
-      "id": "route dicatat tanpa query string",
-      "en": "route is logged without the query string"
-     },
-     "kind": "contains",
-     "pattern": "route:location.pathname"
+     "pattern": "Something went wrong. Reference:"
     }
    ],
    "hints": {
@@ -893,7 +929,7 @@
     "en": "Complete the profile card for i18n: localize the greeting, bind document direction from the locale, and use logical CSS properties."
    },
    "starter": "<div style=\"margin-left:16px;text-align:left\">Hello, user</div>",
-   "solution": "import {Component,inject,LOCALE_ID} from '@angular/core';\n@Component({selector:'app-profile-card',standalone:true,\n template:`<section [dir]=\"direction()\">`\n +`<h1 i18n=\"@@profileGreeting\">Hello, {{name()}}</h1>`\n +`<p>{{welcomeMessage}}</p></section>`,\n styles:[`.card{margin-inline-start:1rem;padding-inline:1rem;text-align:start;}`]})\nexport class ProfileCardComponent{\n private locale=inject(LOCALE_ID);\n name=input.required<string>();\n welcomeMessage=$localize`:@@welcome:Welcome back to your dashboard`;\n direction(){return ['ar','he','fa','ur'].some(l=>this.locale.startsWith(l))?'rtl':'ltr';}}",
+   "solution": "import {Component,inject,input,LOCALE_ID} from '@angular/core';\n@Component({selector:'app-profile-card',standalone:true,\n template:`<section class=\"card\" [dir]=\"direction()\">`\n +`<h1 i18n=\"@@profileGreeting\">Hello, {{name()}}</h1>`\n +`<p>{{welcomeMessage}}</p></section>`,\n styles:[`.card{margin-inline-start:1rem;padding-inline:1rem;text-align:start;}`]})\nexport class ProfileCardComponent{\n private locale=inject(LOCALE_ID);\n name=input.required<string>();\n welcomeMessage=$localize`:@@welcome:Welcome back to your dashboard`;\n direction(){return ['ar','he','fa','ur'].some(l=>this.locale.startsWith(l))?'rtl':'ltr';}}",
    "checks": [
     {
      "label": {
@@ -934,6 +970,14 @@
      },
      "kind": "notContains",
      "pattern": "margin-left"
+    },
+    {
+     "label": {
+      "id": "Class card cocok dengan style",
+      "en": "Card class matches the style"
+     },
+     "kind": "contains",
+     "pattern": "<section class=\"card\" [dir]=\"direction()\">"
     }
    ],
    "hints": {
@@ -1024,47 +1068,47 @@
     "en": "Write a feature-flag service backed by remote config with safe fallbacks, and guard the new checkout route with a flag."
    },
    "starter": "export const NEW_CHECKOUT=true; // change requires a redeploy",
-   "solution": "import {Injectable,signal,inject} from '@angular/core';\nimport {CanMatchFn,Router} from '@angular/router';\n@Injectable({providedIn:'root'})\nexport class FeatureFlags{\n private remoteConfig=inject(RemoteConfigService);\n private flags=signal<Record<string,boolean>>({newCheckout:false});\n async init(){try{this.flags.set(await this.remoteConfig.fetchFlags());}\n  catch{ const fallback = { newCheckout: false }; this.flags.set(fallback); }}\n isEnabled(flag:string){return this.flags()[flag]??false;}}\nexport const newCheckoutGuard:CanMatchFn=()=>\n inject(FeatureFlags).isEnabled('newCheckout')||inject(Router).parseUrl('/checkout');",
+   "solution": "import { APP_INITIALIZER, Injectable, inject, signal } from '@angular/core';\nimport { CanMatchFn, Router } from '@angular/router';\n\nexport interface FlagDefinition { enabled: boolean; owner: string; }\n@Injectable({ providedIn: 'root' })\nexport abstract class RemoteConfigService {\n  abstract fetchFlags(): Promise<Record<string, FlagDefinition>>;\n}\n\n@Injectable({ providedIn: 'root' })\nexport class FeatureFlags {\n  private readonly remoteConfig = inject(RemoteConfigService);\n  private readonly flags = signal<Record<string, FlagDefinition>>({\n    newCheckout: { enabled: false, owner: 'checkout-team' }\n  });\n\n  async init(): Promise<void> {\n    try {\n      this.flags.set(await this.remoteConfig.fetchFlags());\n    } catch {\n      const fallback = { newCheckout: { enabled: false, owner: 'checkout-team' } };\n      this.flags.set(fallback);\n    }\n  }\n\n  isEnabled(flag: string): boolean {\n    return this.flags()[flag]?.enabled ?? false;\n  }\n\n  ownerOf(flag: string): string {\n    return this.flags()[flag]?.owner ?? 'unassigned';\n  }\n}\n\nexport const featureFlagProviders = [\n  {\n    provide: APP_INITIALIZER,\n    multi: true,\n    useFactory: (flags: FeatureFlags) => () => flags.init(),\n    deps: [FeatureFlags]\n  }\n];\n\nexport const newCheckoutGuard: CanMatchFn = () =>\n  inject(FeatureFlags).isEnabled('newCheckout') || inject(Router).parseUrl('/checkout');\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat FeatureFlags",
-      "en": "Solution includes FeatureFlags"
+      "id": "Flag punya fallback dan pemilik",
+      "en": "Flag has fallback and owner"
      },
      "kind": "contains",
-     "pattern": "FeatureFlags"
+     "pattern": "newCheckout: { enabled: false, owner: 'checkout-team' }"
     },
     {
      "label": {
-      "id": "Solusi memuat remoteConfig.fetchFlags",
-      "en": "Solution includes remoteConfig.fetchFlags"
+      "id": "Remote config diambil",
+      "en": "Remote config fetched"
      },
      "kind": "contains",
-     "pattern": "remoteConfig.fetchFlags"
+     "pattern": "await this.remoteConfig.fetchFlags()"
     },
     {
      "label": {
-      "id": "Solusi memuat CanMatchFn",
-      "en": "Solution includes CanMatchFn"
+      "id": "Inisialisasi lewat APP_INITIALIZER",
+      "en": "Initialised via APP_INITIALIZER"
      },
-     "kind": "contains",
-     "pattern": "CanMatchFn"
+     "kind": "regex",
+     "pattern": "provide: APP_INITIALIZER,[\\s\\S]*useFactory: \\(flags: FeatureFlags\\) => \\(\\) => flags\\.init\\(\\)"
     },
     {
      "label": {
-      "id": "Solusi memuat fallback",
-      "en": "Solution includes fallback"
+      "id": "Guard canMatch flag",
+      "en": "Flag canMatch guard"
      },
      "kind": "contains",
-     "pattern": "fallback"
+     "pattern": "isEnabled('newCheckout')"
     },
     {
      "label": {
-      "id": "Solusi tidak boleh memuat NEW_CHECKOUT=true",
-      "en": "Solution must not contain NEW_CHECKOUT=true"
+      "id": "Pemilik flag bisa dibaca",
+      "en": "Flag owner readable"
      },
-     "kind": "notContains",
-     "pattern": "NEW_CHECKOUT=true"
+     "kind": "contains",
+     "pattern": "ownerOf(flag: string)"
     }
    ],
    "hints": {
@@ -1155,48 +1199,44 @@
     "id": "Lengkapi setup federation: ekspos route billing dari remote, bagikan Angular sebagai singleton, dan lazy-load remote di host dengan fallback.",
     "en": "Complete the federation setup: expose the billing routes from the remote, share Angular as a singleton, and lazy-load the remote in the host with a fallback."
    },
-   "starter": "import {BillingComponent} from '../../billing-app/src/app/billing.component';",
-   "solution": "// Remote webpack config:\nexport const federation=new ModuleFederationPlugin({\n name:'billing',filename:'remoteEntry.js',\n exposes:{'./Routes':'./src/app/billing/billing.routes.ts'},\n shared:{'@angular/core':{singleton:true,strictVersion:true},\n  '@angular/common':{singleton:true,strictVersion:true},\n  '@angular/router':{singleton:true,strictVersion:true}}});\n// Host route:\nexport const routes:Routes=[{path:'billing',\n loadChildren:()=>loadRemoteModule({type:'module',\n  remoteEntry:'https://billing.acme.com/remoteEntry.js',exposedModule:'./Routes'})\n  .then(m=>m.BILLING_ROUTES)\n  .catch(()=>import('./fallback.routes').then(m=>m.FALLBACK_ROUTES))}];",
+   "starter": "// ===== webpack.config.js =====\n// TODO: Module Federation remote config\n\n\n// ===== app.routes.ts =====\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [];\n",
+   "solution": "// ===== webpack.config.js =====\nconst { ModuleFederationPlugin } = require('webpack').container;\n\nmodule.exports = {\n  plugins: [\n    new ModuleFederationPlugin({\n      name: 'billing',\n      filename: 'remoteEntry.js',\n      exposes: { './Routes': './src/app/billing/billing.routes.ts' },\n      shared: {\n        '@angular/core': { singleton: true, strictVersion: true },\n        '@angular/common': { singleton: true, strictVersion: true },\n        '@angular/router': { singleton: true, strictVersion: true }\n      }\n    })\n  ]\n};\n\n\n// ===== app.routes.ts =====\nimport { Routes } from '@angular/router';\nimport { loadRemoteModule } from '@angular-architects/module-federation';\n\nexport const routes: Routes = [\n  {\n    path: 'billing',\n    loadChildren: () => loadRemoteModule({\n      type: 'module',\n      remoteEntry: 'https://billing.acme.com/remoteEntry.js',\n      exposedModule: './Routes'\n    }).then(m => m.BILLING_ROUTES)\n      .catch(() => import('./fallback.routes').then(m => m.FALLBACK_ROUTES))\n  }\n];\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat ModuleFederationPlugin",
-      "en": "Solution includes ModuleFederationPlugin"
+      "id": "Federation remote exposes routes",
+      "en": "Federation remote exposes routes"
      },
-     "kind": "contains",
-     "pattern": "ModuleFederationPlugin"
+     "kind": "regex",
+     "pattern": "new ModuleFederationPlugin\\(\\{[\\s\\S]*exposes: \\{ '\\./Routes':",
+     "file": "webpack.config.js"
     },
     {
      "label": {
-      "id": "Solusi memuat exposes:",
-      "en": "Solution includes exposes:"
+      "id": "Angular singleton bersama",
+      "en": "Shared Angular singleton"
      },
-     "kind": "contains",
-     "pattern": "exposes:"
+     "kind": "regex",
+     "pattern": "'@angular/core': \\{ singleton: true, strictVersion: true \\}",
+     "file": "webpack.config.js"
     },
     {
      "label": {
-      "id": "Solusi memuat loadRemoteModule",
-      "en": "Solution includes loadRemoteModule"
+      "id": "Host lazy-load remote",
+      "en": "Host lazy-loads the remote"
      },
      "kind": "contains",
-     "pattern": "loadRemoteModule"
+     "pattern": "loadRemoteModule({",
+     "file": "app.routes.ts"
     },
     {
      "label": {
-      "id": "Solusi memuat singleton:true",
-      "en": "Solution includes singleton:true"
+      "id": "Fallback saat remote gagal",
+      "en": "Fallback when the remote fails"
      },
      "kind": "contains",
-     "pattern": "singleton:true"
-    },
-    {
-     "label": {
-      "id": "Solusi memuat remoteEntry",
-      "en": "Solution includes remoteEntry"
-     },
-     "kind": "contains",
-     "pattern": "remoteEntry"
+     "pattern": ".catch(() => import('./fallback.routes').then(m => m.FALLBACK_ROUTES))",
+     "file": "app.routes.ts"
     }
    ],
    "hints": {
@@ -1214,13 +1254,25 @@
    "versionNote": {
     "id": "Membutuhkan Angular 14 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
     "en": "Requires Angular 14 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
-   }
+   },
+   "files": [
+    {
+     "name": "webpack.config.js",
+     "starter": "// TODO: Module Federation remote config\n",
+     "solution": "const { ModuleFederationPlugin } = require('webpack').container;\n\nmodule.exports = {\n  plugins: [\n    new ModuleFederationPlugin({\n      name: 'billing',\n      filename: 'remoteEntry.js',\n      exposes: { './Routes': './src/app/billing/billing.routes.ts' },\n      shared: {\n        '@angular/core': { singleton: true, strictVersion: true },\n        '@angular/common': { singleton: true, strictVersion: true },\n        '@angular/router': { singleton: true, strictVersion: true }\n      }\n    })\n  ]\n};\n"
+    },
+    {
+     "name": "app.routes.ts",
+     "starter": "import { Routes } from '@angular/router';\n\nexport const routes: Routes = [];\n",
+     "solution": "import { Routes } from '@angular/router';\nimport { loadRemoteModule } from '@angular-architects/module-federation';\n\nexport const routes: Routes = [\n  {\n    path: 'billing',\n    loadChildren: () => loadRemoteModule({\n      type: 'module',\n      remoteEntry: 'https://billing.acme.com/remoteEntry.js',\n      exposedModule: './Routes'\n    }).then(m => m.BILLING_ROUTES)\n      .catch(() => import('./fallback.routes').then(m => m.FALLBACK_ROUTES))\n  }\n];\n"
+    }
+   ]
   },
   {
    "id": 100,
    "title": {
-    "id": "FINAL BOSS: Capstone Enterprise",
-    "en": "FINAL BOSS: Enterprise Capstone"
+    "id": "BOSS: Capstone Enterprise",
+    "en": "BOSS: Enterprise Capstone"
    },
    "minVersion": "19",
    "type": "boss",
@@ -1287,55 +1339,55 @@
     "en": "Final boss: build the enterprise capstone shell — lazy flagged feature route, signals store, DTO-mapped API, global telemetry handler, and an OnPush feature page."
    },
    "starter": "@Component({template:`<app-everything/>`})\nexport class AppComponent{data:any;ngOnInit(){fetch('/api').then(r=>r.json()).then(d=>this.data=d);}}",
-   "solution": "import {ChangeDetectionStrategy,Component,ErrorHandler,inject,signal,computed} from '@angular/core';\nimport {CanMatchFn,Routes} from '@angular/router';\n// Architecture: features/orders/{ui,data,public-api.ts}, shared/ui, core/{auth,telemetry}\nexport const ordersGuard:CanMatchFn=()=>inject(FeatureFlags).isEnabled('ordersV2');\nexport const routes:Routes=[{path:'orders',canMatch:[ordersGuard],\n loadComponent:()=>import('./features/orders/ui/orders-page.component')\n  .then(m=>m.OrdersPageComponent)}];\nexport interface OrderDto{id:number;total_cents:number;}\nexport interface Order{id:string;total:number;}\nexport const mapOrderDto=(d:OrderDto):Order=>({id:String(d.id),total:d.total_cents/100});\n@Injectable({providedIn:'root'})\nexport class OrdersStore{private state=signal<Order[]>([]);\n readonly orders=this.state.asReadonly();\n readonly revenue=computed(()=>this.state().reduce((s,o)=>s+o.total,0));}\n@Component({selector:'app-orders-page',standalone:true,\n changeDetection:ChangeDetectionStrategy.OnPush,\n template:`@for(o of store.orders();track o.id){<li>{{o.id}}: {{o.total}}</li>}`})\nexport class OrdersPageComponent{store=inject(OrdersStore);}\nexport const appConfig={providers:[\n {provide:ErrorHandler,useClass:GlobalErrorHandler}]}; // telemetry + correlationId inside",
+   "solution": "import { ChangeDetectionStrategy, Component, ErrorHandler, Injectable, computed, inject, signal } from '@angular/core';\nimport { CanMatchFn, Routes } from '@angular/router';\nimport { HttpClient } from '@angular/common/http';\nimport { map } from 'rxjs';\n\n// Architecture: features/orders/{ui,data,public-api.ts}, shared/ui, core/{auth,telemetry}\n@Injectable({ providedIn: 'root' })\nexport abstract class FeatureFlags { abstract isEnabled(flag: string): boolean; }\n\n@Injectable()\nexport class GlobalErrorHandler implements ErrorHandler {\n  handleError(error: unknown): void {\n    const correlationId = crypto.randomUUID();\n    console.error('capstone error', correlationId, error instanceof Error ? error.name : 'UnknownError');\n  }\n}\n\nexport const ordersGuard: CanMatchFn = () => inject(FeatureFlags).isEnabled('ordersV2');\nexport const routes: Routes = [\n  { path: 'orders', canMatch: [ordersGuard],\n    loadComponent: () => import('./features/orders/ui/orders-page.component')\n      .then(m => m.OrdersPageComponent) }\n];\n\nexport interface OrderDto { id: number; total_cents: number; }\nexport interface Order { id: string; total: number; }\nexport const mapOrderDto = (d: OrderDto): Order =>\n  ({ id: String(d.id), total: d.total_cents / 100 });\n\n@Injectable({ providedIn: 'root' })\nexport class OrdersStore {\n  private readonly http = inject(HttpClient);\n  private readonly state = signal<Order[]>([]);\n  readonly orders = this.state.asReadonly();\n  readonly revenue = computed(() => this.state().reduce((s, o) => s + o.total, 0));\n\n  load(): void {\n    this.http.get<OrderDto[]>('/api/orders')\n      .pipe(map(dtos => dtos.map(mapOrderDto)))\n      .subscribe(orders => this.state.set(orders));\n  }\n}\n\n@Component({\n  selector: 'app-orders-page',\n  standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `@for (o of store.orders(); track o.id) { <li>{{ o.id }}: {{ o.total }}</li> }`\n})\nexport class OrdersPageComponent {\n  readonly store = inject(OrdersStore);\n}\n\nexport const appConfig = {\n  providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }]\n};\n",
    "checks": [
     {
      "label": {
-      "id": "Solusi memuat loadComponent",
-      "en": "Solution includes loadComponent"
+      "id": "Route lazy berflag",
+      "en": "Flagged lazy route"
      },
-     "kind": "contains",
-     "pattern": "loadComponent"
+     "kind": "regex",
+     "pattern": "canMatch: \\[ordersGuard\\],[\\s\\S]*loadComponent:"
     },
     {
      "label": {
-      "id": "Solusi memuat signal<Order[]>",
-      "en": "Solution includes signal<Order[]>"
-     },
-     "kind": "contains",
-     "pattern": "signal<Order[]>"
-    },
-    {
-     "label": {
-      "id": "Solusi memuat mapOrderDto",
-      "en": "Solution includes mapOrderDto"
-     },
-     "kind": "contains",
-     "pattern": "mapOrderDto"
-    },
-    {
-     "label": {
-      "id": "Solusi memuat ChangeDetectionStrategy.OnPush",
-      "en": "Solution includes ChangeDetectionStrategy.OnPush"
-     },
-     "kind": "contains",
-     "pattern": "ChangeDetectionStrategy.OnPush"
-    },
-    {
-     "label": {
-      "id": "Solusi memuat isEnabled('ordersV2')",
-      "en": "Solution includes isEnabled('ordersV2')"
+      "id": "Guard membaca flag ordersV2",
+      "en": "Guard reads the ordersV2 flag"
      },
      "kind": "contains",
      "pattern": "isEnabled('ordersV2')"
     },
     {
      "label": {
-      "id": "Solusi memuat provide:ErrorHandler",
-      "en": "Solution includes provide:ErrorHandler"
+      "id": "DTO dipetakan dari API ke store",
+      "en": "DTO mapped from API into the store"
+     },
+     "kind": "regex",
+     "pattern": "this\\.http\\.get<OrderDto\\[\\]>\\('/api/orders'\\)\\s*\\n\\s*\\.pipe\\(map\\(dtos => dtos\\.map\\(mapOrderDto\\)\\)\\)\\s*\\n\\s*\\.subscribe\\(orders => this\\.state\\.set\\(orders\\)\\);"
+    },
+    {
+     "label": {
+      "id": "Store signal dan revenue",
+      "en": "Signal store and revenue"
+     },
+     "kind": "regex",
+     "pattern": "private readonly state = signal<Order\\[\\]>\\(\\[\\]\\);[\\s\\S]*revenue = computed"
+    },
+    {
+     "label": {
+      "id": "Halaman OnPush membaca store",
+      "en": "OnPush page reads the store"
+     },
+     "kind": "regex",
+     "pattern": "changeDetection: ChangeDetectionStrategy\\.OnPush,[\\s\\S]*store\\.orders\\(\\)"
+    },
+    {
+     "label": {
+      "id": "Handler telemetri global",
+      "en": "Global telemetry handler"
      },
      "kind": "contains",
-     "pattern": "provide:ErrorHandler"
+     "pattern": "provide: ErrorHandler, useClass: GlobalErrorHandler"
     }
    ],
    "hints": {

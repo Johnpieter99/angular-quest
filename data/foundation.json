@@ -32,23 +32,22 @@
    },
    "lesson": {
     "id": [
-     "Browser membuka website dan menampilkan isinya di layar. HTML membuat isi seperti judul, paragraf, dan tombol. CSS mengatur warna dan jarak. JavaScript membuat tombol bisa bereaksi saat diklik.",
-     "CSS mengatur tampilan: warna, jarak, ukuran, dan susunan. JavaScript mengatur perilaku: apa yang terjadi saat tombol diklik atau data berubah. Angular nanti membantu mengatur ketiganya untuk aplikasi yang besar, tetapi fondasinya tetap tiga peran ini.",
-     "Urutan membaca yang aman: lihat HTML untuk tahu apa yang ada, CSS untuk tahu bagaimana tampilannya, lalu JavaScript/TypeScript untuk tahu perilakunya. Jangan mencampur tiga pertanyaan itu."
+     "Browser membuka website dan menampilkan isinya di layar. HTML membuat isi seperti judul, paragraf, dan tombol. CSS mengatur warna dan jarak. JavaScript membuat tombol bereaksi saat diklik.",
+     "Tiga file di latihan ini punya tugas berbeda. page.html berisi judul, tombol, dan paragraf pesan. page.css memberi warna pada judul. page.js mencari tombol lalu mengubah teks pesan saat tombol diklik.",
+     "Di JavaScript, document.querySelector(\"#sapa\") mencari elemen dengan id sapa. addEventListener(\"click\", ...) menjalankan kode saat elemen itu diklik. textContent mengganti teks di dalam paragraf pesan. TypeScript dan Angular belum dipakai di sini; keduanya baru dibahas setelah fondasi ini."
     ],
     "en": [
-     "A browser opens a website and shows its content on screen. HTML makes content such as headings, paragraphs, and buttons. CSS controls colour and spacing. JavaScript makes buttons react when clicked.",
-     "CSS controls appearance: colour, spacing, size, and layout. JavaScript controls behaviour: what happens on a click or when data changes. Angular later organizes all three for large apps, but these roles remain.",
-     "Read in this order: HTML for what exists, CSS for how it looks, then JavaScript/TypeScript for behaviour.",
-     "Keep the three questions separate while debugging: is the content missing, is the appearance wrong, or does the interaction not respond? That separation prevents random changes and gives every later Angular file a clear job."
+     "A browser opens a website and shows its content on screen. HTML makes content such as headings, paragraphs, and buttons. CSS controls colour and spacing. JavaScript makes a button react when clicked.",
+     "The three files in this exercise have different jobs. page.html holds the heading, button, and message paragraph. page.css colours the heading. page.js finds the button and changes the message text when it is clicked.",
+     "In JavaScript, document.querySelector(\"#sapa\") finds the element with id sapa. addEventListener(\"click\", ...) runs code when that element is clicked. textContent replaces the text inside the message paragraph. TypeScript and Angular are not used yet; they come after this foundation step."
     ]
    },
    "example": {
     "title": "Tiga peran",
-    "code": "<h1>Halo</h1>\n<button id=\"sapa\">Sapa</button>\n\n/* CSS */ h1 { color: teal; }\n\n// JavaScript\ndocument.querySelector(\"#sapa\")?.addEventListener(\"click\", () => alert(\"Halo\"));",
+    "code": "<h1>Selamat datang</h1>\n<button id=\"sapa\" type=\"button\">Sapa</button>\n<p id=\"pesan\"></p>\n\n/* page.css */\nh1 { color: teal; }\n\n// page.js\ndocument.querySelector(\"#sapa\").addEventListener(\"click\", () => {\n  document.querySelector(\"#pesan\").textContent = \"Halo!\";\n});",
     "explain": {
-     "id": "Judul dan tombol adalah struktur HTML, warna berasal dari CSS, dan reaksi klik berasal dari JavaScript.",
-     "en": "Heading/button are HTML structure, colour is CSS, and click reaction is JavaScript."
+     "id": "HTML membuat judul, tombol, dan paragraf. CSS mewarnai judul. JavaScript mencari tombol #sapa, menunggu klik, lalu mengisi paragraf #pesan dengan teks Halo!.",
+     "en": "HTML makes the heading, button, and paragraph. CSS colours the heading. JavaScript finds the #sapa button, waits for a click, then fills the #pesan paragraph with Halo!."
     }
    },
    "pitfalls": {
@@ -62,14 +61,14 @@
     ]
    },
    "task": {
-    "id": "Lengkapi halaman kecil: HTML punya judul dan tombol, CSS memberi warna judul, TypeScript punya fungsi sapa yang mengembalikan teks.",
-    "en": "Complete the small page: HTML heading/button, CSS heading colour, TypeScript greeting function."
+    "id": "Lengkapi halaman kecil di tiga file. page.html: judul h1 berisi Selamat datang, tombol id sapa, dan paragraf id pesan. page.css: beri warna teal pada h1. page.js: saat tombol #sapa diklik, isi paragraf #pesan dengan teks Halo!.",
+    "en": "Complete the small page in three files. page.html: an h1 heading saying Selamat datang, a button with id sapa, and a paragraph with id pesan. page.css: colour the h1 teal. page.js: when the #sapa button is clicked, fill the #pesan paragraph with the text Halo!."
    },
    "files": [
     {
      "name": "page.html",
      "starter": "<main>\n  <p>Selamat datang</p>\n</main>\n",
-     "solution": "<main>\n  <h1>Selamat datang</h1>\n  <button type=\"button\">Sapa</button>\n</main>\n"
+     "solution": "<main>\n  <h1>Selamat datang</h1>\n  <button id=\"sapa\" type=\"button\">Sapa</button>\n  <p id=\"pesan\"></p>\n</main>\n"
     },
     {
      "name": "page.css",
@@ -77,59 +76,86 @@
      "solution": "main { font-family: sans-serif; }\nh1 { color: teal; }\n"
     },
     {
-     "name": "page.ts",
-     "starter": "export function sapa(): string {\n  return \"\";\n}\n",
-     "solution": "export function sapa(): string {\n  return \"Halo\";\n}\n"
+     "name": "page.js",
+     "starter": "// Cari tombol sapa, lalu ubah teks paragraf pesan saat tombol diklik.\n",
+     "solution": "document.querySelector(\"#sapa\").addEventListener(\"click\", () => {\n  document.querySelector(\"#pesan\").textContent = \"Halo!\";\n});\n"
     }
    ],
    "checks": [
     {
      "label": {
-      "id": "HTML punya judul",
-      "en": "HTML has heading"
+      "id": "HTML punya judul Selamat datang",
+      "en": "HTML has the Selamat datang heading"
      },
-     "kind": "contains",
-     "pattern": "<h1>",
+     "kind": "regex",
+     "pattern": "<h1>\\s*Selamat datang\\s*</h1>",
      "file": "page.html"
     },
     {
      "label": {
-      "id": "HTML punya tombol",
-      "en": "HTML has button"
+      "id": "HTML punya tombol id sapa",
+      "en": "HTML has the sapa button"
      },
-     "kind": "contains",
-     "pattern": "<button",
+     "kind": "regex",
+     "pattern": "<button[^>]*id=[\"\\']sapa[\"\\']",
      "file": "page.html"
     },
     {
      "label": {
-      "id": "CSS mewarnai judul",
-      "en": "CSS colours heading"
+      "id": "HTML punya paragraf id pesan",
+      "en": "HTML has the pesan paragraph"
      },
-     "kind": "contains",
-     "pattern": "h1 { color: teal; }",
+     "kind": "regex",
+     "pattern": "<p[^>]*id=[\"\\']pesan[\"\\']",
+     "file": "page.html"
+    },
+    {
+     "label": {
+      "id": "CSS mewarnai judul teal",
+      "en": "CSS colours the heading teal"
+     },
+     "kind": "regex",
+     "pattern": "h1\\s*\\{[^}]*color\\s*:\\s*teal",
      "file": "page.css"
     },
     {
      "label": {
-      "id": "Fungsi mengembalikan Halo",
-      "en": "Function returns Halo"
+      "id": "JavaScript mencari tombol #sapa",
+      "en": "JavaScript finds the #sapa button"
      },
-     "kind": "contains",
-     "pattern": "return \"Halo\"",
-     "file": "page.ts"
+     "kind": "regex",
+     "pattern": "querySelector\\(\\s*[\"\\']#sapa[\"\\']\\s*\\)",
+     "file": "page.js"
+    },
+    {
+     "label": {
+      "id": "JavaScript menunggu klik",
+      "en": "JavaScript waits for a click"
+     },
+     "kind": "regex",
+     "pattern": "addEventListener\\(\\s*[\"\\']click[\"\\']",
+     "file": "page.js"
+    },
+    {
+     "label": {
+      "id": "Klik mengisi pesan Halo!",
+      "en": "The click fills in Halo!"
+     },
+     "kind": "regex",
+     "pattern": "querySelector\\(\\s*[\"\\']#pesan[\"\\']\\s*\\)\\s*\\.textContent\\s*=\\s*[\"\\']Halo![\"\\']",
+     "file": "page.js"
     }
    ],
    "hints": {
     "id": [
-     "Judul memakai tag h1, tombol memakai tag button.",
-     "Selector CSS untuk judul adalah h1.",
-     "Isi return dengan teks Halo."
+     "Di page.html, judul memakai h1, tombol memakai button dengan id=\"sapa\", dan pesan memakai p dengan id=\"pesan\".",
+     "Di page.css, selector untuk judul adalah h1. Tulis h1 { color: teal; }.",
+     "Di page.js, cari tombol dengan document.querySelector(\"#sapa\"), tambahkan addEventListener(\"click\", ...), lalu isi document.querySelector(\"#pesan\").textContent dengan \"Halo!\"."
     ],
     "en": [
-     "Use h1 for heading and button for button.",
-     "The CSS selector is h1.",
-     "Return the text Halo."
+     "In page.html, use h1 for the heading, a button with id=\"sapa\", and a p with id=\"pesan\".",
+     "In page.css, the heading selector is h1. Write h1 { color: teal; }.",
+     "In page.js, find the button with document.querySelector(\"#sapa\"), add addEventListener(\"click\", ...), then set document.querySelector(\"#pesan\").textContent to \"Halo!\"."
     ]
    },
    "versionNote": {
@@ -305,26 +331,32 @@
     },
     "newSyntax": {
      "id": [
-      "<h1>",
-      "<button>",
-      "selector CSS"
+      "<h1>...</h1>",
+      "<button id=\"sapa\">...</button>",
+      "h1 { color: teal; }",
+      "document.querySelector(\"#sapa\")",
+      "addEventListener(\"click\", ...)",
+      "textContent = \"Halo!\""
      ],
      "en": [
-      "<h1>",
-      "<button>",
-      "CSS selector"
+      "<h1>...</h1>",
+      "<button id=\"sapa\">...</button>",
+      "h1 { color: teal; }",
+      "document.querySelector(\"#sapa\")",
+      "addEventListener(\"click\", ...)",
+      "textContent = \"Halo!\""
      ]
     },
     "exerciseAbility": {
-     "id": "Mengisi struktur, style, dan fungsi paling kecil secara terpisah.",
-     "en": "Fill tiny structure, style, and function separately."
+     "id": "Membuat halaman kecil: HTML untuk isi, CSS untuk warna judul, JavaScript untuk reaksi klik tombol.",
+     "en": "Build a small page: HTML for content, CSS for heading colour, JavaScript for the button click reaction."
     }
    },
    "type": "complete",
    "xp": 50,
    "minutes": 15,
-   "starter": "// ===== page.html =====\n<main>\n  <p>Selamat datang</p>\n</main>\n\n\n// ===== page.css =====\nmain { font-family: sans-serif; }\n\n\n// ===== page.ts =====\nexport function sapa(): string {\n  return \"\";\n}\n",
-   "solution": "// ===== page.html =====\n<main>\n  <h1>Selamat datang</h1>\n  <button type=\"button\">Sapa</button>\n</main>\n\n\n// ===== page.css =====\nmain { font-family: sans-serif; }\nh1 { color: teal; }\n\n\n// ===== page.ts =====\nexport function sapa(): string {\n  return \"Halo\";\n}\n"
+   "starter": "// ===== page.html =====\n<main>\n  <p>Selamat datang</p>\n</main>\n\n\n// ===== page.css =====\nmain { font-family: sans-serif; }\n\n\n// ===== page.js =====\n// Cari tombol sapa, lalu ubah teks paragraf pesan saat tombol diklik.\n",
+   "solution": "// ===== page.html =====\n<main>\n  <h1>Selamat datang</h1>\n  <button id=\"sapa\" type=\"button\">Sapa</button>\n  <p id=\"pesan\"></p>\n</main>\n\n\n// ===== page.css =====\nmain { font-family: sans-serif; }\nh1 { color: teal; }\n\n\n// ===== page.js =====\ndocument.querySelector(\"#sapa\").addEventListener(\"click\", () => {\n  document.querySelector(\"#pesan\").textContent = \"Halo!\";\n});\n"
   },
   {
    "id": 1002,
@@ -337,12 +369,12 @@
     "id": [
      "Tahu apa itu SPA",
      "Tahu peran Angular di aplikasi web",
-     "Bisa membedakan pindah halaman dan meminta data"
+     "Tahu isi layar bisa berganti tanpa memuat ulang seluruh halaman"
     ],
     "en": [
      "Know what an SPA is",
      "Know what Angular does in a web app",
-     "Tell page changes apart from data requests"
+     "Know screen content can change without reloading the whole page"
     ]
    },
    "lesson": {
@@ -382,7 +414,7 @@
    },
    "files": [
     {
-     "name": "app.component.html",
+     "name": "page.html",
      "starter": "<nav>\n  <span>Home</span>\n</nav>\n",
      "solution": "<nav>\n  <span>Home</span>\n  <span>Profile</span>\n</nav>\n<main>\n  <h1>Home</h1>\n  <p>Isi halaman terpilih tampil di area ini.</p>\n</main>\n"
     }
@@ -393,24 +425,27 @@
       "id": "Nav berisi Home dan Profile",
       "en": "Nav contains Home and Profile"
      },
-     "kind": "contains",
-     "pattern": "Profile"
+     "kind": "regex",
+     "pattern": "<nav>[\\s\\S]*Home[\\s\\S]*Profile[\\s\\S]*</nav>",
+     "file": "page.html"
     },
     {
      "label": {
-      "id": "Ada area main",
-      "en": "Main area exists"
+      "id": "Ada area main berisi judul Home",
+      "en": "Main area contains the Home heading"
      },
-     "kind": "contains",
-     "pattern": "<main>"
+     "kind": "regex",
+     "pattern": "<main>[\\s\\S]*<h1>\\s*Home\\s*</h1>[\\s\\S]*</main>",
+     "file": "page.html"
     },
     {
      "label": {
-      "id": "Main berisi judul Home",
-      "en": "Main contains Home heading"
+      "id": "Main berisi penjelasan isi halaman",
+      "en": "Main explains the page content"
      },
-     "kind": "contains",
-     "pattern": "<h1>Home</h1>"
+     "kind": "regex",
+     "pattern": "<main>[\\s\\S]*<p>[\\s\\S]*[Ii]si halaman[\\s\\S]*</p>[\\s\\S]*</main>",
+     "file": "page.html"
     }
    ],
    "hints": {
@@ -434,12 +469,12 @@
      "id": [
       "Tahu apa itu SPA",
       "Tahu peran Angular di aplikasi web",
-      "Bisa membedakan pindah halaman dan meminta data"
+      "Tahu isi layar bisa berganti tanpa memuat ulang seluruh halaman"
      ],
      "en": [
       "Know what an SPA is",
       "Know what Angular does in a web app",
-      "Tell page changes apart from data requests"
+      "Know screen content can change without reloading the whole page"
      ]
     },
     "analogy": {
@@ -608,8 +643,8 @@
    "type": "complete",
    "xp": 50,
    "minutes": 15,
-   "starter": "<nav>\n  <span>Home</span>\n</nav>\n",
-   "solution": "<nav>\n  <span>Home</span>\n  <span>Profile</span>\n</nav>\n<main>\n  <h1>Home</h1>\n  <p>Isi halaman terpilih tampil di area ini.</p>\n</main>\n"
+   "starter": "// ===== page.html =====\n<nav>\n  <span>Home</span>\n</nav>\n",
+   "solution": "// ===== page.html =====\n<nav>\n  <span>Home</span>\n  <span>Profile</span>\n</nav>\n<main>\n  <h1>Home</h1>\n  <p>Isi halaman terpilih tampil di area ini.</p>\n</main>\n"
   },
   {
    "id": 1003,
@@ -953,8 +988,8 @@
     ]
    },
    "task": {
-    "id": "Lengkapi object product, array tasks, dan function total yang mengalikan harga dengan jumlah.",
-    "en": "Complete the product object, tasks array, and total function that multiplies price by quantity."
+    "id": "Lengkapi object product dengan price 50000, array tasks berisi \"Baca\" dan \"Latihan\", dan function total yang mengalikan harga dengan jumlah.",
+    "en": "Complete the product object with price 50000, the tasks array with \"Baca\" and \"Latihan\", and a total function that multiplies price by quantity."
    },
    "files": [
     {
@@ -1244,8 +1279,8 @@
     ]
    },
    "task": {
-    "id": "Lengkapi import Component, decorator @Component, export class, property, dan method.",
-    "en": "Complete import, @Component, export class, property, method."
+    "id": "Lengkapi HelloComponent: impor Component, decorator @Component dengan selector \"app-hello\" dan template \"<p>Halo</p>\", export class, property name \"Rani\", dan greet() mengembalikan \"Halo \" + this.name.",
+    "en": "Complete HelloComponent: import Component, an @Component decorator with selector \"app-hello\" and template \"<p>Halo</p>\", export the class, name property \"Rani\", and greet() returning \"Halo \" + this.name."
    },
    "files": [
     {
@@ -1258,46 +1293,54 @@
     {
      "label": {
       "id": "Import Component",
-      "en": "Import Component"
+      "en": "Component imported"
      },
      "kind": "contains",
      "pattern": "import { Component }"
     },
     {
      "label": {
-      "id": "Decorator Component",
-      "en": "Component decorator"
+      "id": "Selector app-hello",
+      "en": "app-hello selector"
      },
      "kind": "contains",
-     "pattern": "@Component({"
+     "pattern": "selector: \"app-hello\""
+    },
+    {
+     "label": {
+      "id": "Template Halo",
+      "en": "Halo template"
+     },
+     "kind": "contains",
+     "pattern": "template: \"<p>Halo</p>\""
     },
     {
      "label": {
       "id": "Export class",
-      "en": "Export class"
+      "en": "Class exported"
      },
      "kind": "contains",
      "pattern": "export class HelloComponent"
     },
     {
      "label": {
-      "id": "Method greet",
-      "en": "greet method"
+      "id": "greet mengembalikan Halo + name",
+      "en": "greet returns Halo + name"
      },
-     "kind": "contains",
-     "pattern": "greet(): string"
+     "kind": "regex",
+     "pattern": "greet\\(\\)\\s*:\\s*string\\s*\\{\\s*return\\s+\"Halo \"\\s*\\+\\s*this\\.name"
     }
    ],
    "hints": {
     "id": [
      "Component berasal dari @angular/core.",
-     "Decorator ditulis tepat di atas class.",
-     "Method berada di dalam kurung kurawal class."
+     "Decorator ditulis tepat di atas class, berisi selector dan template.",
+     "Method greet berada di dalam class dan mengembalikan \"Halo \" + this.name."
     ],
     "en": [
      "Component comes from @angular/core.",
-     "Decorator sits above class.",
-     "Method sits inside class braces."
+     "The decorator sits right above the class and holds selector and template.",
+     "greet lives inside the class and returns \"Halo \" + this.name."
     ]
    },
    "versionNote": {
@@ -1532,13 +1575,15 @@
     "id": [
      "Folder src berisi kode aplikasi yang kita tulis. File main adalah pintu mulai: ia menyalakan aplikasi dan menunjuk component akar, biasanya AppComponent. Component akar adalah kerangka layar pertama.",
      "Template adalah HTML component, style adalah CSS component. Service adalah class logika/data bersama. Route adalah aturan URL mana menampilkan halaman mana. Nama file biasanya memberi petunjuk: .component.ts, .component.html, .component.css, .service.ts, .routes.ts.",
-     "Saat mencari masalah, ikuti alurnya: main menyalakan apa, route memilih halaman apa, component menampilkan apa, service memberi data apa. Urutan ini mencegah lompatan."
+     "Saat mencari masalah, ikuti alurnya: main menyalakan apa, route memilih halaman apa, component menampilkan apa, service memberi data apa. Urutan ini mencegah lompatan.",
+     "bootstrapApplication(AppComponent) di src/main.ts adalah perintah menyalakan aplikasi. AppComponent diimpor dari ./app/app.component, lalu template-nya menjadi kerangka pertama yang tampil."
     ],
     "en": [
      "src holds app code. main starts the app and points to the root component. The root component is the first screen shell.",
      "Template is component HTML, style is component CSS. Service holds shared logic/data. Route maps URL to page. File suffixes hint roles.",
      "Debug by flow: main starts what, route selects what, component shows what, service supplies what.",
-     "When a project feels large, follow the startup path instead of opening files randomly: main starts the root component, the root template forms the shell, routes choose pages, and services hold shared data work."
+     "When a project feels large, follow the startup path instead of opening files randomly: main starts the root component, the root template forms the shell, routes choose pages, and services hold shared data work.",
+     "bootstrapApplication(AppComponent) in src/main.ts is the command that starts the app. AppComponent is imported from ./app/app.component, and its template becomes the first shell on screen."
     ]
    },
    "example": {
@@ -1769,11 +1814,11 @@
     "assumed": {
      "id": [
       "Class, import, decorator",
-      "SPA dan outlet"
+      "SPA: isi layar berganti"
      ],
      "en": [
       "Class/import/decorator",
-      "SPA/outlet"
+      "SPA: screen content changes"
      ]
     },
     "newConcepts": {
@@ -1801,8 +1846,8 @@
      ]
     },
     "exerciseAbility": {
-     "id": "Menghubungkan main, outlet, dan route sederhana.",
-     "en": "Connect main, outlet, simple route."
+     "id": "Menghubungkan main yang menyalakan AppComponent dengan template kerangka aplikasi.",
+     "en": "Connect the main file that starts AppComponent with the app shell template."
     }
    },
    "type": "complete",
@@ -1864,27 +1909,35 @@
     ]
    },
    "task": {
-    "id": "Lengkapi ProfileComponent: selector app-profile, templateUrl, styleUrls, property name, method greet.",
-    "en": "Complete ProfileComponent selector/templateUrl/styleUrls/name/greet."
+    "id": "Lengkapi ProfileComponent: standalone: true, selector app-profile, templateUrl, styleUrls, property name \"Rani\", dan greet() mengembalikan \"Halo \" + this.name. Di file HTML tampilkan nama profil, di file CSS beri warna teal pada paragraf.",
+    "en": "Complete ProfileComponent: standalone: true, selector app-profile, templateUrl, styleUrls, name property \"Rani\", and greet() returning \"Halo \" + this.name. In the HTML file show the profile name; in the CSS file colour the paragraph teal."
    },
    "files": [
     {
      "name": "profile.component.ts",
      "starter": "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"profile\" })\nexport class ProfileComponent {\n  name = \"\";\n}\n",
-     "solution": "import { Component } from \"@angular/core\";\n\n@Component({\n  selector: \"app-profile\",\n  templateUrl: \"./profile.component.html\",\n  styleUrls: [\"./profile.component.css\"]\n})\nexport class ProfileComponent {\n  name = \"Rani\";\n  greet(): string { return \"Halo \" + this.name; }\n}\n"
+     "solution": "import { Component } from \"@angular/core\";\n\n@Component({\n  standalone: true,\n  selector: \"app-profile\",\n  templateUrl: \"./profile.component.html\",\n  styleUrls: [\"./profile.component.css\"]\n})\nexport class ProfileComponent {\n  name = \"Rani\";\n  greet(): string { return \"Halo \" + this.name; }\n}\n"
     },
     {
      "name": "profile.component.html",
      "starter": "<p>Profil</p>\n",
-     "solution": "<p>Profil</p>\n"
+     "solution": "<p>Profil Rani</p>\n"
     },
     {
      "name": "profile.component.css",
-     "starter": "p { color: teal; }\n",
-     "solution": "p { color: teal; }\n"
+     "starter": "p { font-family: sans-serif; }\n",
+     "solution": "p { font-family: sans-serif; color: teal; }\n"
     }
    ],
    "checks": [
+    {
+     "label": {
+      "id": "Standalone component",
+      "en": "Standalone component"
+     },
+     "kind": "contains",
+     "pattern": "standalone: true"
+    },
     {
      "label": {
       "id": "Selector benar",
@@ -1896,7 +1949,7 @@
     {
      "label": {
       "id": "TemplateUrl benar",
-      "en": "TemplateUrl correct"
+      "en": "Correct templateUrl"
      },
      "kind": "contains",
      "pattern": "templateUrl: \"./profile.component.html\""
@@ -1904,35 +1957,61 @@
     {
      "label": {
       "id": "StyleUrls benar",
-      "en": "StyleUrls correct"
+      "en": "Correct styleUrls"
      },
      "kind": "contains",
      "pattern": "styleUrls: [\"./profile.component.css\"]"
     },
     {
      "label": {
-      "id": "Method greet ada",
-      "en": "greet exists"
+      "id": "Property name Rani",
+      "en": "name property is Rani"
      },
      "kind": "contains",
-     "pattern": "greet(): string"
+     "pattern": "name = \"Rani\""
+    },
+    {
+     "label": {
+      "id": "greet mengembalikan Halo + name",
+      "en": "greet returns Halo + name"
+     },
+     "kind": "regex",
+     "pattern": "return\\s+\"Halo \"\\s*\\+\\s*this\\.name"
+    },
+    {
+     "label": {
+      "id": "HTML menampilkan nama profil",
+      "en": "HTML shows the profile name"
+     },
+     "kind": "contains",
+     "pattern": "<p>Profil Rani</p>",
+     "file": "profile.component.html"
+    },
+    {
+     "label": {
+      "id": "CSS mewarnai paragraf teal",
+      "en": "CSS colours the paragraph teal"
+     },
+     "kind": "regex",
+     "pattern": "p\\s*\\{[^}]*color\\s*:\\s*teal",
+     "file": "profile.component.css"
     }
    ],
    "hints": {
     "id": [
-     "Selector diawali app-.",
-     "templateUrl menunjuk file HTML sefolder.",
-     "Method greet mengembalikan Halo + this.name."
+     "Standalone component menulis standalone: true di decorator. Selector diawali app-.",
+     "templateUrl menunjuk file HTML sefolder, styleUrls menunjuk file CSS sefolder.",
+     "Method greet mengembalikan \"Halo \" + this.name. HTML menampilkan Profil Rani, CSS memberi color: teal pada p."
     ],
     "en": [
-     "Selector starts app-.",
-     "templateUrl points to sibling HTML.",
-     "greet returns Halo + this.name."
+     "A standalone component writes standalone: true in the decorator. The selector starts with app-.",
+     "templateUrl points to the HTML file beside it; styleUrls points to the CSS file beside it.",
+     "greet returns \"Halo \" + this.name. The HTML shows Profil Rani and the CSS gives p color: teal."
     ]
    },
    "versionNote": {
-    "id": "Anatomi ini sama di Angular 7 sampai 22. Standalone adalah metadata pendaftaran tambahan di Angular 14+, dibahas setelah component dipahami.",
-    "en": "Anatomy is stable; standalone registration is Angular 14+ and comes later."
+    "id": "standalone: true adalah cara component modern menyebut dirinya bisa dipakai sendiri. Di Angular sebelum 14, component didaftarkan di NgModule dan standalone tidak ditulis.",
+    "en": "standalone: true is how a modern component says it can be used on its own. Before Angular 14, components were declared in an NgModule and standalone was not written."
    },
    "foundation": {
     "outcome": {
@@ -2134,8 +2213,8 @@
    "type": "complete",
    "xp": 50,
    "minutes": 15,
-   "starter": "// ===== profile.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({ selector: \"profile\" })\nexport class ProfileComponent {\n  name = \"\";\n}\n\n\n// ===== profile.component.html =====\n<p>Profil</p>\n\n\n// ===== profile.component.css =====\np { color: teal; }\n",
-   "solution": "// ===== profile.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({\n  selector: \"app-profile\",\n  templateUrl: \"./profile.component.html\",\n  styleUrls: [\"./profile.component.css\"]\n})\nexport class ProfileComponent {\n  name = \"Rani\";\n  greet(): string { return \"Halo \" + this.name; }\n}\n\n\n// ===== profile.component.html =====\n<p>Profil</p>\n\n\n// ===== profile.component.css =====\np { color: teal; }\n"
+   "starter": "// ===== profile.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({ selector: \"profile\" })\nexport class ProfileComponent {\n  name = \"\";\n}\n\n\n// ===== profile.component.html =====\n<p>Profil</p>\n\n\n// ===== profile.component.css =====\np { font-family: sans-serif; }\n",
+   "solution": "// ===== profile.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({\n  standalone: true,\n  selector: \"app-profile\",\n  templateUrl: \"./profile.component.html\",\n  styleUrls: [\"./profile.component.css\"]\n})\nexport class ProfileComponent {\n  name = \"Rani\";\n  greet(): string { return \"Halo \" + this.name; }\n}\n\n\n// ===== profile.component.html =====\n<p>Profil Rani</p>\n\n\n// ===== profile.component.css =====\np { font-family: sans-serif; color: teal; }\n"
   },
   {
    "id": 1008,
@@ -2745,13 +2824,15 @@
     "id": [
      "Event binding mendengarkan aksi user, misalnya klik tombol. Ditulis dengan kurung biasa: (click)=\"increment()\". Arahnya berlawanan dengan property binding: elemen memberi kabar, class menjalankan method.",
      "State adalah data hidup component saat ini, misalnya count = 0. Method increment mengubah state menjadi 1. Template yang menampilkan {{ count }} ikut berubah karena Angular memeriksa ulang tampilan setelah event.",
-     "Pola ini adalah jantung aplikasi interaktif: user bertindak, state berubah, layar menampilkan keadaan baru."
+     "Pola ini adalah jantung aplikasi interaktif: user bertindak, state berubah, layar menampilkan keadaan baru.",
+     "increment(): void artinya method ini bekerja tanpa mengembalikan nilai. void adalah type untuk \"tidak ada nilai yang dikembalikan\"."
     ],
     "en": [
      "Event binding listens to user action: (click)=\"increment()\". Element notifies, class runs method.",
      "State is current living data, e.g. count = 0. increment changes it to 1; {{ count }} updates.",
      "Interactive pattern: user acts, state changes, screen shows new state.",
-     "An event completes the loop: the user acts, Angular calls the method, the method changes state, and the template displays the new state. Keeping that loop explicit makes screen behaviour predictable."
+     "An event completes the loop: the user acts, Angular calls the method, the method changes state, and the template displays the new state. Keeping that loop explicit makes screen behaviour predictable.",
+     "increment(): void means this method works without returning a value. void is the type for \"no value is returned\"."
     ]
    },
    "example": {
@@ -2810,8 +2891,8 @@
       "id": "Method menambah state",
       "en": "Method increases state"
      },
-     "kind": "contains",
-     "pattern": "this.count = this.count + 1"
+     "kind": "regex",
+     "pattern": "this\\.count\\s*(\\+\\+|\\+=\\s*1|=\\s*this\\.count\\s*\\+\\s*1)"
     }
    ],
    "hints": {
@@ -3085,11 +3166,11 @@
    "checks": [
     {
      "label": {
-      "id": "FormsModule diimpor",
-      "en": "FormsModule imported"
+      "id": "FormsModule masuk imports component",
+      "en": "FormsModule is in the component imports"
      },
      "kind": "contains",
-     "pattern": "FormsModule"
+     "pattern": "imports: [FormsModule]"
     },
     {
      "label": {
@@ -3110,12 +3191,12 @@
    ],
    "hints": {
     "id": [
-     "Impor FormsModule dari @angular/forms.",
+     "Impor FormsModule dari @angular/forms, lalu tambahkan FormsModule ke imports: [...] di decorator. Import di atas saja belum cukup.",
      "Sintaks dua arah adalah [(ngModel)].",
      "Sapaan memakai interpolation name."
     ],
     "en": [
-     "Import FormsModule.",
+     "Import FormsModule from @angular/forms, then add FormsModule to imports: [...] in the decorator. The top import alone is not enough.",
      "Two-way syntax is [(ngModel)].",
      "Greeting interpolates name."
     ]
@@ -3667,19 +3748,30 @@
    "checks": [
     {
      "label": {
-      "id": "Pengulangan tasks dipakai",
-      "en": "Tasks loop used"
+      "id": "Daftar diulang dari tasks",
+      "en": "List repeats from tasks"
      },
      "kind": "regex",
-     "pattern": "(@for\\s*\\(\\s*task\\s+of\\s+tasks\\s*;\\s*track\\s+task\\s*\\)|\\*ngFor=\"let task of tasks\")"
+     "pattern": "(@for\\s*\\(\\s*task\\s+of\\s+tasks\\s*;\\s*track\\s+task\\s*\\)\\s*\\{\\s*<li>\\{\\{\\s*task\\s*\\}\\}</li>|\\*ngFor=\"let task of tasks\"[^>]*>\\s*\\{\\{\\s*task\\s*\\}\\})",
+     "file": "tasks.component.html"
     },
     {
      "label": {
-      "id": "Item ditampilkan",
-      "en": "Item displayed"
+      "id": "Tidak ada item manual Baca",
+      "en": "No manual Baca item"
      },
-     "kind": "contains",
-     "pattern": "{{ task }}"
+     "kind": "notContains",
+     "pattern": "<li>Baca</li>",
+     "file": "tasks.component.html"
+    },
+    {
+     "label": {
+      "id": "Tidak ada item manual Latihan",
+      "en": "No manual Latihan item"
+     },
+     "kind": "notContains",
+     "pattern": "<li>Latihan</li>",
+     "file": "tasks.component.html"
     }
    ],
    "hints": {
@@ -4243,7 +4335,7 @@
     {
      "name": "page.component.ts",
      "starter": "import { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\" })\nexport class PageComponent {\n  productName = \"Buku Angular\";\n}\n",
-     "solution": "import { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], template: \"<app-card [title]=\\\"productName\\\" />\" })\nexport class PageComponent {\n  productName = \"Buku Angular\";\n}\n"
+     "solution": "import { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\"productName\\\" />\" })\nexport class PageComponent {\n  productName = \"Buku Angular\";\n}\n"
     },
     {
      "name": "page.component.html",
@@ -4479,7 +4571,7 @@
    "xp": 50,
    "minutes": 15,
    "starter": "// ===== card.component.ts =====\nimport { Component } from \"@angular/core\";\n@Component({ selector: \"app-card\", template: \"<h3>Kartu</h3>\" })\nexport class CardComponent {\n  title = \"\";\n}\n\n\n// ===== page.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\" })\nexport class PageComponent {\n  productName = \"Buku Angular\";\n}\n\n\n// ===== page.component.html =====\n<app-card />\n",
-   "solution": "// ===== card.component.ts =====\nimport { Component, Input } from \"@angular/core\";\n@Component({ selector: \"app-card\", template: \"<h3>{{ title }}</h3>\" })\nexport class CardComponent {\n  @Input() title = \"\";\n}\n\n\n// ===== page.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], template: \"<app-card [title]=\\\"productName\\\" />\" })\nexport class PageComponent {\n  productName = \"Buku Angular\";\n}\n\n\n// ===== page.component.html =====\n<app-card [title]=\"productName\" />\n"
+   "solution": "// ===== card.component.ts =====\nimport { Component, Input } from \"@angular/core\";\n@Component({ selector: \"app-card\", template: \"<h3>{{ title }}</h3>\" })\nexport class CardComponent {\n  @Input() title = \"\";\n}\n\n\n// ===== page.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\"productName\\\" />\" })\nexport class PageComponent {\n  productName = \"Buku Angular\";\n}\n\n\n// ===== page.component.html =====\n<app-card [title]=\"productName\" />\n"
   },
   {
    "id": 1016,
@@ -4539,12 +4631,12 @@
     {
      "name": "card.component.ts",
      "starter": "import { Component } from \"@angular/core\";\n@Component({ selector: \"app-card\", templateUrl: \"./card.component.html\" })\nexport class CardComponent {}\n",
-     "solution": "import { Component, EventEmitter, Output } from \"@angular/core\";\n@Component({ selector: \"app-card\", template: \"<button type=\\\"button\\\" (click)=\\\"save()\\\">Simpan</button>\" })\nexport class CardComponent {\n  @Output() saved = new EventEmitter<void>();\n  save(): void { this.saved.emit(); }\n}\n"
+     "solution": "import { Component, EventEmitter, Output } from \"@angular/core\";\n@Component({ selector: \"app-card\", templateUrl: \"./card.component.html\" })\nexport class CardComponent {\n  @Output() saved = new EventEmitter<void>();\n  save(): void { this.saved.emit(); }\n}\n"
     },
     {
      "name": "page.component.ts",
      "starter": "import { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\" })\nexport class PageComponent {\n  message = \"\";\n}\n",
-     "solution": "import { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], template: \"<app-card (saved)=\\\"onSaved()\\\" />\" })\nexport class PageComponent {\n  message = \"\";\n  onSaved(): void { this.message = \"Tersimpan\"; }\n}\n"
+     "solution": "import { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\"onSaved()\\\" />\" })\nexport class PageComponent {\n  message = \"\";\n  onSaved(): void { this.message = \"Tersimpan\"; }\n}\n"
     },
     {
      "name": "card.component.html",
@@ -4581,6 +4673,24 @@
      },
      "kind": "contains",
      "pattern": "(saved)=\"onSaved()\""
+    },
+    {
+     "label": {
+      "id": "Tombol child menjalankan save",
+      "en": "Child button runs save"
+     },
+     "kind": "contains",
+     "pattern": "(click)=\"save()\"",
+     "file": "card.component.html"
+    },
+    {
+     "label": {
+      "id": "Parent punya method onSaved",
+      "en": "Parent defines onSaved"
+     },
+     "kind": "regex",
+     "pattern": "onSaved\\(\\)\\s*:\\s*void\\s*\\{[^}]*this\\.message\\s*=\\s*\"Tersimpan\"",
+     "file": "page.component.ts"
     }
    ],
    "hints": {
@@ -4789,7 +4899,7 @@
    "xp": 50,
    "minutes": 15,
    "starter": "// ===== card.component.ts =====\nimport { Component } from \"@angular/core\";\n@Component({ selector: \"app-card\", templateUrl: \"./card.component.html\" })\nexport class CardComponent {}\n\n\n// ===== page.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\" })\nexport class PageComponent {\n  message = \"\";\n}\n\n\n// ===== card.component.html =====\n<button type=\"button\">Simpan</button>\n\n\n// ===== page.component.html =====\n<app-card />\n",
-   "solution": "// ===== card.component.ts =====\nimport { Component, EventEmitter, Output } from \"@angular/core\";\n@Component({ selector: \"app-card\", template: \"<button type=\\\"button\\\" (click)=\\\"save()\\\">Simpan</button>\" })\nexport class CardComponent {\n  @Output() saved = new EventEmitter<void>();\n  save(): void { this.saved.emit(); }\n}\n\n\n// ===== page.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], template: \"<app-card (saved)=\\\"onSaved()\\\" />\" })\nexport class PageComponent {\n  message = \"\";\n  onSaved(): void { this.message = \"Tersimpan\"; }\n}\n\n\n// ===== card.component.html =====\n<button type=\"button\" (click)=\"save()\">Simpan</button>\n\n\n// ===== page.component.html =====\n<app-card (saved)=\"onSaved()\" />\n"
+   "solution": "// ===== card.component.ts =====\nimport { Component, EventEmitter, Output } from \"@angular/core\";\n@Component({ selector: \"app-card\", templateUrl: \"./card.component.html\" })\nexport class CardComponent {\n  @Output() saved = new EventEmitter<void>();\n  save(): void { this.saved.emit(); }\n}\n\n\n// ===== page.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { CardComponent } from \"./card.component\";\n@Component({ selector: \"app-page\", standalone: true, imports: [CardComponent], templateUrl: \"./page.component.html\"onSaved()\\\" />\" })\nexport class PageComponent {\n  message = \"\";\n  onSaved(): void { this.message = \"Tersimpan\"; }\n}\n\n\n// ===== card.component.html =====\n<button type=\"button\" (click)=\"save()\">Simpan</button>\n\n\n// ===== page.component.html =====\n<app-card (saved)=\"onSaved()\" />\n"
   },
   {
    "id": 1017,
@@ -4842,8 +4952,8 @@
     ]
    },
    "task": {
-    "id": "Buat MessageService injectable root dan component mengambil pesan lewat constructor.",
-    "en": "Create root MessageService; component gets message via constructor."
+    "id": "Buat MessageService injectable root yang getMessage() mengembalikan \"Halo dari service\", dan component mengambil pesan itu lewat constructor.",
+    "en": "Build a root-injectable MessageService whose getMessage() returns \"Halo dari service\", and let the component take that message through its constructor."
    },
    "files": [
     {
@@ -5150,45 +5260,104 @@
     ]
    },
    "task": {
-    "id": "Buat route home/profile, link routerLink, dan router-outlet.",
-    "en": "Create home/profile routes, routerLink, outlet."
+    "id": "Buat route home ke HomeComponent dan profile ke ProfileComponent, daftarkan route dengan provideRouter(routes), link routerLink ke /home dan /profile, dan router-outlet di kerangka app.",
+    "en": "Create a home route to HomeComponent and a profile route to ProfileComponent, register the routes with provideRouter(routes), add routerLink links to /home and /profile, and a router-outlet in the app shell."
    },
    "files": [
     {
      "name": "app.routes.ts",
-     "starter": "import { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\nexport const routes = [];\n",
-     "solution": "import { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\nexport const routes = [\n  { path: \"home\", component: HomeComponent },\n  { path: \"profile\", component: ProfileComponent }\n];\n"
+     "starter": "import { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\n\nexport const routes = [];\n",
+     "solution": "import { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\n\nexport const routes = [\n  { path: \"home\", component: HomeComponent },\n  { path: \"profile\", component: ProfileComponent }\n];\n"
+    },
+    {
+     "name": "home.component.ts",
+     "starter": "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-home\", standalone: true, template: \"<h1>Home</h1>\" })\nexport class HomeComponent {}\n",
+     "solution": "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-home\", standalone: true, template: \"<h1>Home</h1>\" })\nexport class HomeComponent {}\n"
+    },
+    {
+     "name": "profile.component.ts",
+     "starter": "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-profile\", standalone: true, template: \"<h1>Profile</h1>\" })\nexport class ProfileComponent {}\n",
+     "solution": "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-profile\", standalone: true, template: \"<h1>Profile</h1>\" })\nexport class ProfileComponent {}\n"
+    },
+    {
+     "name": "app.component.ts",
+     "starter": "import { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-root\", standalone: true, templateUrl: \"./app.component.html\" })\nexport class AppComponent {}\n",
+     "solution": "import { Component } from \"@angular/core\";\nimport { RouterLink, RouterOutlet } from \"@angular/router\";\n\n@Component({ selector: \"app-root\", standalone: true, imports: [RouterLink, RouterOutlet], templateUrl: \"./app.component.html\" })\nexport class AppComponent {}\n"
     },
     {
      "name": "app.component.html",
      "starter": "<nav><a href=\"/profile\">Profile</a></nav>\n",
      "solution": "<nav>\n  <a routerLink=\"/home\">Home</a>\n  <a routerLink=\"/profile\">Profile</a>\n</nav>\n<router-outlet />\n"
+    },
+    {
+     "name": "app.config.ts",
+     "starter": "import { ApplicationConfig } from \"@angular/core\";\nimport { routes } from \"./app.routes\";\n\nexport const appConfig: ApplicationConfig = { providers: [] };\n",
+     "solution": "import { ApplicationConfig } from \"@angular/core\";\nimport { provideRouter } from \"@angular/router\";\nimport { routes } from \"./app.routes\";\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter(routes)]\n};\n"
     }
    ],
    "checks": [
     {
      "label": {
-      "id": "Route home",
-      "en": "Home route"
+      "id": "Route home ke HomeComponent",
+      "en": "Home route to HomeComponent"
      },
-     "kind": "contains",
-     "pattern": "path: \"home\""
+     "kind": "regex",
+     "pattern": "path:\\s*\"home\",\\s*component:\\s*HomeComponent",
+     "file": "app.routes.ts"
     },
     {
      "label": {
-      "id": "Route profile",
-      "en": "Profile route"
+      "id": "Route profile ke ProfileComponent",
+      "en": "Profile route to ProfileComponent"
      },
-     "kind": "contains",
-     "pattern": "path: \"profile\""
+     "kind": "regex",
+     "pattern": "path:\\s*\"profile\",\\s*component:\\s*ProfileComponent",
+     "file": "app.routes.ts"
     },
     {
      "label": {
-      "id": "RouterLink profile",
-      "en": "Profile routerLink"
+      "id": "Route didaftarkan provideRouter",
+      "en": "Routes registered with provideRouter"
      },
      "kind": "contains",
-     "pattern": "routerLink=\"/profile\""
+     "pattern": "provideRouter(routes)",
+     "file": "app.config.ts"
+    },
+    {
+     "label": {
+      "id": "RouterLink dan outlet diimpor",
+      "en": "RouterLink and outlet imported"
+     },
+     "kind": "contains",
+     "pattern": "imports: [RouterLink, RouterOutlet]",
+     "file": "app.component.ts"
+    },
+    {
+     "label": {
+      "id": "Link routerLink home",
+      "en": "routerLink home"
+     },
+     "kind": "contains",
+     "pattern": "routerLink=\"/home\"",
+     "file": "app.component.html"
+    },
+    {
+     "label": {
+      "id": "Link routerLink profile",
+      "en": "routerLink profile"
+     },
+     "kind": "contains",
+     "pattern": "routerLink=\"/profile\"",
+     "file": "app.component.html"
+    },
+    {
+     "label": {
+      "id": "Tidak ada href pindah halaman",
+      "en": "No page-reload href"
+     },
+     "kind": "notContains",
+     "pattern": "href=\"/profile\"",
+     "file": "app.component.html"
     },
     {
      "label": {
@@ -5196,19 +5365,20 @@
       "en": "Outlet exists"
      },
      "kind": "contains",
-     "pattern": "<router-outlet"
+     "pattern": "<router-outlet",
+     "file": "app.component.html"
     }
    ],
    "hints": {
     "id": [
-     "Route adalah object path/component.",
-     "Link internal memakai routerLink.",
-     "Outlet menampung halaman terpilih."
+     "Route adalah object path dan component; home ke HomeComponent, profile ke ProfileComponent.",
+     "Daftarkan routes dengan provideRouter(routes) di app.config.ts.",
+     "Link internal memakai routerLink, bukan href. RouterLink dan RouterOutlet diimpor ke imports component kerangka, lalu outlet menampung halaman terpilih."
     ],
     "en": [
-     "Route object path/component.",
-     "Internal link routerLink.",
-     "Outlet hosts page."
+     "A route is an object with path and component; home goes to HomeComponent, profile to ProfileComponent.",
+     "Register the routes with provideRouter(routes) in app.config.ts.",
+     "Internal links use routerLink, not href. Import RouterLink and RouterOutlet into the shell component imports; the outlet holds the chosen page."
     ]
    },
    "versionNote": {
@@ -5362,14 +5532,12 @@
     },
     "assumed": {
      "id": [
-      "SPA/outlet",
-      "Component anak",
-      "Object/array"
+      "SPA: isi layar berganti",
+      "Component anak"
      ],
      "en": [
-      "SPA/outlet",
-      "Child component",
-      "Object/array"
+      "SPA: screen content changes",
+      "Child component"
      ]
     },
     "newConcepts": {
@@ -5402,8 +5570,8 @@
    "type": "complete",
    "xp": 50,
    "minutes": 15,
-   "starter": "// ===== app.routes.ts =====\nimport { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\nexport const routes = [];\n\n\n// ===== app.component.html =====\n<nav><a href=\"/profile\">Profile</a></nav>\n",
-   "solution": "// ===== app.routes.ts =====\nimport { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\nexport const routes = [\n  { path: \"home\", component: HomeComponent },\n  { path: \"profile\", component: ProfileComponent }\n];\n\n\n// ===== app.component.html =====\n<nav>\n  <a routerLink=\"/home\">Home</a>\n  <a routerLink=\"/profile\">Profile</a>\n</nav>\n<router-outlet />\n"
+   "starter": "// ===== app.routes.ts =====\nimport { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\n\nexport const routes = [];\n\n\n// ===== home.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-home\", standalone: true, template: \"<h1>Home</h1>\" })\nexport class HomeComponent {}\n\n\n// ===== profile.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-profile\", standalone: true, template: \"<h1>Profile</h1>\" })\nexport class ProfileComponent {}\n\n\n// ===== app.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-root\", standalone: true, templateUrl: \"./app.component.html\" })\nexport class AppComponent {}\n\n\n// ===== app.component.html =====\n<nav><a href=\"/profile\">Profile</a></nav>\n\n\n// ===== app.config.ts =====\nimport { ApplicationConfig } from \"@angular/core\";\nimport { routes } from \"./app.routes\";\n\nexport const appConfig: ApplicationConfig = { providers: [] };\n",
+   "solution": "// ===== app.routes.ts =====\nimport { HomeComponent } from \"./home.component\";\nimport { ProfileComponent } from \"./profile.component\";\n\nexport const routes = [\n  { path: \"home\", component: HomeComponent },\n  { path: \"profile\", component: ProfileComponent }\n];\n\n\n// ===== home.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-home\", standalone: true, template: \"<h1>Home</h1>\" })\nexport class HomeComponent {}\n\n\n// ===== profile.component.ts =====\nimport { Component } from \"@angular/core\";\n\n@Component({ selector: \"app-profile\", standalone: true, template: \"<h1>Profile</h1>\" })\nexport class ProfileComponent {}\n\n\n// ===== app.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { RouterLink, RouterOutlet } from \"@angular/router\";\n\n@Component({ selector: \"app-root\", standalone: true, imports: [RouterLink, RouterOutlet], templateUrl: \"./app.component.html\" })\nexport class AppComponent {}\n\n\n// ===== app.component.html =====\n<nav>\n  <a routerLink=\"/home\">Home</a>\n  <a routerLink=\"/profile\">Profile</a>\n</nav>\n<router-outlet />\n\n\n// ===== app.config.ts =====\nimport { ApplicationConfig } from \"@angular/core\";\nimport { provideRouter } from \"@angular/router\";\nimport { routes } from \"./app.routes\";\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter(routes)]\n};\n"
   },
   {
    "id": 1019,
@@ -5428,13 +5596,15 @@
     "id": [
      "Form mengumpulkan input user. Form dasar memakai ngModel untuk menghubungkan input ke property, seperti yang sudah dipelajari. Validasi memeriksa apakah input boleh diterima, misalnya nama tidak boleh kosong.",
      "Pesan error ditampilkan dengan kondisi: jika nama kosong dan user sudah mencoba submit, tampilkan peringatan. Ini menggabungkan two-way binding dan kondisi yang sudah dikenal, bukan konsep baru yang melompat.",
-     "Submit adalah momen user mengirim form. Method submit memeriksa validasi dulu; jika tidak valid, berhenti dan beri pesan. Jika valid, simpan pesan berhasil."
+     "Submit adalah momen user mengirim form. Method submit memeriksa validasi dulu; jika tidak valid, berhenti dan beri pesan. Jika valid, simpan pesan berhasil.",
+     "Tiga tanda baru di latihan ini: && artinya \"dan\" (dua syarat harus benar), ! artinya \"tidak\" (!name berarti name kosong), dan name.trim() membuang spasi di awal dan akhir teks. return menghentikan method lebih awal."
     ],
     "en": [
      "Form collects input. ngModel connects input/property. Validation checks acceptability, e.g. name required.",
      "Error shows by condition when empty after submit attempt. This combines known two-way binding and condition.",
      "Submit checks validation first; invalid stops with message, valid succeeds.",
-     "A form is not finished when input appears on screen. Validation decides whether the values are acceptable, and submit should respect that decision before sending or saving anything."
+     "A form is not finished when input appears on screen. Validation decides whether the values are acceptable, and submit should respect that decision before sending or saving anything.",
+     "Three new signs in this exercise: && means \"and\" (both conditions must be true), ! means \"not\" (!name means name is empty), and name.trim() removes spaces at both ends of the text. return stops the method early."
     ]
    },
    "example": {
@@ -5468,41 +5638,57 @@
     {
      "name": "name-form.component.html",
      "starter": "<form>\n  <label>Nama <input type=\"text\"></label>\n  <button type=\"submit\">Kirim</button>\n</form>\n",
-     "solution": "<form (ngSubmit)=\"submit()\">\n  <label>Nama <input type=\"text\" [(ngModel)]=\"name\" name=\"name\" required></label>\n  @if (submitted && !name) { <p>Nama wajib diisi</p> }\n  <button type=\"submit\">Kirim</button>\n  <p>{{ message }}</p>\n</form>\n"
+     "solution": "<form (ngSubmit)=\"submit()\">\n  <label>Nama <input type=\"text\" [(ngModel)]=\"name\" name=\"name\" required></label>\n  @if (submitted && !name.trim()) { <p>Nama wajib diisi</p> }\n  <button type=\"submit\">Kirim</button>\n  <p>{{ message }}</p>\n</form>\n"
     }
    ],
    "checks": [
     {
      "label": {
       "id": "NgSubmit dipakai",
-      "en": "NgSubmit used"
+      "en": "ngSubmit used"
      },
      "kind": "contains",
      "pattern": "(ngSubmit)=\"submit()\""
     },
     {
      "label": {
-      "id": "Input ngModel bernama",
-      "en": "Named ngModel input"
-     },
-     "kind": "contains",
-     "pattern": "[(ngModel)]=\"name\" name=\"name\""
-    },
-    {
-     "label": {
-      "id": "Pesan error kondisi",
-      "en": "Conditional error"
+      "id": "Input ngModel bernama dan required",
+      "en": "Named required ngModel input"
      },
      "kind": "regex",
-     "pattern": "(@if\\s*\\(\\s*submitted\\s*&&\\s*!name\\s*\\)|\\*ngIf=\"submitted && !name\")"
+     "pattern": "\\[\\(ngModel\\)\\]=\"name\"\\s+name=\"name\"\\s+required"
     },
     {
      "label": {
-      "id": "Submit memeriksa kosong",
-      "en": "Submit checks empty"
+      "id": "Pesan error saat submitted dan nama kosong",
+      "en": "Error when submitted and name empty"
+     },
+     "kind": "regex",
+     "pattern": "(@if\\s*\\(\\s*submitted\\s*&&\\s*!name\\.trim\\(\\)\\s*\\)\\s*\\{\\s*<p>Nama wajib diisi</p>|\\*ngIf=\"submitted && !name\\.trim\\(\\)\"[^>]*>\\s*Nama wajib diisi)"
+    },
+    {
+     "label": {
+      "id": "Submit menandai submitted",
+      "en": "Submit marks submitted"
      },
      "kind": "contains",
-     "pattern": "if (!this.name.trim())"
+     "pattern": "this.submitted = true"
+    },
+    {
+     "label": {
+      "id": "Submit menolak nama kosong",
+      "en": "Submit rejects an empty name"
+     },
+     "kind": "regex",
+     "pattern": "if\\s*\\(\\s*!this\\.name\\.trim\\(\\)\\s*\\)\\s*\\{\\s*this\\.message\\s*=\\s*\"\";\\s*return;"
+    },
+    {
+     "label": {
+      "id": "Pesan sukses Terkirim",
+      "en": "Success message Terkirim"
+     },
+     "kind": "contains",
+     "pattern": "this.message = \"Terkirim\""
     }
    ],
    "hints": {
@@ -5711,7 +5897,7 @@
    "xp": 50,
    "minutes": 15,
    "starter": "// ===== name-form.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { FormsModule } from \"@angular/forms\";\n@Component({ selector: \"app-name-form\", standalone: true, imports: [FormsModule], templateUrl: \"./name-form.component.html\" })\nexport class NameFormComponent {\n  name = \"\";\n  submitted = false;\n  message = \"\";\n}\n\n\n// ===== name-form.component.html =====\n<form>\n  <label>Nama <input type=\"text\"></label>\n  <button type=\"submit\">Kirim</button>\n</form>\n",
-   "solution": "// ===== name-form.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { FormsModule } from \"@angular/forms\";\n@Component({ selector: \"app-name-form\", standalone: true, imports: [FormsModule], templateUrl: \"./name-form.component.html\" })\nexport class NameFormComponent {\n  name = \"\";\n  submitted = false;\n  message = \"\";\n  submit(): void {\n    this.submitted = true;\n    if (!this.name.trim()) { this.message = \"\"; return; }\n    this.message = \"Terkirim\";\n  }\n}\n\n\n// ===== name-form.component.html =====\n<form (ngSubmit)=\"submit()\">\n  <label>Nama <input type=\"text\" [(ngModel)]=\"name\" name=\"name\" required></label>\n  @if (submitted && !name) { <p>Nama wajib diisi</p> }\n  <button type=\"submit\">Kirim</button>\n  <p>{{ message }}</p>\n</form>\n"
+   "solution": "// ===== name-form.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { FormsModule } from \"@angular/forms\";\n@Component({ selector: \"app-name-form\", standalone: true, imports: [FormsModule], templateUrl: \"./name-form.component.html\" })\nexport class NameFormComponent {\n  name = \"\";\n  submitted = false;\n  message = \"\";\n  submit(): void {\n    this.submitted = true;\n    if (!this.name.trim()) { this.message = \"\"; return; }\n    this.message = \"Terkirim\";\n  }\n}\n\n\n// ===== name-form.component.html =====\n<form (ngSubmit)=\"submit()\">\n  <label>Nama <input type=\"text\" [(ngModel)]=\"name\" name=\"name\" required></label>\n  @if (submitted && !name.trim()) { <p>Nama wajib diisi</p> }\n  <button type=\"submit\">Kirim</button>\n  <p>{{ message }}</p>\n</form>\n"
   },
   {
    "id": 1020,
@@ -5736,13 +5922,15 @@
     "id": [
      "API adalah pintu layanan data di server. HTTP request adalah permintaan dari aplikasi ke server, misalnya GET /api/users untuk meminta daftar user. Response adalah jawaban server: data berhasil atau error.",
      "Di Angular, HttpClient dipakai untuk request HTTP. get<User[]> berarti response diharapkan berupa array User. Hasilnya tidak datang seketika; aplikasi subscribe dengan subscribe untuk menerima data saat tiba.",
-     "Untuk fondasi ini cukup satu pola: service meminta data, component subscribe, hasil dimasukkan ke state, template menampilkan. RxJS mendalam dibahas setelah pola request/response ini dikenal."
+     "Untuk fondasi ini cukup satu pola: service meminta data, component subscribe, hasil dimasukkan ke state, template menampilkan. RxJS mendalam dibahas setelah pola request/response ini dikenal.",
+     "interface User { id: number; name: string; } adalah cetakan bentuk data user. get<User[]> artinya jawaban request adalah array berisi User. Tanda users => { ... } adalah function singkat: users adalah data yang datang, lalu isi kurung kurawal dijalankan. Observable<User[]> artinya aliran data yang nanti mengirim User[]."
     ],
     "en": [
      "API is server data door. HTTP request asks server; response is data or error.",
      "HttpClient performs requests. get<User[]> expects User array. Result arrives later; subscribe receives it.",
      "Foundation pattern: service requests, component subscribes, state updates, template shows. Deep RxJS later.",
-     "HTTP is asynchronous: the request leaves first and the response arrives later. Subscribe is the point where the application receives the successful value or learns that the request failed."
+     "HTTP is asynchronous: the request leaves first and the response arrives later. Subscribe is the point where the application receives the successful value or learns that the request failed.",
+     "interface User { id: number; name: string; } is the mould for user data. get<User[]> means the request answer is an array of User. users => { ... } is a short function: users is the arriving data, then the braces run. Observable<User[]> means a data stream that will send User[]."
     ]
    },
    "example": {
@@ -5764,8 +5952,8 @@
     ]
    },
    "task": {
-    "id": "Buat UserService GET /api/users bertipe User[] dan component subscribe mengisi usersList.",
-    "en": "Create UserService GET typed User[]; component subscribes into usersList."
+    "id": "Buat UserService dengan getUsers() yang GET /api/users bertipe User[], daftarkan provideHttpClient() di app.config.ts, dan component subscribe mengisi usersList.",
+    "en": "Build a UserService with getUsers() doing a typed User[] GET to /api/users, register provideHttpClient() in app.config.ts, and let the component subscribe and fill usersList."
    },
    "files": [
     {
@@ -5777,44 +5965,61 @@
      "name": "users.component.ts",
      "starter": "import { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", template: \"<p>{{ usersList.length }} user</p>\" })\nexport class UsersComponent {\n  usersList: User[] = [];\n  constructor(private users: UserService) {}\n}\n",
      "solution": "import { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", template: \"<p>{{ usersList.length }} user</p>\" })\nexport class UsersComponent {\n  usersList: User[] = [];\n  constructor(private users: UserService) {\n    this.users.getUsers().subscribe(users => { this.usersList = users; });\n  }\n}\n"
+    },
+    {
+     "name": "app.config.ts",
+     "starter": "import { ApplicationConfig } from \"@angular/core\";\n\nexport const appConfig: ApplicationConfig = { providers: [] };\n",
+     "solution": "import { ApplicationConfig } from \"@angular/core\";\nimport { provideHttpClient } from \"@angular/common/http\";\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideHttpClient()]\n};\n"
     }
    ],
    "checks": [
     {
      "label": {
-      "id": "GET bertipe User array",
-      "en": "Typed GET User array"
+      "id": "HttpClient didaftarkan",
+      "en": "HttpClient registered"
      },
      "kind": "contains",
-     "pattern": "this.http.get<User[]>(\"/api/users\")"
+     "pattern": "provideHttpClient()",
+     "file": "app.config.ts"
     },
     {
      "label": {
-      "id": "Subscribe menerima user",
-      "en": "Subscribe receives users"
+      "id": "getUsers mengembalikan GET bertipe",
+      "en": "getUsers returns the typed GET"
+     },
+     "kind": "regex",
+     "pattern": "getUsers\\(\\)\\s*:\\s*Observable<User\\[\\]>\\s*\\{\\s*return\\s+this\\.http\\.get<User\\[\\]>\\(\"/api/users\"\\);",
+     "file": "user.service.ts"
+    },
+    {
+     "label": {
+      "id": "Component subscribe getUsers",
+      "en": "Component subscribes to getUsers"
      },
      "kind": "contains",
-     "pattern": "subscribe(users =>"
+     "pattern": "this.users.getUsers().subscribe(users =>",
+     "file": "users.component.ts"
     },
     {
      "label": {
       "id": "State diisi hasil",
-      "en": "State filled"
+      "en": "State filled with the result"
      },
      "kind": "contains",
-     "pattern": "this.usersList = users"
+     "pattern": "this.usersList = users",
+     "file": "users.component.ts"
     }
    ],
    "hints": {
     "id": [
-     "HttpClient get memakai alamat /api/users.",
-     "Type response User[].",
-     "Subscribe callback mengisi usersList."
+     "Daftarkan provideHttpClient() di providers app.config.ts supaya HttpClient bisa dipakai.",
+     "getUsers() mengembalikan this.http.get<User[]>(\"/api/users\").",
+     "Subscribe callback users => { ... } mengisi usersList."
     ],
     "en": [
-     "HttpClient get /api/users.",
-     "Response type User[].",
-     "Subscribe fills usersList."
+     "Register provideHttpClient() in the app.config.ts providers so HttpClient can be used.",
+     "getUsers() returns this.http.get<User[]>(\"/api/users\").",
+     "The subscribe callback users => { ... } fills usersList."
     ]
    },
    "versionNote": {
@@ -6012,8 +6217,8 @@
    "type": "complete",
    "xp": 50,
    "minutes": 15,
-   "starter": "// ===== user.service.ts =====\nimport { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n}\n\n\n// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", template: \"<p>{{ usersList.length }} user</p>\" })\nexport class UsersComponent {\n  usersList: User[] = [];\n  constructor(private users: UserService) {}\n}\n",
-   "solution": "// ===== user.service.ts =====\nimport { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\nimport { Observable } from \"rxjs\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n  getUsers(): Observable<User[]> {\n    return this.http.get<User[]>(\"/api/users\");\n  }\n}\n\n\n// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", template: \"<p>{{ usersList.length }} user</p>\" })\nexport class UsersComponent {\n  usersList: User[] = [];\n  constructor(private users: UserService) {\n    this.users.getUsers().subscribe(users => { this.usersList = users; });\n  }\n}\n"
+   "starter": "// ===== user.service.ts =====\nimport { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n}\n\n\n// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", template: \"<p>{{ usersList.length }} user</p>\" })\nexport class UsersComponent {\n  usersList: User[] = [];\n  constructor(private users: UserService) {}\n}\n\n\n// ===== app.config.ts =====\nimport { ApplicationConfig } from \"@angular/core\";\n\nexport const appConfig: ApplicationConfig = { providers: [] };\n",
+   "solution": "// ===== user.service.ts =====\nimport { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\nimport { Observable } from \"rxjs\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n  getUsers(): Observable<User[]> {\n    return this.http.get<User[]>(\"/api/users\");\n  }\n}\n\n\n// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", template: \"<p>{{ usersList.length }} user</p>\" })\nexport class UsersComponent {\n  usersList: User[] = [];\n  constructor(private users: UserService) {\n    this.users.getUsers().subscribe(users => { this.usersList = users; });\n  }\n}\n\n\n// ===== app.config.ts =====\nimport { ApplicationConfig } from \"@angular/core\";\nimport { provideHttpClient } from \"@angular/common/http\";\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideHttpClient()]\n};\n"
   },
   {
    "id": 1021,
@@ -6071,6 +6276,11 @@
    },
    "files": [
     {
+     "name": "user.service.ts",
+     "starter": "import { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\nimport { Observable } from \"rxjs\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n  getUsers(): Observable<User[]> {\n    return this.http.get<User[]>(\"/api/users\");\n  }\n}\n",
+     "solution": "import { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\nimport { Observable } from \"rxjs\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n  getUsers(): Observable<User[]> {\n    return this.http.get<User[]>(\"/api/users\");\n  }\n}\n"
+    },
+    {
      "name": "users.component.ts",
      "starter": "import { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", templateUrl: \"./users.component.html\" })\nexport class UsersComponent {\n  users: User[] = [];\n  constructor(private userService: UserService) {}\n}\n",
      "solution": "import { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", templateUrl: \"./users.component.html\" })\nexport class UsersComponent {\n  loading = true;\n  error = \"\";\n  users: User[] = [];\n  constructor(private userService: UserService) {\n    this.userService.getUsers().subscribe({\n      next: users => { this.users = users; this.loading = false; },\n      error: () => { this.error = \"Data gagal dimuat\"; this.loading = false; }\n    });\n  }\n}\n"
@@ -6084,19 +6294,30 @@
    "checks": [
     {
      "label": {
-      "id": "Loading state ada",
-      "en": "Loading state exists"
+      "id": "Loading mulai true",
+      "en": "Loading starts true"
      },
      "kind": "contains",
-     "pattern": "loading = true"
+     "pattern": "loading = true",
+     "file": "users.component.ts"
     },
     {
      "label": {
-      "id": "Jalur error subscribe",
-      "en": "Subscribe error path"
+      "id": "Data masuk mengisi users dan mematikan loading",
+      "en": "Data fills users and stops loading"
      },
-     "kind": "contains",
-     "pattern": "error: () =>"
+     "kind": "regex",
+     "pattern": "next:\\s*users\\s*=>\\s*\\{\\s*this\\.users\\s*=\\s*users;\\s*this\\.loading\\s*=\\s*false;",
+     "file": "users.component.ts"
+    },
+    {
+     "label": {
+      "id": "Error mengisi pesan dan mematikan loading",
+      "en": "Error fills the message and stops loading"
+     },
+     "kind": "regex",
+     "pattern": "error:\\s*\\(\\)\\s*=>\\s*\\{\\s*this\\.error\\s*=\\s*\"Data gagal dimuat\";\\s*this\\.loading\\s*=\\s*false;",
+     "file": "users.component.ts"
     },
     {
      "label": {
@@ -6104,7 +6325,17 @@
       "en": "Loading template"
      },
      "kind": "regex",
-     "pattern": "(@if\\s*\\(\\s*loading\\s*\\)|\\*ngIf=\"loading\")"
+     "pattern": "(@if\\s*\\(\\s*loading\\s*\\)|\\*ngIf=\"loading\")",
+     "file": "users.component.html"
+    },
+    {
+     "label": {
+      "id": "Template error menampilkan pesan",
+      "en": "Error template shows the message"
+     },
+     "kind": "regex",
+     "pattern": "(@if\\s*\\(\\s*error\\s*\\)\\s*\\{\\s*<p>\\{\\{\\s*error\\s*\\}\\}</p>|\\*ngIf=\"error\"[^>]*>\\s*\\{\\{\\s*error\\s*\\}\\})",
+     "file": "users.component.html"
     },
     {
      "label": {
@@ -6112,7 +6343,8 @@
       "en": "User list template"
      },
      "kind": "regex",
-     "pattern": "(@for\\s*\\(\\s*user\\s+of\\s+users|\\*ngFor=\"let user of users\")"
+     "pattern": "(@for\\s*\\(\\s*user\\s+of\\s+users;\\s*track\\s+user\\.id\\s*\\)\\s*\\{\\s*<p>\\{\\{\\s*user\\.name\\s*\\}\\}</p>|\\*ngFor=\"let user of users\"[^>]*>\\s*\\{\\{\\s*user\\.name\\s*\\}\\})",
+     "file": "users.component.html"
     }
    ],
    "hints": {
@@ -6319,8 +6551,8 @@
    "type": "complete",
    "xp": 50,
    "minutes": 15,
-   "starter": "// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", templateUrl: \"./users.component.html\" })\nexport class UsersComponent {\n  users: User[] = [];\n  constructor(private userService: UserService) {}\n}\n\n\n// ===== users.component.html =====\n<p>Daftar user</p>\n",
-   "solution": "// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", templateUrl: \"./users.component.html\" })\nexport class UsersComponent {\n  loading = true;\n  error = \"\";\n  users: User[] = [];\n  constructor(private userService: UserService) {\n    this.userService.getUsers().subscribe({\n      next: users => { this.users = users; this.loading = false; },\n      error: () => { this.error = \"Data gagal dimuat\"; this.loading = false; }\n    });\n  }\n}\n\n\n// ===== users.component.html =====\n@if (loading) { <p>Memuat…</p> }\n@if (error) { <p>{{ error }}</p> }\n@for (user of users; track user.id) { <p>{{ user.name }}</p> }\n"
+   "starter": "// ===== user.service.ts =====\nimport { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\nimport { Observable } from \"rxjs\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n  getUsers(): Observable<User[]> {\n    return this.http.get<User[]>(\"/api/users\");\n  }\n}\n\n\n// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", templateUrl: \"./users.component.html\" })\nexport class UsersComponent {\n  users: User[] = [];\n  constructor(private userService: UserService) {}\n}\n\n\n// ===== users.component.html =====\n<p>Daftar user</p>\n",
+   "solution": "// ===== user.service.ts =====\nimport { Injectable } from \"@angular/core\";\nimport { HttpClient } from \"@angular/common/http\";\nimport { Observable } from \"rxjs\";\n\nexport interface User { id: number; name: string; }\n\n@Injectable({ providedIn: \"root\" })\nexport class UserService {\n  constructor(private http: HttpClient) {}\n  getUsers(): Observable<User[]> {\n    return this.http.get<User[]>(\"/api/users\");\n  }\n}\n\n\n// ===== users.component.ts =====\nimport { Component } from \"@angular/core\";\nimport { User, UserService } from \"./user.service\";\n@Component({ selector: \"app-users\", templateUrl: \"./users.component.html\" })\nexport class UsersComponent {\n  loading = true;\n  error = \"\";\n  users: User[] = [];\n  constructor(private userService: UserService) {\n    this.userService.getUsers().subscribe({\n      next: users => { this.users = users; this.loading = false; },\n      error: () => { this.error = \"Data gagal dimuat\"; this.loading = false; }\n    });\n  }\n}\n\n\n// ===== users.component.html =====\n@if (loading) { <p>Memuat…</p> }\n@if (error) { <p>{{ error }}</p> }\n@for (user of users; track user.id) { <p>{{ user.name }}</p> }\n"
   },
   {
    "id": 1022,
@@ -6345,13 +6577,15 @@
     "id": [
      "Error bukan tanda gagal belajar; error adalah petunjuk lokasi masalah. Baca tiga hal: file mana, baris berapa, pesan pertamanya apa. Perbaiki satu penyebab paling jelas dulu, lalu cek lagi.",
      "Error umum pemula: template memakai nama yang tidak ada di class. Misalnya template {{ nama }} padahal class punya name. Pesan error menunjuk nama yang tidak dikenal; solusinya samakan nama, bukan menulis ulang seluruh component.",
-     "Kebiasaan aman: ubah satu hal kecil, cek, baca error berikutnya. Mengubah lima hal sekaligus membuat penyebab sulit dilacak."
+     "Kebiasaan aman: ubah satu hal kecil, cek, baca error berikutnya. Mengubah lima hal sekaligus membuat penyebab sulit dilacak.",
+     "Contoh error sungguhan: profile.component.html:1 - Property 'nama' does not exist on type 'ProfileComponent'. Baca tiga bagiannya: file profile.component.html, baris 1, pesannya property nama tidak ada di class. Jadi perbaikannya di template, bukan menambah property baru."
     ],
     "en": [
      "Errors are clues: file, line, first message. Fix clearest cause, recheck.",
      "Common beginner error: template uses unknown name. Match class/template names.",
      "Change one small thing, check, read next error.",
-     "Debugging starts with evidence: read the file, line, and name in the error, compare it with the code that provides that name, change one suspected cause, and check again."
+     "Debugging starts with evidence: read the file, line, and name in the error, compare it with the code that provides that name, change one suspected cause, and check again.",
+     "A real error example: profile.component.html:1 - Property 'nama' does not exist on type 'ProfileComponent'. Read its three parts: the file profile.component.html, line 1, and the message that property nama does not exist in the class. So the fix belongs in the template, not in adding a new property."
     ]
    },
    "example": {
@@ -6373,8 +6607,8 @@
     ]
    },
    "task": {
-    "id": "Baca error nama, lalu perbaiki template agar memakai name dan city yang benar-benar ada di class.",
-    "en": "Read the name error, then fix the template to use name and city that actually exist in the class."
+    "id": "Baca error ini: profile.component.html baris 1: Property 'nama' does not exist on type 'ProfileComponent'. Perbaiki template agar memakai name dan city yang benar-benar ada di class.",
+    "en": "Read this error: profile.component.html line 1: Property 'nama' does not exist on type 'ProfileComponent'. Fix the template to use name and city, which really exist in the class."
    },
    "files": [
     {
@@ -6412,6 +6646,15 @@
      },
      "kind": "notContains",
      "pattern": "{{ nama }}"
+    },
+    {
+     "label": {
+      "id": "Kota salah hilang",
+      "en": "Wrong kota removed"
+     },
+     "kind": "notContains",
+     "pattern": "{{ kota }}",
+     "file": "profile.component.html"
     }
    ],
    "hints": {
@@ -6686,7 +6929,7 @@
     {
      "label": {
       "id": "Input ngModel",
-      "en": "Input ngModel"
+      "en": "ngModel input"
      },
      "kind": "contains",
      "pattern": "[(ngModel)]=\"newTask\""
@@ -6701,27 +6944,43 @@
     },
     {
      "label": {
+      "id": "Tugas kosong ditolak",
+      "en": "Empty task rejected"
+     },
+     "kind": "regex",
+     "pattern": "const\\s+text\\s*=\\s*this\\.newTask\\.trim\\(\\);\\s*if\\s*\\(\\s*!text\\s*\\)\\s*return;"
+    },
+    {
+     "label": {
       "id": "Method menambah array",
-      "en": "Method adds array"
+      "en": "Method adds to the array"
+     },
+     "kind": "regex",
+     "pattern": "this\\.tasks\\s*(\\.push\\(text\\)|=\\s*\\[\\.\\.\\.this\\.tasks,\\s*text\\])"
+    },
+    {
+     "label": {
+      "id": "Input dikosongkan setelah tambah",
+      "en": "Input cleared after adding"
      },
      "kind": "contains",
-     "pattern": "this.tasks = [...this.tasks, text]"
+     "pattern": "this.newTask = \"\";"
     },
     {
      "label": {
       "id": "Pesan kosong kondisi",
-      "en": "Empty condition"
+      "en": "Empty message condition"
      },
      "kind": "regex",
-     "pattern": "(@if\\s*\\(\\s*tasks\\.length\\s*===\\s*0\\s*\\)|\\*ngIf=\"tasks.length === 0\")"
+     "pattern": "(@if\\s*\\(\\s*tasks\\.length\\s*===\\s*0\\s*\\)|\\*ngIf=\"tasks\\.length === 0\")"
     },
     {
      "label": {
-      "id": "Daftar tasks",
-      "en": "Tasks list"
+      "id": "Daftar menampilkan tiap task",
+      "en": "List shows each task"
      },
      "kind": "regex",
-     "pattern": "(@for\\s*\\(\\s*task\\s+of\\s+tasks|\\*ngFor=\"let task of tasks\")"
+     "pattern": "(@for\\s*\\(\\s*task\\s+of\\s+tasks;\\s*track\\s+task\\s*\\)\\s*\\{\\s*<li>\\{\\{\\s*task\\s*\\}\\}</li>|\\*ngFor=\"let task of tasks\"[^>]*>\\s*\\{\\{\\s*task\\s*\\}\\})"
     }
    ],
    "hints": {
@@ -6889,7 +7148,7 @@
      ]
     },
     "bridge": {
-     "id": "Mini project terakhir fondasi menggabungkan child, service, route, dan form sederhana.",
+     "id": "Mini project terakhir fondasi menggabungkan child, service, dan form sederhana.",
      "en": "Final foundation mini project combines child/service/route/form."
     },
     "assumed": {
@@ -6954,13 +7213,15 @@
     "id": [
      "Katalog kecil ini menggabungkan fondasi tanpa konsep baru besar: service menyediakan produk, parent menampilkan daftar, child menerima produk lewat @Input, child memberi kabar pilih lewat @Output, form sederhana menyaring nama.",
      "Alur data harus bisa diceritakan: service memberi array, parent menyimpan state, template mengulang child, child menampilkan input, klik child emit, parent mengubah pesan terpilih. Jika alur ini jelas, stage utama tinggal memperdalam tiap bagian.",
-     "Setelah ini Stage 1 utama bukan lompatan: interpolation sudah dikenal, component sudah dikenal, state sudah dikenal. Stage utama menambah template expression yang lebih kaya dan jebakannya."
+     "Setelah ini Stage 1 utama bukan lompatan: interpolation sudah dikenal, component sudah dikenal, state sudah dikenal. Stage utama menambah template expression yang lebih kaya dan jebakannya.",
+     "Empat tanda baru di mini project ini, dijelaskan sebelum dipakai. get visibleProducts() adalah getter: property yang nilainya dihitung setiap dibaca, jadi template bisa mengulang visibleProducts seperti array biasa. products.filter(product => ...) menyaring array: hanya produk yang hasil ujinya true yang lolos. name.toLowerCase().includes(keyword.toLowerCase()) memeriksa nama produk mengandung kata pencarian, tanpa peduli huruf besar/kecil. $event di template adalah data yang dikirim child lewat @Output; di sini datanya satu Product, karena EventEmitter<Product> berarti kabar yang dikirim bertipe Product. Tanda ! pada @Input() product!: Product artinya \"property ini pasti diisi parent\"."
     ],
     "en": [
      "Small catalog combines foundation: service products, parent list, child Input, child Output, simple filter form.",
      "Data flow: service array, parent state, repeated child, child displays input, click emits, parent updates selected message.",
      "Main Stage 1 is not a jump: interpolation/component/state are known; it deepens expressions/pitfalls.",
-     "The catalog combines service data, list rendering, child input, child output, filtering, and selected state. This is the bridge into the main stages, where each idea will be deepened rather than introduced from zero."
+     "The catalog combines service data, list rendering, child input, child output, filtering, and selected state. This is the bridge into the main stages, where each idea will be deepened rather than introduced from zero.",
+     "Four new signs in this mini project, explained before use. get visibleProducts() is a getter: a property whose value is computed each time it is read, so the template can repeat visibleProducts like a plain array. products.filter(product => ...) filters the array: only products whose test returns true pass. name.toLowerCase().includes(keyword.toLowerCase()) checks whether the product name contains the search word, ignoring letter case. $event in the template is the data the child sends through @Output; here it is one Product, because EventEmitter<Product> means the sent news is typed Product. The ! in @Input() product!: Product means \"the parent will definitely fill this property\"."
     ]
    },
    "example": {
@@ -7010,19 +7271,39 @@
    "checks": [
     {
      "label": {
-      "id": "Service memberi produk",
-      "en": "Service gives products"
+      "id": "Service memberi produk tidak kosong",
+      "en": "Service returns non-empty products"
      },
-     "kind": "contains",
-     "pattern": "getProducts(): Product[]"
+     "kind": "regex",
+     "pattern": "getProducts\\(\\)\\s*:\\s*Product\\[\\]\\s*\\{\\s*return\\s*\\[\\{\\s*id:\\s*1,\\s*name:\\s*\"Buku\"\\s*\\},\\s*\\{\\s*id:\\s*2,\\s*name:\\s*\"Pensil\"\\s*\\}\\];",
+     "file": "product.service.ts"
     },
     {
      "label": {
-      "id": "Child menerima product",
-      "en": "Child receives product"
+      "id": "Parent mengambil produk dari service",
+      "en": "Parent loads products from the service"
      },
      "kind": "contains",
-     "pattern": "[product]=\"product\""
+     "pattern": "this.products = this.productService.getProducts();",
+     "file": "catalog.component.ts"
+    },
+    {
+     "label": {
+      "id": "Filter memakai keyword",
+      "en": "Filter uses the keyword"
+     },
+     "kind": "regex",
+     "pattern": "get\\s+visibleProducts\\(\\)\\s*:\\s*Product\\[\\]\\s*\\{\\s*return\\s+this\\.products\\.filter\\(product\\s*=>\\s*product\\.name\\.toLowerCase\\(\\)\\.includes\\(this\\.keyword\\.toLowerCase\\(\\)\\)\\);",
+     "file": "catalog.component.ts"
+    },
+    {
+     "label": {
+      "id": "Child menampilkan nama produk",
+      "en": "Child shows the product name"
+     },
+     "kind": "contains",
+     "pattern": "{{ product.name }}",
+     "file": "product-card.component.ts"
     },
     {
      "label": {
@@ -7030,7 +7311,8 @@
       "en": "Child emits choose"
      },
      "kind": "contains",
-     "pattern": "choose.emit(product)"
+     "pattern": "choose.emit(product)",
+     "file": "product-card.component.ts"
     },
     {
      "label": {
@@ -7038,7 +7320,26 @@
       "en": "Parent hears choose"
      },
      "kind": "contains",
-     "pattern": "(choose)=\"select($event)\""
+     "pattern": "(choose)=\"select($event)\"",
+     "file": "catalog.component.html"
+    },
+    {
+     "label": {
+      "id": "select mengisi selected",
+      "en": "select fills selected"
+     },
+     "kind": "regex",
+     "pattern": "select\\(product:\\s*Product\\)\\s*:\\s*void\\s*\\{\\s*this\\.selected\\s*=\\s*product\\.name;",
+     "file": "catalog.component.ts"
+    },
+    {
+     "label": {
+      "id": "Pesan terpilih tampil",
+      "en": "Selected message shows"
+     },
+     "kind": "regex",
+     "pattern": "(@if\\s*\\(\\s*selected\\s*\\)\\s*\\{\\s*<p>Terpilih:\\s*\\{\\{\\s*selected\\s*\\}\\}</p>|\\*ngIf=\"selected\"[^>]*>\\s*Terpilih:\\s*\\{\\{\\s*selected\\s*\\}\\})",
+     "file": "catalog.component.html"
     },
     {
      "label": {
@@ -7046,27 +7347,29 @@
       "en": "Filter ngModel"
      },
      "kind": "contains",
-     "pattern": "[(ngModel)]=\"keyword\""
+     "pattern": "[(ngModel)]=\"keyword\"",
+     "file": "catalog.component.html"
     },
     {
      "label": {
-      "id": "Daftar produk",
-      "en": "Product list"
+      "id": "Daftar produk terfilter",
+      "en": "Filtered product list"
      },
      "kind": "regex",
-     "pattern": "(@for\\s*\\(\\s*product\\s+of\\s+visibleProducts|\\*ngFor=\"let product of visibleProducts\")"
+     "pattern": "(@for\\s*\\(\\s*product\\s+of\\s+visibleProducts;\\s*track\\s+product\\.id\\s*\\)|\\*ngFor=\"let product of visibleProducts\")",
+     "file": "catalog.component.html"
     }
    ],
    "hints": {
     "id": [
-     "Service mengembalikan array produk.",
-     "Parent mengulang visibleProducts.",
-     "Data turun [product], kabar naik (choose)."
+     "Service getProducts() mengembalikan array berisi Buku dan Pensil, bukan array kosong. Parent memanggilnya di constructor: this.products = this.productService.getProducts().",
+     "Getter visibleProducts menyaring: return this.products.filter(product => product.name.toLowerCase().includes(this.keyword.toLowerCase()));",
+     "Data turun [product]=\"product\", kabar naik (choose)=\"select($event)\". select(product) mengisi this.selected = product.name, dan child menampilkan {{ product.name }}."
     ],
     "en": [
-     "Service returns products.",
-     "Parent repeats visibleProducts.",
-     "Data down, notice up."
+     "The service getProducts() returns an array with Buku and Pensil, not an empty array. The parent calls it in the constructor: this.products = this.productService.getProducts().",
+     "The visibleProducts getter filters: return this.products.filter(product => product.name.toLowerCase().includes(this.keyword.toLowerCase()));",
+     "Data goes down with [product]=\"product\", news comes up with (choose)=\"select($event)\". select(product) sets this.selected = product.name, and the child shows {{ product.name }}."
     ]
    },
    "versionNote": {

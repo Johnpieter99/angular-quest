@@ -68,7 +68,6 @@
       alternatives: 'Alternatif yang tetap valid', yourCode: 'Kode kamu', referenceCode: 'Solusi referensi',
       similarity: 'kemiripan baris', compilerLoading: 'Compiler TypeScript sedang dimuat… hasil lokal sementara di bawah.',
       aiPanelTitle: 'Chat AI',
-      aiPanelIntro: 'Chat ini fokus ke stage aktif. AI sudah menerima materi, tujuan, versi Angular, kode terbaru, dan hasil checker terakhir.',
       aiAsk: 'Tanya AI', aiExplain: 'Jelaskan lebih sederhana', aiHintBtn: 'Beri hint', aiReview: 'Review kodeku',
       aiErrorBtn: 'Jelaskan error ini', aiCompare: 'Bandingkan referensi',
       aiQuestionPh: 'Tanya tentang stage ini…', aiSend: 'Kirim', aiYou: 'Kamu', aiAssistant: 'AI',
@@ -76,7 +75,6 @@
       aiTyping: 'AI sedang mengetik…', aiCancel: 'Batal', aiCancelled: 'Pesan dibatalkan.',
       aiClear: 'Hapus riwayat', aiClearConfirm: 'Hapus semua riwayat chat AI untuk stage ini?',
       aiComposerHint: 'Enter untuk kirim · Shift+Enter untuk baris baru',
-      aiContext: 'Konteks otomatis: materi stage, kode terbaru, hasil checker, dan versi Angular terpilih.',
       aiNoKey: 'API key 9Router belum diisi. Stage tetap bisa dicek dan lulus oleh sistem lokal.',
       aiKeyReady: 'Key 9Router tersimpan lokal', aiModelMissing: 'model belum dipilih',
       aiSettings: 'Pengaturan AI 9Router', quotaTitle: 'Kuota 9Router',
@@ -90,7 +88,7 @@
       before: 'Sebelumnya', after: 'Berubah menjadi', why: 'Kenapa penting', related: 'Stage terkait',
       practiceWith: 'Latihan pakai Angular', compareRange: 'Bandingkan rentang versi', from: 'Dari', to: 'Sampai',
       sources: 'Sumber resmi', checkedAt: 'Dicek 2026-12-30. Fakta versi dari dokumentasi resmi; penjelasan dampak adalah kesimpulan belajar.',
-      assessTitle: 'Cara stage ini dinilai', overall: 'Skor keseluruhan lokal' },
+      overall: 'Skor keseluruhan lokal' },
     en: { search: 'Search stages', level: 'Level',
       reset: 'Reset progress', import: 'Import',
       menus: { learn: 'Learn', practice: 'Practice', 'ai-practice': 'Practice with AI', review: 'Review', reference: 'Reference', glossary: 'Glossary',
@@ -135,7 +133,6 @@
       alternatives: 'Alternatives that stay valid', yourCode: 'Your code', referenceCode: 'Reference solution',
       similarity: 'line similarity', compilerLoading: 'TypeScript compiler is loading… interim local result below.',
       aiPanelTitle: 'AI Chat',
-      aiPanelIntro: 'This chat stays focused on the active stage. AI already receives the lesson, goals, Angular version, latest code, and latest checker result.',
       aiAsk: 'Ask AI', aiExplain: 'Explain it more simply', aiHintBtn: 'Give me a hint', aiReview: 'Review my code',
       aiErrorBtn: 'Explain this error', aiCompare: 'Compare with reference',
       aiQuestionPh: 'Ask about this stage…', aiSend: 'Send', aiYou: 'You', aiAssistant: 'AI',
@@ -143,7 +140,6 @@
       aiTyping: 'AI is typing…', aiCancel: 'Cancel', aiCancelled: 'Message cancelled.',
       aiClear: 'Clear history', aiClearConfirm: 'Clear all AI chat history for this stage?',
       aiComposerHint: 'Enter to send · Shift+Enter for a new line',
-      aiContext: 'Automatic context: stage lesson, latest code, checker result, and selected Angular version.',
       aiNoKey: 'No 9Router API key yet. Stages can still be checked and passed by the local system.',
       aiKeyReady: '9Router key stored locally', aiModelMissing: 'no model selected yet',
       aiSettings: '9Router AI settings', quotaTitle: '9Router quota',
@@ -157,7 +153,7 @@
       before: 'Before', after: 'Changed to', why: 'Why it matters', related: 'Related stages',
       practiceWith: 'Practice with Angular', compareRange: 'Compare a version range', from: 'From', to: 'To',
       sources: 'Official sources', checkedAt: 'Checked 2026-12-30. Version facts from official docs; impact explanations are learning conclusions.',
-      assessTitle: 'How this stage is assessed', overall: 'Local overall score' }
+      overall: 'Local overall score' }
   };
 
   var DEFAULTS = { lang: 'id', version: 22, current: 1001, lastStage: 1001, menu: 'learn', completed: {},
@@ -554,7 +550,8 @@
   function linkText(text, context) {
     return window.AQGlossary.linkify(text, esc, context);
   }
-  function versionPanelHtml(s) {
+  function versionPanelHtml(s, versionAffects) {
+    if (!versionAffects) return '';
     var lang = state.lang;
     if (s._foundation) {
       return '<section class="panel version-mode foundation-version" aria-label="' +
@@ -882,6 +879,7 @@
     var s = stageById(state.current), lang = state.lang;
     var unavailable = parseFloat(s.minVersion) > state.version;
     var adapted = adaptedStage(s);
+    var versionAffects = WS.versionAffectsStage(s, state.version);
     var draft = WS.draftFiles(adapted, state.drafts[s.id], state.version);
     var rawDraft = state.drafts[s.id];
     workspace = { stage: s, derived: draft.derived, codes: draft.codes, active: draft.active,
@@ -910,24 +908,13 @@
       '<p>' + esc(s.objectives[lang][0]) + '</p><div class="meta">' +
       '<span class="pill">' + typeLabel(s) + '</span><span class="pill">' + s.xp + ' XP</span>' +
       '<span class="pill">±' + s.minutes + ' ' + t().minutes + '</span>' +
-      '<span class="pill">Angular ' + s.minVersion + '+</span>' +
+      (s.id >= 1001 && s.id <= 1004 ? '' :
+        '<span class="pill">Angular ' + s.minVersion + '+</span>') +
       (unavailable ? '<span class="pill warn">Angular ' + state.version + ' ⚠</span>' : '') +
       (state.completed[s.id] ? '<span class="pill">✓ ' + t().done + '</span>' : '') +
       '</div>' + (unavailable ? '<p class="version-warning">' + t().unavailable + '</p>' : '') + '</section>' +
       foundationPanelHtml(s, linkCtx) + prerequisitePanelHtml(s, linkCtx) +
-      versionPanelHtml(s) +
-
-      '<section class="assess-card" aria-label="' + esc(t().assessTitle) + '"><h2>' + t().assessTitle + '</h2>' +
-      '<div class="flow-scroll" tabindex="0" role="region" aria-label="' +
-      esc(lang === 'en' ? 'Assessment steps' : 'Langkah penilaian') + '">' +
-      '<ol class="assess-flow">' +
-      '<li><strong>1 · Compiler</strong><span>' + (lang === 'en' ? 'TypeScript syntax + types, template/structure/version diagnostics' : 'Sintaks + tipe TypeScript, diagnostik template/struktur/versi') + '</span></li>' +
-      '<li><strong>2 · ' + (lang === 'en' ? 'Criteria' : 'Kriteria') + '</strong><span>' + (lang === 'en' ? 'Behaviour, not exact match; hardcode/cheat fails' : 'Perilaku, bukan exact match; hardcode/cheat gagal') + '</span></li>' +
-      '<li><strong>3 · Rubric</strong><span>' + (lang === 'en' ? 'Professional quality: types, cleanup, security, a11y, responsive' : 'Kualitas profesional: tipe, cleanup, keamanan, accessibility, responsive') + '</span></li>' +
-      '<li><strong>4 · ' + (lang === 'en' ? 'Reference' : 'Referensi') + '</strong><span>' + (lang === 'en' ? 'After passing: compare + tips + valid alternatives' : 'Setelah lolos: bandingkan + tips + alternatif valid') + '</span></li>' +
-      '</ol></div><p class="muted">' + (lang === 'en'
-        ? 'Your code does not have to match the reference exactly, and merely running is not enough. The local system is the main judge; 9Router AI below is an additional tutor.'
-        : 'Kode kamu tidak harus sama persis dengan referensi, dan sekadar jalan juga belum cukup. Sistem lokal adalah hakim utama; AI 9Router di bawah adalah tutor tambahan.') + '</p></section>' +
+      versionPanelHtml(s, versionAffects) +
 
       '<div class="grid"><article class="panel lesson"><h2>' + t().learn + '</h2>' +
       (s._foundation ? '' : '<p class="stage-intro">' + linkText(WS.stageIntro(s, lang), linkCtx) + '</p>') +
@@ -948,11 +935,12 @@
       }).join('') +
       '<div class="pitfalls"><h3>' + t().pitfalls + '</h3><ul class="checklist">' +
       s.pitfalls[lang].map(function (p) { return '<li>' + linkText(p, linkCtx) + '</li>'; }).join('') + '</ul></div>' +
-      '<h3>' + t().versionNote + '</h3><p>' + linkText(s.versionNote[lang], linkCtx) + '</p></article>' +
+      (s.id >= 1001 && s.id <= 1004 ? '' :
+        '<h3>' + t().versionNote + '</h3><p>' + linkText(s.versionNote[lang], linkCtx) + '</p>') + '</article>' +
 
       '<section class="panel practice" id="practicePanel"><h2>' + t().practice + '</h2>' +
       '<h3>' + t().task + '</h3><p>' + linkText(adapted.task[lang], linkCtx) + '</p>' +
-      (workspace.draftModified && workspace.draftVersion &&
+      (versionAffects && workspace.draftModified && workspace.draftVersion &&
           workspace.draftVersion !== state.version
         ? '<div class="version-warning draft-version-note" role="status"><p>' +
           (lang === 'en'
@@ -969,11 +957,11 @@
             ? 'Reset to the Angular ' + state.version + ' starter'
             : 'Reset ke starter Angular ' + state.version) +
           '</button></div>'
-        : '<p class="muted small">' + (lang === 'en'
+        : versionAffects ? '<p class="muted small">' + (lang === 'en'
             ? 'Angular ' + state.version + ' is active: material, starter, hints, reference solution, and checker use Angular ' +
               state.version + ' syntax.'
             : 'Angular ' + state.version + ' aktif: materi, starter, hint, reference solution, dan checker memakai sintaks Angular ' +
-              state.version + '.') + '</p>') +
+              state.version + '.') + '</p>' : '') +
       '<div class="file-tabs" role="tablist" aria-label="Workspace files" id="fileTabs">' +
       workspace.derived.map(function (f) {
         var active = f.name === workspace.active;
@@ -999,7 +987,6 @@
       '<a class="btn ai-jump" href="#aiPanel">' + t().aiPanelTitle.split('—')[0].trim() + ' ↓</a></div>' +
       '<div id="hints">' + adapted.hints[lang].slice(0, hintsShown).map(function (h, i) {
         return '<div class="hint"><strong>Hint ' + (i + 1) + ':</strong> ' + esc(h) + '</div>'; }).join('') + '</div>' +
-      '<p class="muted">' + t().checkerNote + '</p>' +
       '<div class="results" id="results" aria-live="polite"></div>' +
       '<div class="file-tabs panel-tabs" role="tablist" aria-label="Feedback panels" id="panelTabs">' +
       '<button type="button" role="tab" id="tab-problems" aria-selected="true" aria-controls="panel-problems" data-panel="problems">' +
@@ -1013,11 +1000,18 @@
       '<div id="panel-attempts" role="tabpanel" aria-labelledby="tab-attempts" hidden><h3>' + t().attempts +
       '</h3><div id="attemptsList"></div></div>' +
       '<div id="panel-preview" role="tabpanel" aria-labelledby="tab-preview" hidden><h3>' + t().preview +
-      '</h3><p class="muted small">' + (lang === 'en'
-        ? 'Static preview only: buttons/links in your markup do not run Angular logic here.'
-        : 'Preview statis saja: tombol/link di markup kamu tidak menjalankan logika Angular di sini.') +
-      '</p><iframe id="previewFrame" title="' + t().preview + '" sandbox="" loading="lazy"></iframe></div>' +
-      '</section></div>' + aiPanelHtml(s) +
+      '</h3><p class="muted small">' + (workspace.derived.some(function (f) { return f.kind === 'js'; })
+        ? (lang === 'en'
+          ? 'Preview of your HTML, CSS, and JavaScript files. Click the button to run your JavaScript.'
+          : 'Preview file HTML, CSS, dan JavaScript kamu. Klik tombolnya untuk menjalankan JavaScript kamu.')
+        : (lang === 'en'
+          ? 'Static preview only: buttons/links in your markup do not run Angular logic here.'
+          : 'Preview statis saja: tombol/link di markup kamu tidak menjalankan logika Angular di sini.')) +
+      '</p><iframe id="previewFrame" title="' + t().preview + '" sandbox="' +
+      (workspace.derived.some(function (f) { return f.kind === 'js'; })
+        ? 'allow-scripts' : '') +
+      '" loading="lazy"></iframe></div>' +
+      '</section></div>' + aiPanelHtml(s, versionAffects) +
 
       '<nav class="next-row"><button class="btn" id="prevBtn" type="button"' +
       (!position.previous ? ' disabled' : '') + '>' + t().prev +
@@ -1576,17 +1570,17 @@
       if (input) input.focus();
     }
   }
-  function aiPanelHtml(s) {
+  function aiPanelHtml(s, versionAffects) {
     var compareLocked = isSolutionApplied() ||
       (!(lastFeedback && lastFeedback.complete && lastCheckStageId === s.id) &&
         !state.completed[s.id]);
     var title = t().aiPanelTitle + ' · ' +
       (s._foundation ? (state.lang === 'en' ? 'Foundation ' : 'Fondasi ') : 'Stage ') +
-      stageLabel(s) + ' — ' + s.title[state.lang] + ' · Angular ' + state.version;
+      stageLabel(s) + ' — ' + s.title[state.lang] +
+      (versionAffects ? ' · Angular ' + state.version : '');
     return '<section class="panel ai-panel ai-chat-panel" id="aiPanel" aria-label="' +
       esc(title) + '">' +
       '<div class="ai-chat-head"><div><h2>' + esc(title) + '</h2>' +
-      '<p class="muted small">' + esc(t().aiPanelIntro) + '</p>' +
       '<p id="aiStatus" class="ai-status">' + aiStatusHtml() + '</p></div>' +
       '<div class="ai-chat-head-actions">' +
       '<button class="btn" type="button" id="aiClearChatBtn"' +
@@ -1619,7 +1613,7 @@
       '</button><button class="btn primary" type="submit" id="aiSendBtn">' +
       t().aiSend + '</button></div></form>' +
       '<p class="muted small" id="aiComposerHint">' + esc(t().aiComposerHint) +
-      ' · ' + esc(t().aiContext) + '</p></section>';
+      '</p></section>';
   }
 
   function bindAiPanel(s) {

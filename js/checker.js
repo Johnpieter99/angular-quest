@@ -308,7 +308,7 @@
     var hasTodo = /\bTODO\b/.test(joined) || /your code here/i.test(joined);
     var bracketOk = files.every(function (f) { return bracketBalance(f.code || ''); });
     var unterminated = files.some(function (f) { return !!scanCode(f.code || '').unterminated; });
-    var cheat = files.some(function (f) { return /\.ts$/.test(f.name) && cheatStrings(stage, f.code || '').length > 0; });
+    var cheat = files.some(function (f) { return /\.(ts|js)$/.test(f.name) && cheatStrings(stage, f.code || '').length > 0; });
     var dangerous = files.some(function (f) { return dangerousHits(f.code || '').length > 0; });
     var en = lang === 'en';
     return [
@@ -333,9 +333,9 @@
       return typeof f === 'string' ? { name: 'challenge.ts', code: f } : f;
     });
     var joined = files.map(function (f) { return f.code || ''; }).join('\n');
-    /* File .ts dinilai dari kode sungguhan; .html/.css adalah konten. */
+    /* File .ts/.js dinilai dari kode sungguhan; .html/.css adalah konten. */
     var strippedJoined = files.map(function (f) {
-      return /\.ts$/.test(f.name) ? blankCodeStrings(f.code || '')
+      return /\.(ts|js)$/.test(f.name) ? blankCodeStrings(f.code || '')
         : stripComments(f.code || '');
     }).join('\n');
     var results = structuralResults(stage, files, lang);
@@ -350,7 +350,7 @@
           return f.code || '';
         }).join('\n');
         var scopedStripped = scopedFiles.map(function (f) {
-          return /\.ts$/.test(f.name) ? blankCodeStrings(f.code || '')
+          return /\.(ts|js)$/.test(f.name) ? blankCodeStrings(f.code || '')
             : stripComments(f.code || '');
         }).join('\n');
         pass = runCheck(check, scopedCode, scopedStripped);
@@ -375,8 +375,10 @@
     var text = code || '';
     var isTs = /\b(import|export|class|function|const|let|var)\b/.test(text) ||
       /@(Component|Injectable|NgModule|Directive|Pipe)\b/.test(text);
+    var isJs = /document\.(querySelector|getElementById)|addEventListener/.test(text) &&
+      !/@(Component|Injectable|NgModule)\b/.test(text);
     return evaluateFiles(stage,
-      [{ name: isTs ? 'challenge.ts' : 'challenge.html', code: text }], lang);
+      [{ name: isJs ? 'challenge.js' : isTs ? 'challenge.ts' : 'challenge.html', code: text }], lang);
   }
 
   var api = { evaluate: evaluate, evaluateFiles: evaluateFiles,

@@ -74,11 +74,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki kode: route products/:id untuk detail, wildcard terakhir redirect ke products, component membaca id secara reaktif dengan subscribe paramMap, dan membaca query tab dari queryParamMap.",
-    "en": "Fix the code: a products/:id route for detail, the wildcard last redirecting to products, the component reading id reactively by subscribing to paramMap, and reading the tab query from queryParamMap."
+    "id": "Perbaiki kode: route products/:id untuk detail, wildcard terakhir redirect ke products, link routerLink ke detail dengan queryParams tab, component membaca id secara reaktif dengan subscribe paramMap, membaca query tab dari queryParamMap, dan unsubscribe di ngOnDestroy.",
+    "en": "Fix the code: a products/:id detail route, a final wildcard redirecting to products, a routerLink to the detail with tab queryParams, the component reading id reactively by subscribing to paramMap, reading the tab query from queryParamMap, and unsubscribing in ngOnDestroy."
    },
    "starter": "import { Component, inject, OnDestroy, OnInit } from '@angular/core';\nimport { ActivatedRoute, Routes } from '@angular/router';\nimport { Subscription } from 'rxjs';\n\n@Component({ selector: 'app-product-list', standalone: true, template: '<p>List</p>' })\nexport class ProductListComponent {}\n\n@Component({ selector: 'app-product-detail', standalone: true, template: '<p>Detail {{ id }}</p>' })\nexport class ProductDetailComponent implements OnInit, OnDestroy {\n  private readonly route = inject(ActivatedRoute);\n  id: string | null = null;\n  tab = 'overview';\n  private subs = new Subscription();\n  // TODO: subscribe paramMap and queryParamMap\n}\n\nexport const routes: Routes = [\n  { path: '**', redirectTo: 'products' },\n  { path: 'products', component: ProductListComponent }\n];\n",
-   "solution": "import { Component, inject, OnDestroy, OnInit } from '@angular/core';\nimport { ActivatedRoute, Routes } from '@angular/router';\nimport { Subscription } from 'rxjs';\n\n@Component({ selector: 'app-product-list', standalone: true, template: '<p>List</p>' })\nexport class ProductListComponent {}\n\n@Component({ selector: 'app-product-detail', standalone: true, template: '<p>Detail {{ id }}</p>' })\nexport class ProductDetailComponent implements OnInit, OnDestroy {\n  private readonly route = inject(ActivatedRoute);\n  id: string | null = null;\n  tab = 'overview';\n  private subs = new Subscription();\n\n  ngOnInit(): void {\n    this.subs.add(this.route.paramMap.subscribe(params => {\n      this.id = params.get('id');\n    }));\n    this.subs.add(this.route.queryParamMap.subscribe(params => {\n      this.tab = params.get('tab') ?? 'overview';\n    }));\n  }\n\n  ngOnDestroy(): void {\n    this.subs.unsubscribe();\n  }\n}\n\nexport const routes: Routes = [\n  { path: 'products', component: ProductListComponent },\n  { path: 'products/:id', component: ProductDetailComponent },\n  { path: '**', redirectTo: 'products' }\n];\n",
+   "solution": "import { Component, inject, OnDestroy, OnInit } from '@angular/core';\nimport { ActivatedRoute, RouterLink, Routes } from '@angular/router';\nimport { Subscription } from 'rxjs';\n\n@Component({ selector: 'app-product-list', standalone: true, imports: [RouterLink], template: '<a routerLink=\"/products/1\" [queryParams]=\"{ tab: \\'reviews\\' }\">Open</a>' })\nexport class ProductListComponent {}\n\n@Component({ selector: 'app-product-detail', standalone: true, template: '<p>Detail {{ id }}</p>' })\nexport class ProductDetailComponent implements OnInit, OnDestroy {\n  private readonly route = inject(ActivatedRoute);\n  id: string | null = null;\n  tab = 'overview';\n  private subs = new Subscription();\n\n  ngOnInit(): void {\n    this.subs.add(this.route.paramMap.subscribe(params => {\n      this.id = params.get('id');\n    }));\n    this.subs.add(this.route.queryParamMap.subscribe(params => {\n      this.tab = params.get('tab') ?? 'overview';\n    }));\n  }\n\n  ngOnDestroy(): void {\n    this.subs.unsubscribe();\n  }\n}\n\nexport const routes: Routes = [\n  { path: 'products', component: ProductListComponent },\n  { path: 'products/:id', component: ProductDetailComponent },\n  { path: '**', redirectTo: 'products' }\n];\n",
    "checks": [
     {
      "label": {
@@ -111,6 +111,30 @@
      },
      "kind": "contains",
      "pattern": "params.get('tab') ?? 'overview'"
+    },
+    {
+     "label": {
+      "id": "queryParamMap disubscribe",
+      "en": "queryParamMap subscribed"
+     },
+     "kind": "contains",
+     "pattern": "this.route.queryParamMap.subscribe(params =>"
+    },
+    {
+     "label": {
+      "id": "Subscription dibersihkan",
+      "en": "Subscriptions cleaned up"
+     },
+     "kind": "regex",
+     "pattern": "ngOnDestroy\\(\\): void \\{\\s*this\\.subs\\.unsubscribe\\(\\);"
+    },
+    {
+     "label": {
+      "id": "Link detail dengan queryParams",
+      "en": "Detail link with queryParams"
+     },
+     "kind": "regex",
+     "pattern": "routerLink=\"/products/1\" \\[queryParams\\]=\"\\{ tab:"
     }
    ],
    "hints": {
@@ -158,7 +182,7 @@
      "Struktur child route ditulis dengan array children di dalam route induk. Contoh stage ini: path 'admin' menampilkan AdminLayoutComponent, dan di dalamnya children berisi 'users' serta 'reports', sehingga URL-nya menjadi admin/users dan admin/reports. Syarat yang sering terlupa: component layout harus memiliki <router-outlet> sendiri di templatenya; tanpa itu route anak cocok tetapi tidak punya tempat tampil, dan halaman terlihat kosong tanpa error yang jelas. Path anak ditulis tanpa garis miring awal karena ia relatif terhadap induknya — '/users' tidak akan cocok sebagai anak admin. Route anak kosong '' di dalam induk biasanya redirect ke anak bawaan, misalnya admin membuka langsung admin/users, dengan pathMatch: 'full' seperti redirect kosong pada stage sebelumnya.",
      "Lazy loading memakai dua bentuk. loadComponent memuat satu component standalone secara malas: loadComponent: () => import('./admin-users.component').then(m => m.AdminUsersComponent). Fungsi import() dinamis memberi tahu bundler untuk memisahkan kode itu menjadi chunk tersendiri yang diunduh browser saat route pertama dibuka. loadChildren memuat sekumpulan route anak dari file lain: loadChildren: () => import('./reports.routes').then(m => m.REPORT_ROUTES), cocok untuk fitur besar yang punya banyak halaman dan route-nya sendiri. Perbedaan praktisnya: satu halaman pakai loadComponent, satu kawasan fitur pakai loadChildren. Keduanya menggantikan component: pada route yang sama; route tidak bisa sekaligus eager dan lazy.",
      "Manfaatnya terukur pada bundle awal. Aplikasi yang memuat semua fitur di depan bisa mengirim megabita JavaScript sebelum halaman pertama tampil, dan pengguna ponsel dengan jaringan lambat membayar biaya itu untuk fitur yang mungkin tidak pernah dibuka. Dengan lazy loading, bundle awal hanya berisi kerangka aplikasi dan halaman pertama; chunk admin baru diunduh saat admin masuk. Angular juga bisa melakukan preloading: setelah aplikasi tenang, chunk lazy diunduh di latar belakang dengan strategi seperti PreloadAllModules atau strategi kustom, sehingga perpindahan berikutnya terasa seketika tanpa membebani muatan pertama. Keseimbangan profesionalnya: lazy untuk fitur besar dan jarang dibuka, eager untuk halaman yang hampir pasti dibuka semua orang, dan preloading untuk fitur yang kemungkinan besar dibuka setelah halaman awal.",
-     "Satu kesalahpahaman harus diluruskan: lazy loading bukan keamanan. Chunk admin tetap bisa diunduh siapa pun yang tahu alamatnya; kode frontend selalu publik seperti konfigurasi pada stage 28. Yang menjaga area admin adalah guard di sisi tampilan dan, yang menentukan, authorization di server untuk setiap permintaan API. Lazy loading menghemat unduhan, bukan menyembunyikan rahasia. Kesalahan lain: path anak berawalan garis miring, lupa router-outlet di layout, redirect anak kosong tanpa pathMatch full, dan mengimpor component lazy secara statis di tempat lain sehingga bundler menariknya kembali ke bundle awal dan pemisahan chunk batal diam-diam. Periksa hasil build bila ragu: chunk terpisah harus benar-benar muncul.",
+     "Satu kesalahpahaman harus diluruskan: lazy loading bukan keamanan. Chunk admin tetap bisa diunduh siapa pun yang tahu alamatnya; kode frontend selalu publik seperti konfigurasi pada stage guard. Yang menjaga area admin adalah guard di sisi tampilan dan, yang menentukan, authorization di server untuk setiap permintaan API. Lazy loading menghemat unduhan, bukan menyembunyikan rahasia. Kesalahan lain: path anak berawalan garis miring, lupa router-outlet di layout, redirect anak kosong tanpa pathMatch full, dan mengimpor component lazy secara statis di tempat lain sehingga bundler menariknya kembali ke bundle awal dan pemisahan chunk batal diam-diam. Periksa hasil build bila ragu: chunk terpisah harus benar-benar muncul.",
      "Child route juga membawa konsekuensi injector yang sudah kamu kenal. Provider yang didaftarkan pada route induk berlaku untuk subtree anaknya, sehingga fitur admin bisa punya service atau token konfigurasi sendiri tanpa mencemari aplikasi. Parameter route induk bisa dibaca anak lewat ActivatedRoute induknya, dan data route menurun ke anak sesuai strategi pewarisan parameter. Ini membuat kawasan fitur menjadi unit yang rapi: layout sendiri, route sendiri, provider sendiri, chunk sendiri. Hubungannya dengan guard dan resolver berikutnya: guard yang dipasang di induk melindungi semua anak sekaligus, dan resolver anak menyiapkan data halamannya masing-masing.",
      "Child route dan lazy loading adalah dua keputusan berbeda yang sering datang bersama: child route menyusun tampilan bertingkat, lazy loading menentukan kapan kode diunduh. Keduanya bertemu pada kawasan fitur seperti admin atau checkout. Latihan stage ini memintamu melengkapi route shop dengan ShopLayoutComponent, anak '' yang redirect ke products, anak products dengan loadComponent ProductListComponent, dan anak checkout dengan loadChildren dari checkout.routes yang mengekspor CHECKOUT_ROUTES. Saat menulisnya periksa: layout punya router-outlet, path anak tanpa garis miring awal, redirect kosong memakai pathMatch full, dan import() menunjuk file yang benar."
     ],
@@ -167,7 +191,7 @@
      "Child routes are written as a children array inside the parent route. This stage's example: path 'admin' renders AdminLayoutComponent, with children 'users' and 'reports', producing URLs admin/users and admin/reports. The often-forgotten requirement: the layout component must contain its own <router-outlet> in its template; without it the child route matches but has nowhere to render, and the page looks empty with no clear error. Child paths are written without a leading slash because they are relative to the parent — '/users' will never match as an admin child. An empty '' child usually redirects to a default child, so admin opens straight into admin/users, using pathMatch: 'full' like the empty redirect in the previous stage.",
      "Lazy loading has two forms. loadComponent loads one standalone component lazily: loadComponent: () => import('./admin-users.component').then(m => m.AdminUsersComponent). The dynamic import() tells the bundler to split that code into its own chunk, downloaded by the browser when the route first opens. loadChildren loads a set of child routes from another file: loadChildren: () => import('./reports.routes').then(m => m.REPORT_ROUTES), fitting a large feature with many pages and its own routes. Practically: one page uses loadComponent, one feature area uses loadChildren. Both replace component: on the same route; a route cannot be eager and lazy at once.",
      "The benefit is measurable in the initial bundle. An app loading every feature up front can ship megabytes of JavaScript before the first page appears, and phone users on slow networks pay that cost for features they may never open. With lazy loading, the initial bundle holds only the app shell and first page; the admin chunk downloads when an admin actually enters. Angular can also preload: once the app settles, lazy chunks download in the background via a strategy such as PreloadAllModules or a custom one, making later navigation feel instant without burdening first load. The professional balance: lazy for large, rarely opened features; eager for pages nearly everyone opens; preloading for features likely to follow the first page.",
-     "One misunderstanding must be corrected: lazy loading is not security. The admin chunk can still be downloaded by anyone who knows its address; frontend code is always public, like configuration in stage 28. What guards the admin area is a route guard on the display side and, decisively, server authorization on every API request. Lazy loading saves downloads; it hides no secrets. Other mistakes: child paths with a leading slash, a missing router-outlet in the layout, an empty-child redirect without pathMatch full, and statically importing a lazy component elsewhere so the bundler pulls it back into the initial bundle and chunk splitting silently cancels. Check the build output when in doubt: separate chunks must actually appear.",
+     "One misunderstanding must be corrected: lazy loading is not security. The admin chunk can still be downloaded by anyone who knows its address; frontend code is always public, like configuration in stage guard. What guards the admin area is a route guard on the display side and, decisively, server authorization on every API request. Lazy loading saves downloads; it hides no secrets. Other mistakes: child paths with a leading slash, a missing router-outlet in the layout, an empty-child redirect without pathMatch full, and statically importing a lazy component elsewhere so the bundler pulls it back into the initial bundle and chunk splitting silently cancels. Check the build output when in doubt: separate chunks must actually appear.",
      "Child routes also carry injector consequences you already know. Providers registered on a parent route apply to its child subtree, so an admin feature can have its own services or config tokens without polluting the app. Parent route parameters can be read by children through the parent ActivatedRoute, and route data inherits downward according to the parameter inheritance strategy. This makes a feature area a tidy unit: its own layout, routes, providers, and chunk. The link to guards and resolvers next: a guard placed on the parent protects all children at once, and each child resolver prepares its own page data.",
      "So child routes and lazy loading are two different decisions that often arrive together: child routes compose nested views, lazy loading decides when code downloads. They meet in feature areas like admin or checkout. The exercise asks you to complete a shop route with ShopLayoutComponent, an '' child redirecting to products, a products child using loadComponent for ProductListComponent, and a checkout child using loadChildren from checkout.routes exporting CHECKOUT_ROUTES. While writing, verify: the layout has a router-outlet, child paths have no leading slash, the empty redirect uses pathMatch full, and import() points at the right file."
     ]
@@ -193,11 +217,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi kode: route shop dengan ShopLayoutComponent, anak '' redirect ke products, anak products loadComponent ProductListComponent, dan anak checkout loadChildren dari checkout.routes yang mengekspor CHECKOUT_ROUTES.",
-    "en": "Complete the code: a shop route with ShopLayoutComponent, an '' child redirecting to products, a products child loadComponent ProductListComponent, and a checkout child loadChildren from checkout.routes exporting CHECKOUT_ROUTES."
+    "id": "Lengkapi kode: ShopLayoutComponent punya router-outlet bersarang untuk anak route, route shop memakai layout itu, anak '' redirect ke products, anak products loadComponent ProductListComponent, dan anak checkout loadChildren dari checkout.routes yang mengekspor CHECKOUT_ROUTES.",
+    "en": "Complete the code: ShopLayoutComponent has a nested router-outlet for child routes, the shop route uses that layout, the '' child redirects to products, the products child loadComponent ProductListComponent, and the checkout child loadChildren from checkout.routes exporting CHECKOUT_ROUTES."
    },
-   "starter": "import { Routes } from '@angular/router';\nimport { ShopLayoutComponent } from './shop-layout.component';\n\nexport const routes: Routes = [\n  {\n    path: 'shop',\n    component: ShopLayoutComponent,\n    children: [\n      // TODO: default redirect, lazy products, lazy checkout\n    ]\n  }\n];\n",
-   "solution": "import { Routes } from '@angular/router';\nimport { ShopLayoutComponent } from './shop-layout.component';\n\nexport const routes: Routes = [\n  {\n    path: 'shop',\n    component: ShopLayoutComponent,\n    children: [\n      { path: '', redirectTo: 'products', pathMatch: 'full' },\n      {\n        path: 'products',\n        loadComponent: () =>\n          import('./product-list.component').then(m => m.ProductListComponent)\n      },\n      {\n        path: 'checkout',\n        loadChildren: () =>\n          import('./checkout.routes').then(m => m.CHECKOUT_ROUTES)\n      }\n    ]\n  }\n];\n",
+   "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-shop-layout', standalone: true, template: '<h1>Shop</h1>' })\nexport class ShopLayoutComponent {}\n\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  {\n    path: 'shop',\n    component: ShopLayoutComponent,\n    children: [\n      // TODO: default redirect, lazy products, lazy checkout\n    ]\n  }\n];\n",
+   "solution": "import { Component } from '@angular/core';\nimport { RouterOutlet } from '@angular/router';\n\n@Component({ selector: 'app-shop-layout', standalone: true, imports: [RouterOutlet],\n  template: '<h1>Shop</h1><router-outlet></router-outlet>' })\nexport class ShopLayoutComponent {}\n\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  {\n    path: 'shop',\n    component: ShopLayoutComponent,\n    children: [\n      { path: '', redirectTo: 'products', pathMatch: 'full' },\n      {\n        path: 'products',\n        loadComponent: () =>\n          import('./product-list.component').then(m => m.ProductListComponent)\n      },\n      {\n        path: 'checkout',\n        loadChildren: () =>\n          import('./checkout.routes').then(m => m.CHECKOUT_ROUTES)\n      }\n    ]\n  }\n];\n",
    "checks": [
     {
      "label": {
@@ -230,6 +254,22 @@
      },
      "kind": "regex",
      "pattern": "path: 'products',\\s*\\n\\s*loadComponent"
+    },
+    {
+     "label": {
+      "id": "Outlet bersarang di layout",
+      "en": "Nested outlet in the layout"
+     },
+     "kind": "contains",
+     "pattern": "<router-outlet></router-outlet>"
+    },
+    {
+     "label": {
+      "id": "RouterOutlet diimpor layout",
+      "en": "Layout imports RouterOutlet"
+     },
+     "kind": "contains",
+     "pattern": "imports: [RouterOutlet]"
     }
    ],
    "hints": {
@@ -316,11 +356,11 @@
     ]
    },
    "task": {
-    "id": "Tulis authGuard (CanActivateFn, redirect UrlTree ke /login bila belum login), unsavedGuard (CanDeactivateFn<CanLeave> dengan confirm 'Discard unsaved changes?'), dan pasang keduanya pada route account dan account/edit.",
-    "en": "Write authGuard (CanActivateFn, UrlTree redirect to /login when not logged in), unsavedGuard (CanDeactivateFn<CanLeave> with confirm 'Discard unsaved changes?'), and attach both to the account and account/edit routes."
+    "id": "Tulis authGuard (CanActivateFn, redirect UrlTree ke /login bila belum login), accountMatchGuard (CanMatchFn, hanya cocok bila sudah login), unsavedGuard (CanDeactivateFn<CanLeave> dengan confirm 'Discard unsaved changes?'), dan pasang ketiganya pada route account dan account/edit.",
+    "en": "Write authGuard (CanActivateFn, UrlTree redirect to /login when logged out), accountMatchGuard (CanMatchFn, matches only when logged in), unsavedGuard (CanDeactivateFn<CanLeave> with confirm 'Discard unsaved changes?'), and attach all three to the account and account/edit routes."
    },
    "starter": "import { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router';\nimport { inject } from '@angular/core';\nimport { AuthService } from './auth.service';\nimport { AccountComponent } from './account.component';\nimport { AccountEditComponent } from './account-edit.component';\n\nexport interface CanLeave {\n  canLeave(): boolean;\n}\n\n// TODO: authGuard and unsavedGuard\n\nexport const routes: Routes = [\n  // TODO: account guarded, account/edit with canDeactivate\n];\n",
-   "solution": "import { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router';\nimport { inject } from '@angular/core';\nimport { AuthService } from './auth.service';\nimport { AccountComponent } from './account.component';\nimport { AccountEditComponent } from './account-edit.component';\n\nexport interface CanLeave {\n  canLeave(): boolean;\n}\n\nexport const authGuard: CanActivateFn = () => {\n  const auth = inject(AuthService);\n  const router = inject(Router);\n  return auth.isLoggedIn() ? true : router.createUrlTree(['/login']);\n};\n\nexport const unsavedGuard: CanDeactivateFn<CanLeave> = component =>\n  component.canLeave() || confirm('Discard unsaved changes?');\n\nexport const routes: Routes = [\n  { path: 'account', component: AccountComponent, canActivate: [authGuard] },\n  {\n    path: 'account/edit',\n    component: AccountEditComponent,\n    canActivate: [authGuard],\n    canDeactivate: [unsavedGuard]\n  }\n];\n",
+   "solution": "import { CanActivateFn, CanDeactivateFn, CanMatchFn, Router, Routes } from '@angular/router';\nimport { inject } from '@angular/core';\nimport { AuthService } from './auth.service';\nimport { AccountComponent } from './account.component';\nimport { AccountEditComponent } from './account-edit.component';\n\nexport interface CanLeave {\n  canLeave(): boolean;\n}\n\nexport const authGuard: CanActivateFn = () => {\n  const auth = inject(AuthService);\n  const router = inject(Router);\n  return auth.isLoggedIn() ? true : router.createUrlTree(['/login']);\n};\n\nexport const unsavedGuard: CanDeactivateFn<CanLeave> = component =>\n  component.canLeave() || confirm('Discard unsaved changes?');\n\nexport const accountMatchGuard: CanMatchFn = () => inject(AuthService).isLoggedIn();\n\nexport const routes: Routes = [\n  { path: 'account', component: AccountComponent, canActivate: [authGuard], canMatch: [accountMatchGuard] },\n  {\n    path: 'account/edit',\n    component: AccountEditComponent,\n    canActivate: [authGuard],\n    canDeactivate: [unsavedGuard]\n  }\n];\n",
    "checks": [
     {
      "label": {
@@ -361,6 +401,14 @@
      },
      "kind": "contains",
      "pattern": "canDeactivate: [unsavedGuard]"
+    },
+    {
+     "label": {
+      "id": "canMatch guard terpasang",
+      "en": "canMatch guard attached"
+     },
+     "kind": "regex",
+     "pattern": "export const accountMatchGuard: CanMatchFn = \\(\\) => inject\\(AuthService\\)\\.isLoggedIn\\(\\);[\\s\\S]*canMatch: \\[accountMatchGuard\\]"
     }
    ],
    "hints": {
@@ -570,11 +618,11 @@
     ]
    },
    "task": {
-    "id": "Lengkapi form newsletter: input name email dengan [(ngModel)], required, email, referensi #emailCtrl, pesan error saat invalid dan touched, tombol disabled saat form invalid, dan submit() menyimpan pesan terima kasih.",
-    "en": "Complete the newsletter form: an email input with name, [(ngModel)], required, email, a #emailCtrl reference, an error message when invalid and touched, a button disabled while the form is invalid, and submit() storing a thank-you message."
+    "id": "Lengkapi form newsletter: input name email dengan [(ngModel)], required, email, minlength 3, referensi #emailCtrl, pesan error saat invalid dan touched, tombol disabled saat form invalid, dan submit() menyimpan pesan terima kasih.",
+    "en": "Complete the newsletter form: an email input with name, [(ngModel)], required, email, minlength 3, a #emailCtrl reference, an error message when invalid and touched, a button disabled while the form is invalid, and submit() storing a thank-you message."
    },
    "starter": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-newsletter',\n  standalone: true,\n  imports: [FormsModule],\n  template: `\n    <form #form=\"ngForm\" (ngSubmit)=\"submit()\">\n      <!-- TODO: email input with ngModel validation -->\n      <button>Subscribe</button>\n    </form>\n    @if (message) {\n      <p>{{ message }}</p>\n    }\n  `\n})\nexport class NewsletterComponent {\n  email = '';\n  message = '';\n\n  submit(): void {\n    // TODO: set thank-you message\n  }\n}\n",
-   "solution": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-newsletter',\n  standalone: true,\n  imports: [FormsModule],\n  template: `\n    <form #form=\"ngForm\" (ngSubmit)=\"submit()\">\n      <input name=\"email\" type=\"email\" required email\n             [(ngModel)]=\"email\" #emailCtrl=\"ngModel\">\n      @if (emailCtrl.invalid && emailCtrl.touched) {\n        <p>Enter a valid email address.</p>\n      }\n      <button [disabled]=\"form.invalid\">Subscribe</button>\n    </form>\n    @if (message) {\n      <p>{{ message }}</p>\n    }\n  `\n})\nexport class NewsletterComponent {\n  email = '';\n  message = '';\n\n  submit(): void {\n    this.message = `Thanks for subscribing, ${this.email}!`;\n  }\n}\n",
+   "solution": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-newsletter',\n  standalone: true,\n  imports: [FormsModule],\n  template: `\n    <form #form=\"ngForm\" (ngSubmit)=\"submit()\">\n      <input name=\"email\" type=\"email\" required email minlength=\"3\"\n             [(ngModel)]=\"email\" #emailCtrl=\"ngModel\">\n      @if (emailCtrl.invalid && emailCtrl.touched) {\n        <p>Enter a valid email address.</p>\n      }\n      <button [disabled]=\"form.invalid\">Subscribe</button>\n    </form>\n    @if (message) {\n      <p>{{ message }}</p>\n    }\n  `\n})\nexport class NewsletterComponent {\n  email = '';\n  message = '';\n\n  submit(): void {\n    this.message = `Thanks for subscribing, ${this.email}!`;\n  }\n}\n",
    "checks": [
     {
      "label": {
@@ -615,6 +663,22 @@
      },
      "kind": "contains",
      "pattern": "[disabled]=\"form.invalid\""
+    },
+    {
+     "label": {
+      "id": "minlength email",
+      "en": "Email minlength"
+     },
+     "kind": "contains",
+     "pattern": "minlength=\"3\""
+    },
+    {
+     "label": {
+      "id": "Pesan terima kasih tersimpan",
+      "en": "Thank-you message stored"
+     },
+     "kind": "contains",
+     "pattern": "this.message = `Thanks for subscribing, ${this.email}!`;"
     }
    ],
    "hints": {
@@ -697,11 +761,11 @@
     ]
    },
    "task": {
-    "id": "Tulis RegisterComponent: FormBuilder group berisi name (required, minLength 3), email (required, email), password (required, minLength 8), template formGroup dengan tiga formControlName, dan submit() menandai semua touched bila invalid lalu menyimpan value ke submitted.",
-    "en": "Write RegisterComponent: a FormBuilder group with name (required, minLength 3), email (required, email), password (required, minLength 8), a formGroup template with three formControlName inputs, and submit() marking all touched when invalid then storing the value in submitted."
+    "id": "Tulis RegisterComponent: FormBuilder group berisi name (required, minLength 3), email (required, email), password (required, minLength 8), template formGroup dengan tiga formControlName, dan submit() menandai semua touched bila invalid lalu menyimpan value ke submitted. Tampilkan form.status dan sediakan loadDraft() yang mengisi name/email dengan patchValue.",
+    "en": "Write RegisterComponent: a FormBuilder group with name (required, minLength 3), email (required, email), password (required, minLength 8), a formGroup template with three formControlName inputs, and submit() marking all touched when invalid then storing the value in submitted. Show form.status and provide loadDraft() filling name/email with patchValue."
    },
    "starter": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-register',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <!-- TODO: form with name, email, password -->\n  `\n})\nexport class RegisterComponent {\n  private readonly fb = inject(FormBuilder);\n  submitted: unknown = null;\n  // TODO: form group and submit()\n}\n",
-   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-register',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"submit()\">\n      <input formControlName=\"name\" placeholder=\"Name\">\n      <input formControlName=\"email\" type=\"email\" placeholder=\"Email\">\n      <input formControlName=\"password\" type=\"password\" placeholder=\"Password\">\n      <button>Register</button>\n    </form>\n  `\n})\nexport class RegisterComponent {\n  private readonly fb = inject(FormBuilder);\n  submitted: unknown = null;\n\n  readonly form = this.fb.group({\n    name: ['', [Validators.required, Validators.minLength(3)]],\n    email: ['', [Validators.required, Validators.email]],\n    password: ['', [Validators.required, Validators.minLength(8)]]\n  });\n\n  submit(): void {\n    if (this.form.invalid) {\n      this.form.markAllAsTouched();\n      return;\n    }\n    this.submitted = this.form.value;\n  }\n}\n",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-register',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"submit()\">\n      <input formControlName=\"name\" placeholder=\"Name\">\n      <input formControlName=\"email\" type=\"email\" placeholder=\"Email\">\n      <input formControlName=\"password\" type=\"password\" placeholder=\"Password\">\n      <p>Status: {{ form.status }}</p>\n      <button>Register</button>\n    </form>\n  `\n})\nexport class RegisterComponent {\n  private readonly fb = inject(FormBuilder);\n  submitted: unknown = null;\n\n  readonly form = this.fb.group({\n    name: ['', [Validators.required, Validators.minLength(3)]],\n    email: ['', [Validators.required, Validators.email]],\n    password: ['', [Validators.required, Validators.minLength(8)]]\n  });\n\n  loadDraft(): void {\n    this.form.patchValue({ name: 'Rani', email: 'rani@example.com' });\n  }\n\n  submit(): void {\n    if (this.form.invalid) {\n      this.form.markAllAsTouched();\n      return;\n    }\n    this.submitted = this.form.value;\n  }\n}\n",
    "checks": [
     {
      "label": {
@@ -750,6 +814,22 @@
      },
      "kind": "contains",
      "pattern": "this.form.markAllAsTouched()"
+    },
+    {
+     "label": {
+      "id": "patchValue mengisi sebagian form",
+      "en": "patchValue fills part of the form"
+     },
+     "kind": "contains",
+     "pattern": "this.form.patchValue({ name: 'Rani', email: 'rani@example.com' });"
+    },
+    {
+     "label": {
+      "id": "Status form ditampilkan",
+      "en": "Form status shown"
+     },
+     "kind": "contains",
+     "pattern": "{{ form.status }}"
     }
    ],
    "hints": {
@@ -832,11 +912,11 @@
     ]
    },
    "task": {
-    "id": "Perbaiki kode: passwordsMatch ValidatorFn di level grup mengembalikan { passwordMismatch: true } bila password dan confirm berbeda, dan usernameTaken AsyncValidatorFn memanggil checkUsername lalu memetakan hasil menjadi { usernameTaken: true } atau null.",
-    "en": "Fix the code: a passwordsMatch ValidatorFn at group level returning { passwordMismatch: true } when password and confirm differ, and a usernameTaken AsyncValidatorFn calling checkUsername and mapping the result to { usernameTaken: true } or null."
+    "id": "Perbaiki kode: passwordsMatch ValidatorFn di level grup mengembalikan { passwordMismatch: true } bila password dan confirm berbeda, dan usernameTaken AsyncValidatorFn memanggil checkUsername lalu memetakan hasil menjadi { usernameTaken: true } atau null. Pasang keduanya di form: passwordsMatch sebagai validator grup dan usernameTaken sebagai async validator username.",
+    "en": "Fix the code: a passwordsMatch ValidatorFn at group level returning { passwordMismatch: true } when password and confirm differ, and a usernameTaken AsyncValidatorFn calling checkUsername and mapping the result to { usernameTaken: true } or null. Attach both in a form: passwordsMatch as the group validator and usernameTaken as the username async validator."
    },
    "starter": "import { AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn } from '@angular/forms';\nimport { map, Observable, of } from 'rxjs';\n\nexport const passwordsMatch: ValidatorFn = (control: AbstractControl) => {\n  // TODO: compare password and confirm\n  return null;\n};\n\nexport function usernameTaken(\n  checkUsername: (name: string) => Observable<boolean>\n): AsyncValidatorFn {\n  // TODO: call checkUsername and map the result\n  return () => of(null);\n}\n",
-   "solution": "import { AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn } from '@angular/forms';\nimport { map, Observable, of } from 'rxjs';\n\nexport const passwordsMatch: ValidatorFn = (\n  control: AbstractControl\n): ValidationErrors | null => {\n  const password = control.get('password')?.value;\n  const confirm = control.get('confirm')?.value;\n  if (!password || !confirm) {\n    return null;\n  }\n  return password === confirm ? null : { passwordMismatch: true };\n};\n\nexport function usernameTaken(\n  checkUsername: (name: string) => Observable<boolean>\n): AsyncValidatorFn {\n  return (control: AbstractControl): Observable<ValidationErrors | null> => {\n    const name = String(control.value ?? '').trim();\n    if (!name) {\n      return of(null);\n    }\n    return checkUsername(name).pipe(\n      map(taken => (taken ? { usernameTaken: true } : null))\n    );\n  };\n}\n",
+   "solution": "import { AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn } from '@angular/forms';\nimport { map, Observable, of } from 'rxjs';\n\nexport const passwordsMatch: ValidatorFn = (\n  control: AbstractControl\n): ValidationErrors | null => {\n  const password = control.get('password')?.value;\n  const confirm = control.get('confirm')?.value;\n  if (!password || !confirm) {\n    return null;\n  }\n  return password === confirm ? null : { passwordMismatch: true };\n};\n\nexport function usernameTaken(\n  checkUsername: (name: string) => Observable<boolean>\n): AsyncValidatorFn {\n  return (control: AbstractControl): Observable<ValidationErrors | null> => {\n    const name = String(control.value ?? '').trim();\n    if (!name) {\n      return of(null);\n    }\n    return checkUsername(name).pipe(\n      map(taken => (taken ? { usernameTaken: true } : null))\n    );\n  };\n}\n\nimport { FormBuilder } from '@angular/forms';\nimport { inject } from '@angular/core';\n\nexport class AccountForm {\n  private readonly fb = inject(FormBuilder);\n  readonly form = this.fb.group({\n    username: ['', [], [usernameTaken(name => of(name === 'admin'))]],\n    password: [''],\n    confirm: ['']\n  }, { validators: [passwordsMatch] });\n}\n",
    "checks": [
     {
      "label": {
@@ -869,6 +949,30 @@
      },
      "kind": "contains",
      "pattern": "checkUsername(name)"
+    },
+    {
+     "label": {
+      "id": "passwordsMatch terpasang di grup",
+      "en": "passwordsMatch attached to the group"
+     },
+     "kind": "contains",
+     "pattern": "{ validators: [passwordsMatch] }"
+    },
+    {
+     "label": {
+      "id": "usernameTaken terpasang async",
+      "en": "usernameTaken attached as async validator"
+     },
+     "kind": "contains",
+     "pattern": "[usernameTaken(name => of(name === 'admin'))]"
+    },
+    {
+     "label": {
+      "id": "Password sama lolos, beda gagal",
+      "en": "Equal passwords pass, different fail"
+     },
+     "kind": "regex",
+     "pattern": "return password === confirm \\? null : \\{ passwordMismatch: true \\};"
     }
    ],
    "hints": {
@@ -996,6 +1100,14 @@
      },
      "kind": "regex",
      "pattern": "formArrayName=\"items\"[\\s\\S]*\\[formGroupName\\]=\"\\$index\""
+    },
+    {
+     "label": {
+      "id": "Validator baris name dan qty",
+      "en": "Row validators for name and qty"
+     },
+     "kind": "regex",
+     "pattern": "name: \\['', Validators\\.required\\],\\s*\\n\\s*qty: \\[1, \\[Validators\\.required, Validators\\.min\\(1\\)\\]\\]"
     }
    ],
    "hints": {
@@ -1082,7 +1194,7 @@
     "en": "Write CheckoutContactComponent with fb.nonNullable.group: email (required, email), phone (required, minLength 9), agree (false, requiredTrue); a summary() method returning the string `${email} / ${phone}` from the typed form.value."
    },
    "starter": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-checkout-contact',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <input formControlName=\"email\" type=\"email\">\n      <input formControlName=\"phone\">\n      <label><input formControlName=\"agree\" type=\"checkbox\"> Agree</label>\n    </form>\n  `\n})\nexport class CheckoutContactComponent {\n  private readonly fb = inject(FormBuilder);\n  // TODO: nonNullable form and summary()\n}\n",
-   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-checkout-contact',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <input formControlName=\"email\" type=\"email\">\n      <input formControlName=\"phone\">\n      <label><input formControlName=\"agree\" type=\"checkbox\"> Agree</label>\n    </form>\n  `\n})\nexport class CheckoutContactComponent {\n  private readonly fb = inject(FormBuilder);\n\n  readonly form = this.fb.nonNullable.group({\n    email: ['', [Validators.required, Validators.email]],\n    phone: ['', [Validators.required, Validators.minLength(9)]],\n    agree: [false, Validators.requiredTrue]\n  });\n\n  summary(): string {\n    const { email, phone } = this.form.value;\n    return `${email} / ${phone}`;\n  }\n}\n",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-checkout-contact',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <input formControlName=\"email\" type=\"email\">\n      <input formControlName=\"phone\">\n      <label><input formControlName=\"agree\" type=\"checkbox\"> Agree</label>\n    </form>\n  `\n})\nexport class CheckoutContactComponent {\n  private readonly fb = inject(FormBuilder);\n\n  readonly form: FormGroup<{\n    email: FormControl<string>;\n    phone: FormControl<string>;\n    agree: FormControl<boolean>;\n  }> = this.fb.nonNullable.group({\n    email: ['', [Validators.required, Validators.email]],\n    phone: ['', [Validators.required, Validators.minLength(9)]],\n    agree: [false, Validators.requiredTrue]\n  });\n\n  summary(): string {\n    const { email, phone } = this.form.value;\n    return `${email} / ${phone}`;\n  }\n}\n",
    "checks": [
     {
      "label": {
@@ -1123,6 +1235,14 @@
      },
      "kind": "regex",
      "pattern": "const \\{ email, phone \\} = this\\.form\\.value;\\s*\\n\\s*return `\\$\\{email\\} / \\$\\{phone\\}`;"
+    },
+    {
+     "label": {
+      "id": "FormGroup bertipe eksplisit",
+      "en": "Explicit typed FormGroup"
+     },
+     "kind": "regex",
+     "pattern": "readonly form: FormGroup<\\{\\s*\\n\\s*email: FormControl<string>;\\s*\\n\\s*phone: FormControl<string>;\\s*\\n\\s*agree: FormControl<boolean>;\\s*\\n\\s*\\}> = this\\.fb\\.nonNullable\\.group\\(\\{"
     }
    ],
    "hints": {
@@ -1211,71 +1331,119 @@
     "en": "Build CheckoutComponent: an fb.nonNullable.group with customer { name required, email required+email }, address { street required, city required }, an items FormArray with one { name required, qty min 1, price min 0 } row, addItem(), total() summing qty*price, canLeave() returning !form.dirty, submit() marking all touched when invalid then markAsPristine and storing the payload; attach the checkout route with canActivate authGuard and canDeactivate unsavedGuard. Professional standard required: reactive form, sync + async email validation, clear errors with aria-describedby, disabled button while submitting/loading, reset after success, patchValue for editing, and submit through an API service with error handling."
    },
    "starter": "import { Component } from '@angular/core';\nimport { FormBuilder } from '@angular/forms';\n\n@Component({ selector: 'app-checkout', template: `<form><!-- TODO: professional checkout form --></form>` })\nexport class CheckoutComponent {\n  // TODO: reactive form with sync + async validation, aria-describedby errors,\n  // disabled/loading submit, reset, patchValue edit, API service submit with error handling\n  form: any;\n  submit(): void { /* TODO */ }\n}",
-   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, Validators, AsyncValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';\nimport { Observable, map, catchError, of, finalize } from 'rxjs';\nimport { CheckoutService } from './checkout.service';\n\nexport function emailTakenValidator(api: CheckoutService): AsyncValidatorFn {\n  return (control: AbstractControl): Observable<ValidationErrors | null> =>\n    api.checkEmail(control.value).pipe(\n      map(taken => (taken ? { emailTaken: true } : null)),\n      catchError(() => of(null))\n    );\n}\n\n@Component({\n  selector: 'app-checkout',\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"submit()\" novalidate>\n      <label for=\"email\">Email</label>\n      <input id=\"email\" type=\"email\" formControlName=\"email\" aria-describedby=\"email-error\" />\n      <p id=\"email-error\" role=\"alert\" *ngIf=\"showError('email')\">\n        {{ form.controls.email.hasError('emailTaken') ? 'Email already used' : 'Enter a valid email' }}\n      </p>\n      <label for=\"address\">Address</label>\n      <input id=\"address\" formControlName=\"address\" aria-describedby=\"address-error\" />\n      <p id=\"address-error\" role=\"alert\" *ngIf=\"showError('address')\">Address is required</p>\n      <p role=\"alert\" *ngIf=\"submitError\">{{ submitError }}</p>\n      <button type=\"submit\" [disabled]=\"form.invalid || submitting\">\n        {{ submitting ? 'Sending...' : 'Pay now' }}\n      </button>\n      <button type=\"button\" (click)=\"reset()\" [disabled]=\"submitting\">Reset</button>\n    </form>`\n})\nexport class CheckoutComponent {\n  private fb = inject(FormBuilder);\n  private api = inject(CheckoutService);\n  submitting = false;\n  submitError = '';\n  form = this.fb.group({\n    email: ['', [Validators.required, Validators.email], [emailTakenValidator(this.api)]],\n    address: ['', [Validators.required, Validators.minLength(10)]]\n  });\n\n  editExisting(order: { email: string; address: string }): void {\n    this.form.patchValue(order);\n  }\n  showError(name: 'email' | 'address'): boolean {\n    const c = this.form.controls[name];\n    return c.invalid && (c.touched || c.dirty);\n  }\n  reset(): void { this.form.reset(); this.submitError = ''; }\n  submit(): void {\n    if (this.form.invalid) { this.form.markAllAsTouched(); return; }\n    this.submitting = true; this.submitError = '';\n    this.api.submitOrder(this.form.getRawValue()).pipe(\n      finalize(() => (this.submitting = false))\n    ).subscribe({\n      next: () => this.reset(),\n      error: () => (this.submitError = 'Payment failed. Your input is kept, please retry.')\n    });\n  }\n}",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { AbstractControl, AsyncValidatorFn, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';\nimport { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router';\nimport { Observable, catchError, finalize, map, of } from 'rxjs';\n\nexport interface CheckoutPayload {\n  customer: { name: string; email: string };\n  address: { street: string; city: string };\n  items: { name: string; qty: number; price: number }[];\n}\nexport abstract class CheckoutService {\n  abstract checkEmail(email: string): Observable<boolean>;\n  abstract submitOrder(payload: CheckoutPayload): Observable<{ id: string }>;\n}\nexport abstract class AuthService { abstract isLoggedIn(): boolean; }\n\nexport function emailTakenValidator(api: CheckoutService): AsyncValidatorFn {\n  return (control: AbstractControl): Observable<ValidationErrors | null> =>\n    api.checkEmail(control.value).pipe(\n      map(taken => (taken ? { emailTaken: true } : null)),\n      catchError(() => of(null))\n    );\n}\n\n@Component({\n  selector: 'app-checkout',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"submit()\" novalidate>\n      <div formGroupName=\"customer\">\n        <label for=\"name\">Name</label>\n        <input id=\"name\" formControlName=\"name\" aria-describedby=\"name-error\" />\n        <p id=\"name-error\" role=\"alert\">@if (showError('customer.name')) { Name is required }</p>\n        <label for=\"email\">Email</label>\n        <input id=\"email\" type=\"email\" formControlName=\"email\" aria-describedby=\"email-error\" />\n        <p id=\"email-error\" role=\"alert\">@if (showError('customer.email')) {\n          {{ form.controls.customer.controls.email.hasError('emailTaken') ? 'Email already used' : 'Enter a valid email' }}\n        }</p>\n      </div>\n      <div formGroupName=\"address\">\n        <label for=\"street\">Street</label>\n        <input id=\"street\" formControlName=\"street\" aria-describedby=\"street-error\" />\n        <p id=\"street-error\" role=\"alert\">@if (showError('address.street')) { Street is required }</p>\n        <label for=\"city\">City</label>\n        <input id=\"city\" formControlName=\"city\" aria-describedby=\"city-error\" />\n        <p id=\"city-error\" role=\"alert\">@if (showError('address.city')) { City is required }</p>\n      </div>\n      <div formArrayName=\"items\">\n        @for (item of form.controls.items.controls; track $index) {\n          <div [formGroupName]=\"$index\">\n            <input formControlName=\"name\" placeholder=\"Item name\" />\n            <input formControlName=\"qty\" type=\"number\" min=\"1\" />\n            <input formControlName=\"price\" type=\"number\" min=\"0\" />\n          </div>\n        }\n      </div>\n      <button type=\"button\" (click)=\"addItem()\">Add item</button>\n      <p>Total: {{ total() }}</p>\n      <p role=\"alert\">@if (submitError) { {{ submitError }} }</p>\n      <button type=\"submit\" [disabled]=\"form.invalid || submitting\">\n        {{ submitting ? 'Sending...' : 'Pay now' }}\n      </button>\n      <button type=\"button\" (click)=\"reset()\" [disabled]=\"submitting\">Reset</button>\n    </form>`\n})\nexport class CheckoutComponent {\n  private readonly fb = inject(FormBuilder);\n  constructor(private readonly api: CheckoutService) {}\n  submitting = false;\n  submitError = '';\n  savedPayload: CheckoutPayload | null = null;\n\n  readonly form = this.fb.nonNullable.group({\n    customer: this.fb.nonNullable.group({\n      name: ['', Validators.required],\n      email: ['', [Validators.required, Validators.email], [control => emailTakenValidator(this.api)(control)]]\n    }),\n    address: this.fb.nonNullable.group({\n      street: ['', Validators.required],\n      city: ['', Validators.required]\n    }),\n    items: this.fb.array([this.createItem()])\n  });\n\n  private createItem() {\n    return this.fb.nonNullable.group({\n      name: ['', Validators.required],\n      qty: [1, [Validators.required, Validators.min(1)]],\n      price: [0, [Validators.required, Validators.min(0)]]\n    });\n  }\n\n  addItem(): void {\n    this.form.controls.items.push(this.createItem());\n  }\n\n  total(): number {\n    return this.form.controls.items.controls\n      .reduce((sum, item) => sum + item.controls.qty.value * item.controls.price.value, 0);\n  }\n\n  canLeave(): boolean {\n    return !this.form.dirty;\n  }\n\n  showError(path: string): boolean {\n    const control = this.form.get(path);\n    return !!control && control.invalid && (control.touched || control.dirty);\n  }\n\n  editExisting(payload: CheckoutPayload): void {\n    this.form.patchValue(payload);\n  }\n\n  reset(): void {\n    this.form.reset();\n    this.submitError = '';\n  }\n\n  submit(): void {\n    if (this.form.invalid) {\n      this.form.markAllAsTouched();\n      return;\n    }\n    this.submitting = true;\n    this.submitError = '';\n    const payload = this.form.getRawValue();\n    this.api.submitOrder(payload).pipe(\n      finalize(() => { this.submitting = false; })\n    ).subscribe({\n      next: () => {\n        this.savedPayload = payload;\n        this.form.markAsPristine();\n        this.form.reset();\n      },\n      error: () => { this.submitError = 'Checkout failed. Try again.'; }\n    });\n  }\n}\n\nexport const authGuard: CanActivateFn = () =>\n  inject(AuthService).isLoggedIn() || inject(Router).createUrlTree(['/login']);\nexport const unsavedGuard: CanDeactivateFn<CheckoutComponent> = component =>\n  component.canLeave() || confirm('Discard unsaved changes?');\n\nexport const routes: Routes = [\n  { path: 'checkout', component: CheckoutComponent,\n    canActivate: [authGuard], canDeactivate: [unsavedGuard] }\n];\n",
    "checks": [
     {
      "label": {
-      "id": "Ada reactive form dengan FormBuilder",
-      "en": "Reactive form with FormBuilder"
+      "id": "Form nonNullable bersarang customer/address",
+      "en": "Nested nonNullable customer/address form"
      },
-     "kind": "contains",
-     "pattern": "fb.group"
+     "kind": "regex",
+     "pattern": "customer: this\\.fb\\.nonNullable\\.group\\(\\{[\\s\\S]*address: this\\.fb\\.nonNullable\\.group\\(\\{"
     },
     {
      "label": {
-      "id": "Validasi email sinkron ada",
-      "en": "Sync email validation exists"
+      "id": "Items FormArray",
+      "en": "Items FormArray"
      },
      "kind": "contains",
-     "pattern": "Validators.email"
+     "pattern": "items: this.fb.array([this.createItem()])"
     },
     {
      "label": {
-      "id": "Validator asinkron emailTaken ada",
-      "en": "Async emailTaken validator exists"
+      "id": "addItem menambah baris",
+      "en": "addItem adds a row"
      },
      "kind": "contains",
-     "pattern": "emailTaken"
+     "pattern": "this.form.controls.items.push(this.createItem());"
     },
     {
      "label": {
-      "id": "Pesan error terhubung aria-describedby",
-      "en": "Errors linked with aria-describedby"
+      "id": "total menjumlah qty kali price",
+      "en": "total sums qty times price"
+     },
+     "kind": "regex",
+     "pattern": "reduce\\(\\(sum, item\\) => sum \\+ item\\.controls\\.qty\\.value \\* item\\.controls\\.price\\.value, 0\\)"
+    },
+    {
+     "label": {
+      "id": "canLeave dari form dirty",
+      "en": "canLeave from form dirty"
+     },
+     "kind": "regex",
+     "pattern": "canLeave\\(\\): boolean \\{\\s*return !this\\.form\\.dirty;"
+    },
+    {
+     "label": {
+      "id": "Route canActivate authGuard",
+      "en": "Route canActivate authGuard"
      },
      "kind": "contains",
-     "pattern": "aria-describedby"
+     "pattern": "canActivate: [authGuard]"
+    },
+    {
+     "label": {
+      "id": "Route canDeactivate unsavedGuard",
+      "en": "Route canDeactivate unsavedGuard"
+     },
+     "kind": "contains",
+     "pattern": "canDeactivate: [unsavedGuard]"
+    },
+    {
+     "label": {
+      "id": "Validator email sinkron dan asinkron",
+      "en": "Sync and async email validators"
+     },
+     "kind": "regex",
+     "pattern": "email: \\['', \\[Validators\\.required, Validators\\.email\\], \\[control => emailTakenValidator\\(this\\.api\\)\\(control\\)\\]\\]"
+    },
+    {
+     "label": {
+      "id": "Pesan error aria-describedby",
+      "en": "aria-describedby error messages"
+     },
+     "kind": "contains",
+     "pattern": "aria-describedby=\"email-error\""
     },
     {
      "label": {
       "id": "Tombol disabled saat submitting",
       "en": "Button disabled while submitting"
      },
-     "kind": "regex",
-     "pattern": "disabled.*submitting"
+     "kind": "contains",
+     "pattern": "[disabled]=\"form.invalid || submitting\""
     },
     {
      "label": {
-      "id": "Reset dan patchValue untuk edit ada",
-      "en": "Reset and patchValue for editing exist"
-     },
-     "kind": "regex",
-     "pattern": "patchValue"
-    },
-    {
-     "label": {
-      "id": "Submit lewat service API dengan error handling",
-      "en": "Submit via API service with error handling"
-     },
-     "kind": "regex",
-     "pattern": "submitOrder"
-    },
-    {
-     "label": {
-      "id": "Form invalid ditandai markAllAsTouched",
-      "en": "Invalid form marks all as touched"
+      "id": "patchValue untuk edit",
+      "en": "patchValue for editing"
      },
      "kind": "contains",
-     "pattern": "markAllAsTouched"
+     "pattern": "this.form.patchValue(payload);"
+    },
+    {
+     "label": {
+      "id": "Submit lewat service dengan error handling",
+      "en": "Submit through the service with error handling"
+     },
+     "kind": "regex",
+     "pattern": "this\\.api\\.submitOrder\\(payload\\)[\\s\\S]*error: \\(\\) => \\{ this\\.submitError"
+    },
+    {
+     "label": {
+      "id": "markAllAsTouched dan markAsPristine",
+      "en": "markAllAsTouched and markAsPristine"
+     },
+     "kind": "regex",
+     "pattern": "markAllAsTouched\\(\\);[\\s\\S]*markAsPristine\\(\\);"
+    },
+    {
+     "label": {
+      "id": "Reset setelah sukses",
+      "en": "Reset after success"
+     },
+     "kind": "regex",
+     "pattern": "markAsPristine\\(\\);\\s*this\\.form\\.reset\\(\\);"
     }
    ],
    "hints": {
