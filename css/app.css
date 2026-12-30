@@ -155,7 +155,9 @@ th{background:var(--surface-2)}
   html{scroll-behavior:auto}.progress i,#toast{transition:none}
 }
 
-.flow-steps{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin:1rem 0 0;font-weight:750;color:var(--muted)}
+.flow-steps{display:flex;gap:.7rem;align-items:center;flex-wrap:nowrap;overflow-x:auto;
+  margin:1rem 0 0;padding-bottom:.35rem;font-weight:750;color:var(--muted);white-space:nowrap}
+.flow-steps>*{flex:0 0 auto}
 .flow-steps .flow-on{color:var(--teal)}
 .version-warning{color:#ffd98a;font-weight:650}
 .file-tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin:.8rem 0;align-items:stretch}
@@ -281,12 +283,12 @@ body{background:
 .assess-card{background:linear-gradient(180deg,#fff,#f2f6f6);border:1px solid #bcd8d6;
   border-radius:var(--radius);padding:1rem 1.2rem;margin:1rem 0;box-shadow:0 8px 24px rgba(11,110,107,.10)}
 .assess-card h2{margin:.1rem 0 .7rem;font-size:1.05rem}
-.assess-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));
-  gap:.7rem;align-items:stretch;list-style:none;margin:0;padding:0;counter-reset:assess}
-.assess-flow li{position:relative;background:#fff;border:1px solid var(--line);
-  border-radius:var(--radius);height:100%;padding:.8rem .9rem .8rem 1rem}
-.assess-flow li:not(:last-child)::after{content:"→";position:absolute;right:-.85rem;top:50%;
-  transform:translateY(-50%);color:var(--teal);font-weight:800;z-index:1}
+.assess-flow{display:flex;gap:1.4rem;align-items:stretch;list-style:none;margin:0;padding:0;
+  min-width:100%;counter-reset:assess}
+.assess-flow li{position:relative;flex:1 0 220px;background:#fff;border:1px solid var(--line);
+  border-radius:var(--radius);padding:1rem}
+.assess-flow li:not(:last-child)::after{content:"→";position:absolute;right:-1.15rem;top:50%;
+  transform:translateY(-50%);color:var(--teal);font-weight:800;font-size:1.15rem;z-index:1}
 .assess-flow strong{display:block;color:var(--ink)}
 .assess-flow span{color:var(--muted);font-size:.88rem}
 .source-tag{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.03em;
@@ -345,7 +347,6 @@ body{background:
 .file-tabs button{transition:background .15s ease,color .15s ease}
 dialog{max-width:min(620px,94vw);max-height:92vh;overflow:auto}
 @media (max-width:980px){
-  .assess-flow li:not(:last-child)::after{display:none}
   .hero::after{width:160px;height:160px;border-width:22px}
   .compare-grid pre{max-height:300px}
 }
@@ -532,8 +533,7 @@ dialog{max-width:min(620px,94vw);max-height:92vh;overflow:auto}
 .foundation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.8rem;align-items:stretch;margin:.8rem 0}
 .foundation-box{border:1px solid var(--line);border-radius:var(--radius);height:100%;padding:.8rem 1rem;background:#fff}
 .foundation-box h3{margin-top:0}
-.flow-diagram{display:flex;flex-wrap:wrap;gap:.45rem;list-style:none;margin:0;padding:0;counter-reset:flow}
-.flow-diagram li{background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:.35rem .7rem;font-weight:700}
+/* .flow-diagram diatur di blok strip alur di bawah. */
 .line-by-line{display:grid;gap:.5rem}
 .line-by-line>div{display:grid;grid-template-columns:minmax(220px,.9fr) minmax(0,1.1fr);gap:.8rem;align-items:start;border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;background:#fff}
 .line-by-line code{white-space:pre-wrap;word-break:break-word}
@@ -567,22 +567,40 @@ details.prerequisite-panel>:last-child{margin-bottom:1.1rem}
 #stagePreviewDialog{border:0;border-radius:16px;padding:0;max-width:min(560px,calc(100vw - 32px));width:100%}
 #stagePreviewDialog::backdrop{background:rgba(15,23,42,.55)}
 
-/* Foundation flow: full-width numbered steps, arrows between steps. */
+/* Alur: satu strip horizontal full-width yang scroll di dalam panelnya.
+   Langkah tidak pernah menyempit mengikuti lebar panel; kalau tidak muat,
+   strip-nya yang digeser, halaman tidak ikut overflow. */
 .foundation-analogy{margin:.8rem 0}
 .foundation-flow{margin:.8rem 0;padding:1rem;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
-.foundation-flow h3{margin-top:0}
-.flow-diagram{display:flex;align-items:stretch;gap:.6rem;list-style:none;margin:0;padding:0}
-.flow-step{flex:1 1 0;min-width:0;display:flex;gap:.6rem;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;font-weight:650;line-height:1.45}
+.flow-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:.7rem}
+.flow-head h3{margin:0}
+.flow-hint{color:var(--muted);font-size:.88rem;font-weight:650}
+.flow-scroll{overflow-x:auto;overflow-y:hidden;max-width:100%;
+  padding:.25rem .25rem .9rem;scroll-padding-inline:.25rem;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  cursor:grab;scrollbar-width:auto;scrollbar-color:#8fb8b5 var(--surface-2)}
+.flow-scroll.is-dragging{cursor:grabbing}
+.flow-scroll::-webkit-scrollbar{height:12px}
+.flow-scroll::-webkit-scrollbar-track{background:var(--surface-2);border-radius:99px}
+.flow-scroll::-webkit-scrollbar-thumb{background:#8fb8b5;border-radius:99px;
+  border:3px solid var(--surface-2)}
+.flow-scroll::-webkit-scrollbar-thumb:hover{background:var(--teal)}
+.flow-diagram{display:flex;align-items:stretch;gap:.5rem;list-style:none;margin:0;padding:0;
+  min-width:100%}
+.flow-step{flex:1 0 200px;min-height:104px;display:flex;gap:.7rem;align-items:flex-start;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+  padding:1rem;font-weight:650;line-height:1.45}
 .flow-step::after{content:none}
-.flow-num{flex:0 0 auto;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--teal);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
-.flow-arrow{flex:0 0 auto;align-self:center;color:var(--teal);font-weight:900;font-size:1.25rem;line-height:1}
+.flow-step-text{padding-top:.3rem}
+.flow-num{flex:0 0 auto;width:2rem;height:2rem;border-radius:50%;background:var(--teal);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+.flow-arrow{flex:0 0 1.75rem;display:grid;place-items:center;align-self:center;color:var(--teal);font-weight:900;font-size:1.25rem;line-height:1}
 .foundation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .version-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:1800px){.version-mode-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:980px){
-  .flow-diagram{flex-direction:column}
-  .flow-step{flex:none;width:100%}
-  .flow-arrow{align-self:center;transform:rotate(90deg)}
+  /* Mobile tetap strip horizontal yang digeser, bukan tumpukan sempit. */
+  .foundation-flow{padding:.85rem}
+  .flow-step{flex-basis:200px}
   .foundation-grid,.version-mode-grid{grid-template-columns:minmax(0,1fr)}
 }
 

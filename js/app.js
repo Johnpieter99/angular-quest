@@ -777,12 +777,17 @@
       '<div class="foundation-box foundation-analogy"><h3>' +
       (en ? 'Everyday analogy' : 'Analogi sehari-hari') +
       '</h3><p>' + linkText(f.analogy[lang], linkCtx) + '</p></div>' +
-      '<div class="foundation-flow"><h3>' + (en ? 'Flow' : 'Alur') + '</h3>' +
+      '<div class="foundation-flow"><div class="flow-head"><h3>' +
+      (en ? 'Flow' : 'Alur') + '</h3><span class="flow-hint">' +
+      (en ? 'Scroll sideways to see every step' : 'Geser ke samping untuk melihat semua langkah') +
+      '</span></div>' +
+      '<div class="flow-scroll" tabindex="0" role="region" aria-label="' +
+      esc(en ? 'Flow steps, scroll sideways' : 'Langkah alur, geser ke samping') + '">' +
       '<ol class="flow-diagram">' + f.diagram[lang].map(function (step, i) {
         return (i ? '<li class="flow-arrow" aria-hidden="true">→</li>' : '') +
           '<li class="flow-step"><span class="flow-num">' + (i + 1) + '</span>' +
-          '<span>' + esc(step) + '</span></li>';
-      }).join('') + '</ol></div>' +
+          '<span class="flow-step-text">' + esc(step) + '</span></li>';
+      }).join('') + '</ol></div></div>' +
       '<div class="foundation-grid">' +
       list(en ? 'Already learned' : 'Sudah dipelajari sebelumnya', f.assumed[lang]) +
       list(en ? 'New concepts' : 'Konsep baru', f.newConcepts[lang]) +
@@ -834,6 +839,31 @@
       });
   }
 
+  /* Strip alur: mouse bisa drag untuk geser; touch dan keyboard
+     (Tab lalu tombol panah) memakai scroll bawaan browser. */
+  function bindFlowScroll(root) {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll('.flow-scroll'),
+      function (strip) {
+        var dragging = false, startX = 0, startScroll = 0;
+        strip.addEventListener('pointerdown', function (e) {
+          if (e.pointerType !== 'mouse' || e.button !== 0) return;
+          dragging = true; startX = e.clientX; startScroll = strip.scrollLeft;
+          strip.classList.add('is-dragging');
+          if (strip.setPointerCapture) strip.setPointerCapture(e.pointerId);
+        });
+        strip.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          strip.scrollLeft = startScroll - (e.clientX - startX);
+        });
+        function stop() {
+          dragging = false; strip.classList.remove('is-dragging');
+        }
+        strip.addEventListener('pointerup', stop);
+        strip.addEventListener('pointercancel', stop);
+      });
+  }
+
   function adaptedStage(s) {
     return window.AQVersionAdapt
       ? window.AQVersionAdapt.adaptStage(s, state.version) : s;
@@ -881,12 +911,14 @@
       '<div class="flow-steps" aria-label="Learning flow"><span class="flow-on">' + t().learn + '</span><span aria-hidden="true">→</span>' +
       '<span>' + t().practice + '</span><span aria-hidden="true">→</span><span>' + t().feedback + '</span></div>' +
       '<section class="assess-card" aria-label="' + esc(t().assessTitle) + '"><h2>' + t().assessTitle + '</h2>' +
+      '<div class="flow-scroll" tabindex="0" role="region" aria-label="' +
+      esc(lang === 'en' ? 'Assessment steps, scroll sideways' : 'Langkah penilaian, geser ke samping') + '">' +
       '<ol class="assess-flow">' +
       '<li><strong>1 · Compiler</strong><span>' + (lang === 'en' ? 'TypeScript syntax + types, template/structure/version diagnostics' : 'Sintaks + tipe TypeScript, diagnostik template/struktur/versi') + '</span></li>' +
       '<li><strong>2 · ' + (lang === 'en' ? 'Criteria' : 'Kriteria') + '</strong><span>' + (lang === 'en' ? 'Behaviour, not exact match; hardcode/cheat fails' : 'Perilaku, bukan exact match; hardcode/cheat gagal') + '</span></li>' +
       '<li><strong>3 · Rubric</strong><span>' + (lang === 'en' ? 'Professional quality: types, cleanup, security, a11y, responsive' : 'Kualitas profesional: tipe, cleanup, keamanan, accessibility, responsive') + '</span></li>' +
       '<li><strong>4 · ' + (lang === 'en' ? 'Reference' : 'Referensi') + '</strong><span>' + (lang === 'en' ? 'After passing: compare + tips + valid alternatives' : 'Setelah lolos: bandingkan + tips + alternatif valid') + '</span></li>' +
-      '</ol><p class="muted">' + (lang === 'en'
+      '</ol></div><p class="muted">' + (lang === 'en'
         ? 'Your code does not have to match the reference exactly, and merely running is not enough. The local system is the main judge; TokenHarbor AI below is an additional tutor.'
         : 'Kode kamu tidak harus sama persis dengan referensi, dan sekadar jalan juga belum cukup. Sistem lokal adalah hakim utama; AI TokenHarbor di bawah adalah tutor tambahan.') + '</p></section>' +
 
@@ -1045,6 +1077,7 @@
     bindOpenStages($('stageView'));
     bindStagePreviews($('stageView'));
     bindFoundationQuiz(s);
+    bindFlowScroll($('stageView'));
     bindTabs($('fileTabs'), '[data-file]', function (btn) {
       switchFile(btn.getAttribute('data-file'), false);
     });
