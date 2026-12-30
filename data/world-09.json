@@ -1,0 +1,1448 @@
+{
+ "world": {
+  "id": 9,
+  "title": {
+   "id": "Performa, SSR, dan Keamanan",
+   "en": "Performance, SSR and Security"
+  },
+  "description": {
+   "id": "Buat aplikasi Angular cepat dan aman: OnPush, lazy loading, @defer, SSR, hydration, Core Web Vitals, XSS, CSP, dan penyimpanan token.",
+   "en": "Make Angular apps fast and safe: OnPush, lazy loading, @defer, SSR, hydration, Core Web Vitals, XSS, CSP, and token storage."
+  }
+ },
+ "stages": [
+  {
+   "id": 81,
+   "title": {
+    "id": "OnPush, track, dan Pure Pipe untuk Performa",
+    "en": "OnPush, track and Pure Pipes for Performance"
+   },
+   "minVersion": "17",
+   "type": "fix",
+   "xp": 120,
+   "minutes": 45,
+   "objectives": {
+    "id": [
+     "Menjelaskan: change detection OnPush melewati subtree yang tidak berubah",
+     "Menjelaskan: ekspresi track menjaga identitas DOM dalam loop",
+     "Menjelaskan: pure pipe mengingat hasil transform berdasarkan identitas input"
+    ],
+    "en": [
+     "Explain: onPush change detection skips unchanged subtrees",
+     "Explain: track expressions preserve DOM identity in loops",
+     "Explain: pure pipes memoize transforms by input identity"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyatanya muncul di katalog berisi ratusan produk: pengguna mengetik satu huruf di pencarian, lalu browser terasa berat, kursor terlambat, dan daftar berkedip. Penyebabnya belum tentu jaringan. Angular mungkin memeriksa ulang banyak komponen dan menjalankan fungsi format harga berulang kali, padahal sebagian besar kartu tidak berubah. Di stage ini kita membatasi pekerjaan yang tidak perlu dengan tiga alat yang saling melengkapi: ChangeDetectionStrategy.OnPush, ekspresi track pada @for, dan pure pipe. Tujuannya bukan membuat kode terlihat canggih, tetapi mengurangi pekerjaan render yang bisa dibuktikan lewat profiler.",
+     "Istilah pertama adalah change detection, yaitu proses Angular memeriksa apakah nilai yang dipakai template sudah berubah dan apakah DOM perlu diperbarui. Strategi bawaan cenderung memeriksa pohon komponen lebih luas. OnPush berarti komponen dan subtree di bawahnya dapat dilewati ketika tidak ada alasan untuk memeriksanya. Alasan itu antara lain referensi input berubah, event berasal dari dalam komponen, signal yang dibaca template berubah, async pipe menerima nilai baru, atau markForCheck dipanggil. Jadi OnPush bukan berarti komponen membeku selamanya; ia hanya menuntut aliran data yang jelas.",
+     "Cara kerjanya langkah demi langkah begini. Parent membuat array produk baru setelah filter atau sorting, lalu mengirimnya sebagai input. Karena referensinya baru, komponen daftar OnPush diperiksa. Di dalam @for, track product.id memberi identitas stabil untuk setiap baris. Jika urutan berubah, Angular memindahkan atau memakai ulang node DOM milik produk yang sama, bukan menghancurkan semua baris lalu membuat ulang. Terakhir, pipe harga yang pure mengingat hasil transformasi untuk input dan argumen yang sama, sehingga format mata uang tidak dihitung lagi pada setiap pemeriksaan yang tidak relevan.",
+     "Contoh profesionalnya memisahkan komponen presentasional dari pengambilan data. Komponen menerima input.required, tidak diam-diam membaca array global yang bisa dimutasi, dan template hanya menampilkan data. Perhatikan juga bahwa harga disimpan sebagai angka, bukan string hasil format, karena angka masih bisa diurutkan, dijumlahkan, dan diformat sesuai locale.",
+     "```ts\nimport { ChangeDetectionStrategy, Component, input } from '@angular/core';\nimport { CurrencyPipe } from '@angular/common';\n\ninterface Product { id: string; name: string; price: number; }\n\n@Component({\n  selector: 'app-product-list',\n  standalone: true,\n  imports: [CurrencyPipe],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    @for (product of products(); track product.id) {\n      <article>\n        <h3>{{ product.name }}</h3>\n        <p>{{ product.price | currency:'IDR':'symbol':'1.0-0' }}</p>\n      </article>\n    } @empty { <p>Produk tidak ditemukan.</p> }`\n})\nexport class ProductListComponent {\n  readonly products = input.required<readonly Product[]>();\n}\n```",
+     "OnPush cocok untuk kartu, baris tabel, panel ringkasan, dan komponen anak yang datanya datang dari parent atau signal. Ia kurang cocok bila komponen membaca service mutable tanpa signal, mengubah objek di tempat, atau bergantung pada timer yang tidak memberi tahu Angular. Dalam keadaan seperti itu, memaksa OnPush hanya menyembunyikan bug aliran data: tampilan menjadi basi dan pengembang mulai memanggil detectChanges di mana-mana. Perbaiki sumber datanya dulu, misalnya dengan signal, observable plus async pipe, atau update immutable. Setelah itu OnPush menjadi aman dan mudah diprediksi.",
+     "Kesalahan umum pertama adalah products.push(item) lalu heran item baru tidak muncul; referensi array masih sama. Buat array baru, misalnya products = [...products, item], dan untuk mengubah satu produk buat objek baru dengan spread. Kesalahan kedua adalah track $index pada daftar yang bisa diurutkan atau difilter. Identitas mengikuti posisi, sehingga fokus keyboard, checkbox, animasi, dan state input bisa menempel ke produk yang salah. Ini juga masalah accessibility, bukan hanya performa. Kesalahan ketiga adalah memanggil method seperti formatPrice() di template; method itu tidak punya memoization dan dapat berjalan berkali-kali.",
+     "Hubungan ketiga konsep ini adalah identitas. OnPush bertanya apakah referensi input berubah, track bertanya baris mana yang sama, dan pure pipe bertanya apakah input transformasi masih sama. Karena itu data immutable membuat ketiganya bekerja sama. Ukur hasilnya dengan Angular DevTools profiler dan rekaman interaksi nyata, bukan perasaan. Bandingkan jumlah komponen yang diperiksa dan durasi frame sebelum dan sesudah perubahan, terutama pada perangkat kelas menengah. Jika daftar hanya berisi lima item, manfaatnya kecil; jangan mengorbankan keterbacaan demi optimasi yang tidak terukur.",
+     "Oh ternyata, performa render sering bukan soal menulis kode yang lebih rumit, melainkan memberi Angular identitas dan batas yang jelas supaya ia berani melewati pekerjaan. Sekarang jembatan ke latihannya: perbaiki daftar produk dengan OnPush, track berdasarkan id produk, dan pure pipe untuk harga. Saat menulis solusi, periksa juga apakah inputnya eksplisit dan apakah tidak ada mutasi tersembunyi. Jika tiga hal itu beres, kamu bukan sekadar lulus checker, tetapi menerapkan pola yang aman dipakai pada katalog enterprise."
+    ],
+    "en": [
+     "The real problem appears in a catalogue with hundreds of products: the user types one letter into search, the cursor lags, and the list flickers. The network may be innocent. Angular may be rechecking many components and formatting every price again even though most cards did not change. This stage limits unnecessary work with three complementary tools: ChangeDetectionStrategy.OnPush, a track expression in @for, and a pure pipe. The goal is not fashionable code; it is less rendering work that you can prove with a profiler.",
+     "Change detection is Angular's process of checking template values and updating the DOM when needed. The default strategy checks a wider component tree. OnPush lets Angular skip a component subtree when there is no reason to inspect it. Reasons include a changed input reference, an event originating inside the component, a signal read by the template changing, an async pipe receiving a new value, or an explicit markForCheck call. OnPush therefore does not freeze a component forever; it requires an explicit, understandable data flow.",
+     "Step by step, the parent creates a new product array after filtering or sorting and passes it as an input. The new reference tells the OnPush list to check itself. Inside @for, track product.id gives every row a stable identity. When order changes, Angular moves or reuses the DOM node belonging to the same product instead of destroying and recreating every row. Finally, a pure price pipe memoizes its result for the same input and arguments, so currency formatting is not repeated during unrelated checks.",
+     "A professional example separates presentation from data fetching. The component receives input.required, does not secretly read a mutable global array, and only displays data. Prices remain numbers rather than preformatted strings, because numbers can still be sorted, summed, and formatted for the active locale.",
+     "```ts\nimport { ChangeDetectionStrategy, Component, input } from '@angular/core';\nimport { CurrencyPipe } from '@angular/common';\n\ninterface Product { id: string; name: string; price: number; }\n\n@Component({\n  selector: 'app-product-list', standalone: true,\n  imports: [CurrencyPipe],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `@for (product of products(); track product.id) {\n    <article><h3>{{ product.name }}</h3>\n    <p>{{ product.price | currency:'IDR':'symbol':'1.0-0' }}</p></article>\n  } @empty { <p>No products found.</p> }`\n})\nexport class ProductListComponent {\n  readonly products = input.required<readonly Product[]>();\n}\n```",
+     "OnPush fits cards, table rows, summary panels, and child components fed by inputs or signals. It is a poor fit when a component reads a mutable service without signals, mutates objects in place, or depends on a timer that never notifies Angular. Forcing OnPush there hides a data-flow bug: the view goes stale and developers start calling detectChanges everywhere. Fix the source first with signals, an observable plus async pipe, or immutable updates. Then skipping checks becomes safe and predictable.",
+     "The first common mistake is products.push(item), followed by surprise that the new item is invisible; the array reference never changed. Create a new array and new objects for changed items. The second mistake is track $index in a sortable or filterable list. Identity follows position, so keyboard focus, checkbox state, animation, and input state can attach to the wrong product. That is an accessibility problem as well as a performance one. The third mistake is calling formatPrice() from the template, because methods have no memoization and may run repeatedly.",
+     "All three concepts are about identity. OnPush asks whether an input reference changed, track asks which row is the same row, and a pure pipe asks whether its transform input is unchanged. Immutable data lets them cooperate. Measure with the Angular DevTools profiler and a realistic interaction on a mid-range device, comparing checked components and frame duration before and after. For a five-item list the benefit may be tiny, so do not sacrifice readability for unmeasured optimization.",
+     "Oh, it turns out render performance is often not about more complicated code; it is about giving Angular clear identity and boundaries so it can safely skip work. For the exercise, fix the product list with OnPush, id-based tracking, and a pure price pipe. Also check that inputs are explicit and no hidden mutation remains. Then you are applying an enterprise-safe pattern, not merely satisfying a checker."
+    ]
+   },
+   "example": {
+    "title": "OnPush, track and Pure Pipes for Performance — example",
+    "code": "@Component({selector:'app-badge',standalone:true,changeDetection:ChangeDetectionStrategy.OnPush,template:`{{label()}}`})\nexport class BadgeComponent{label=input.required<string>();}",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: change detection onpush melewati subtree yang tidak berubah. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: onpush change detection skips unchanged subtrees. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari OnPush sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of OnPush so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Perbaiki daftar produk agar memakai OnPush, men-track baris berdasarkan id produk, dan memformat harga melalui pure pipe.",
+    "en": "Fix the product list so it uses OnPush, tracks rows by product id, and formats prices through a pure pipe."
+   },
+   "starter": "@Component({selector:'app-products',standalone:true,template:`@for(p of products;track $index){<li>{{format(p.price)}}</li>}`})\nexport class ProductsComponent{products:Product[]=[];format(v:number){return '$'+v;}}",
+   "solution": "import {ChangeDetectionStrategy,Component,input} from '@angular/core';\nimport {Pipe,PipeTransform} from '@angular/core';\n@Pipe({name:'price',standalone:true,pure:true})\nexport class PricePipe implements PipeTransform{transform(v:number){return '$'+v.toFixed(2);}}\n@Component({selector:'app-products',standalone:true,imports:[PricePipe],changeDetection:ChangeDetectionStrategy.OnPush,template:`@for(p of products();track p.id){<li>{{p.name}} {{p.price|price}}</li>}`})\nexport class ProductsComponent{products=input.required<Product[]>();}",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat ChangeDetectionStrategy.OnPush",
+      "en": "Solution includes ChangeDetectionStrategy.OnPush"
+     },
+     "kind": "contains",
+     "pattern": "ChangeDetectionStrategy.OnPush"
+    },
+    {
+     "label": {
+      "id": "Solusi cocok dengan pola track\\s+p\\.id",
+      "en": "Solution matches pattern track\\s+p\\.id"
+     },
+     "kind": "regex",
+     "pattern": "track\\s+p\\.id"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat pure:true",
+      "en": "Solution includes pure:true"
+     },
+     "kind": "contains",
+     "pattern": "pure:true"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat input.required<Product[]>()",
+      "en": "Solution includes input.required<Product[]>()"
+     },
+     "kind": "contains",
+     "pattern": "input.required<Product[]>()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: OnPush.",
+     "Ingat detail kunci: Mengubah array secara in-place mengalahkan OnPush, sedangkan track key yang stabil mencegah Angular menghancurkan dan membuat ulang setiap baris setelah refresh.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: OnPush.",
+     "Remember the key detail: Mutating an array in place defeats OnPush, while a stable track key prevents Angular from destroying and recreating every row after a refresh.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 82,
+   "title": {
+    "id": "Lazy Route dan Budget Bundle",
+    "en": "Lazy Routes and Bundle Budgets"
+   },
+   "minVersion": "14",
+   "type": "complete",
+   "xp": 110,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Menjelaskan: lazy route memecah kode berdasarkan batas fitur",
+     "Menjelaskan: budget bundle mengubah regresi ukuran menjadi kegagalan build",
+     "Menjelaskan: bundle awal hanya berisi shell layar pertama"
+    ],
+    "en": [
+     "Explain: lazy routes split code by feature boundary",
+     "Explain: bundle budgets turn size regressions into build failures",
+     "Explain: initial bundle contains only the first-screen shell"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Bayangkan aplikasi perusahaan membuka halaman login, tetapi browser ikut mengunduh modul laporan, editor admin, grafik keuangan, dan peta cabang. Pengguna membayar biaya unduh dan parse JavaScript untuk fitur yang mungkin tidak pernah dibuka. Masalahnya bukan hanya ukuran file; di ponsel lambat, JavaScript besar menunda interaksi pertama dan membuat tombol terasa tidak merespons. Lazy route memecah aplikasi berdasarkan batas fitur, sedangkan bundle budget menjaga agar penghematan itu tidak hilang diam-diam pada rilis berikutnya.",
+     "Istilah bundle adalah kumpulan JavaScript dan CSS hasil build yang dikirim ke browser. Initial bundle adalah bagian yang dibutuhkan untuk menampilkan layar pertama. Chunk adalah potongan bundle terpisah yang dapat dimuat kemudian. Lazy loading berarti kode fitur baru diunduh ketika route-nya dikunjungi atau ketika strategi preload memutuskan waktunya tepat. Budget adalah batas ukuran di konfigurasi build; melewati warning memberi peringatan, melewati error menggagalkan build. Dengan begitu regresi performa menjadi keputusan sadar, bukan kejutan setelah deploy.",
+     "Cara kerjanya dimulai dari route. Route utama memuat shell, navigasi, dan halaman awal. Route admin memakai loadComponent atau loadChildren dengan dynamic import, sehingga bundler membuat chunk terpisah. Saat pengguna pertama kali masuk ke admin, Angular meminta chunk itu, menjalankan guard yang relevan, lalu menampilkan komponen. Jika pengguna tidak pernah membuka admin, kode tersebut tidak ikut membebani kunjungan awal. Namun lazy route bukan keamanan: kode yang diunduh tetap bisa dilihat pengguna, jadi otorisasi data tetap wajib dilakukan server.",
+     "Contoh berikut memisahkan laporan dan admin, tetapi menjaga halaman awal tetap ringan. Perhatikan bahwa komponen lazy tidak diimpor secara statis di file route; impor statis akan menariknya kembali ke bundle awal. Guard ringan boleh berada di shell, tetapi dependensi berat milik fitur harus tinggal di dalam batas fitur.",
+     "```ts\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: '', loadComponent: () => import('./home/home-page').then(m => m.HomePage) },\n  { path: 'reports', loadComponent: () => import('./reports/reports-page').then(m => m.ReportsPage) },\n  { path: 'admin', loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES) },\n  { path: '**', loadComponent: () => import('./not-found/not-found-page').then(m => m.NotFoundPage) }\n];\n```\n\n```json\n\"budgets\": [\n  { \"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\" },\n  { \"type\": \"anyComponentStyle\", \"maximumWarning\": \"4kB\", \"maximumError\": \"8kB\" }\n]\n```",
+     "Lazy route cocok untuk admin, laporan, pengaturan, editor, dan fitur yang hanya dipakai sebagian pengguna. Ia kurang cocok untuk komponen kecil yang pasti tampil di layar pertama, karena permintaan chunk tambahan justru menambah latensi. Budget cocok bila tim menyepakati angka berdasarkan perangkat dan jaringan pengguna nyata, lalu meninjau pelanggaran sebagai pekerjaan. Budget tidak berguna bila setiap pelanggaran diselesaikan dengan menaikkan batas tanpa menganalisis penyebabnya. Angka dalam contoh bukan hukum universal; aplikasi internal desktop dan situs publik mobile mempunyai kebutuhan berbeda.",
+     "Kesalahan umum adalah mengira route sudah lazy padahal komponennya juga diimpor eager dari modul lain. Kesalahan lain adalah memasukkan library grafik raksasa ke shared module yang dipakai shell, sehingga semua route menanggungnya. Ada juga tim yang hanya melihat ukuran file terkompresi, padahal biaya parse dan eksekusi JavaScript di CPU lemah tetap besar. Terakhir, loading state sering dilupakan: saat chunk lambat, pengguna perlu indikator yang tidak menggeser layout, dan fokus keyboard harus berpindah secara masuk akal setelah navigasi selesai.",
+     "Hubungannya dengan konsep lain jelas. Batas fitur menentukan chunk, @defer dapat menunda blok berat di dalam halaman, dan preload dapat mengambil chunk berikutnya saat browser idle. Tree shaking membantu membuang kode yang tidak terpakai, tetapi tidak dapat menyelamatkan impor eager yang memang dirujuk. Gunakan statistik build atau bundle analyzer untuk melihat modul terbesar, lalu tanyakan apakah modul itu dibutuhkan pada layar pertama, bisa diganti API platform, atau layak dipindah ke fitur lazy. Ukur juga waktu sampai interaktif, bukan hanya kilobyte.",
+     "Satu pemeriksaan tambahan yang sering membedakan tim matang adalah membedakan ukuran unduhan terkompresi, ukuran setelah dibuka, dan biaya eksekusi di CPU. File yang terlihat kecil setelah gzip atau Brotli tetap dapat mahal bila berisi parser, editor, atau library tanggal besar. Nama file hasil build yang mengandung hash membantu cache jangka panjang, tetapi hanya aman bila HTML yang menunjuk chunk terbaru tidak ikut tersimpan terlalu lama di cache. Karena itu laporan build perlu dibaca bersama waterfall jaringan dan profil CPU, bukan berhenti pada satu angka kilobyte.",
+     "Oh ternyata, aplikasi cepat bukan berarti semua kode dibuat kecil secara ajaib; kode yang tidak dibutuhkan sekarang tidak seharusnya dikirim sekarang. Jembatan ke latihan: buat admin dan reports lazy, lalu tambahkan budget initial dengan warning dan error. Setelah menulisnya, telusuri apakah ada impor statis yang membatalkan pemisahan chunk. Kebiasaan memeriksa itu jauh lebih berharga daripada sekadar menghafal sintaks loadComponent."
+    ],
+    "en": [
+     "Imagine a company app opening a login page while the browser also downloads reporting, an admin editor, finance charts, and a branch map. Users pay download and JavaScript parsing costs for features they may never open. On a slow phone, a large script also delays first interaction and makes buttons feel unresponsive. Lazy routes split the application by feature boundary, while bundle budgets prevent those savings from silently disappearing in a later release.",
+     "A bundle is the built JavaScript and CSS sent to the browser. The initial bundle is what the first screen needs. A chunk is a separate bundle piece loaded later. Lazy loading downloads feature code when its route is visited or when a preload strategy chooses a good moment. A budget is a build size limit: crossing the warning reports a problem, crossing the error fails the build. Performance regression then becomes an explicit decision instead of a post-deploy surprise.",
+     "The process starts at the route. The shell, navigation, and first page form the initial experience. Admin uses loadComponent or loadChildren with a dynamic import, so the bundler creates a separate chunk. On the first admin visit, Angular requests that chunk, runs relevant guards, and displays the component. Users who never open admin never pay for its code. Lazy loading is not security, though: downloaded code remains visible, so the server must still authorize every data request.",
+     "The example separates reports and admin while keeping the first page light. The lazy components are not statically imported in the route file, because a static import would pull them back into the initial bundle. A lightweight guard may live in the shell, but heavy feature dependencies should remain inside the feature boundary.",
+     "```ts\nimport { Routes } from '@angular/router';\n\nexport const routes: Routes = [\n  { path: '', loadComponent: () => import('./home/home-page').then(m => m.HomePage) },\n  { path: 'reports', loadComponent: () => import('./reports/reports-page').then(m => m.ReportsPage) },\n  { path: 'admin', loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES) },\n  { path: '**', loadComponent: () => import('./not-found/not-found-page').then(m => m.NotFoundPage) }\n];\n```\n\n```json\n\"budgets\": [\n  { \"type\": \"initial\", \"maximumWarning\": \"500kB\", \"maximumError\": \"1MB\" },\n  { \"type\": \"anyComponentStyle\", \"maximumWarning\": \"4kB\", \"maximumError\": \"8kB\" }\n]\n```",
+     "Lazy routes fit admin, reports, settings, editors, and features used by only some users. They are less useful for a tiny component guaranteed to appear on the first screen, where an extra chunk request adds latency. Budgets work when the team chooses limits from real devices and networks and treats violations as work. They fail when every violation is solved by raising the limit without analysis. The sample numbers are not universal law; an internal desktop app and a public mobile site need different thresholds.",
+     "A common mistake is believing a route is lazy while another module imports the same component eagerly. Another is placing a huge charting library in a shared module used by the shell, forcing every route to carry it. Teams also stare at compressed size while ignoring parse and execution cost on weak CPUs. Finally, loading states are often forgotten: a slow chunk needs an indicator that does not shift layout, and keyboard focus should move sensibly after navigation completes.",
+     "This connects directly to feature boundaries, @defer for heavy blocks inside a page, and preloading for likely next chunks during idle time. Tree shaking removes unused code, but it cannot rescue an eager import that is genuinely referenced. Use build statistics or a bundle analyzer to find the largest modules, then ask whether each belongs on the first screen, can be replaced by a platform API, or should move behind a lazy boundary. Measure time to interactivity, not only kilobytes.",
+     "Oh, it turns out a fast app does not magically shrink all code; code that is not needed now should not be sent now. For the exercise, lazy-load admin and reports and add initial warning and error budgets. Then inspect whether any static import defeats the chunk split. That checking habit matters more than memorizing loadComponent syntax."
+    ]
+   },
+   "example": {
+    "title": "Lazy Routes and Bundle Budgets — example",
+    "code": "export const routes:Routes=[{path:'settings',loadComponent:()=>import('./settings').then(m=>m.SettingsComponent)}];",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: lazy route memecah kode berdasarkan batas fitur. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: lazy routes split code by feature boundary. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari loadComponent sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of loadComponent so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Lengkapi route agar admin dan laporan dimuat secara lazy, dan tambahkan budget bundle awal dengan batas warning dan error.",
+    "en": "Complete the routes so admin and reports load lazily, and add initial bundle budgets with warning and error limits."
+   },
+   "starter": "import {AdminComponent} from './admin';\nimport {ReportsComponent} from './reports';\nexport const routes=[{path:'admin',component:AdminComponent},{path:'reports',component:ReportsComponent}];",
+   "solution": "export const routes:Routes=[\n {path:'admin',loadComponent:()=>import('./admin/admin.component').then(m=>m.AdminComponent)},\n {path:'reports',loadChildren:()=>import('./reports/reports.routes').then(m=>m.REPORTS_ROUTES)}];\n// angular.json budgets entry:\nexport const budgets=[{type:'initial',maximumWarning:'500kB',maximumError:'1MB'},{type:'anyComponentStyle',maximumWarning:'4kB',maximumError:'8kB'}];",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat loadComponent",
+      "en": "Solution includes loadComponent"
+     },
+     "kind": "contains",
+     "pattern": "loadComponent"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat loadChildren",
+      "en": "Solution includes loadChildren"
+     },
+     "kind": "contains",
+     "pattern": "loadChildren"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat maximumError",
+      "en": "Solution includes maximumError"
+     },
+     "kind": "contains",
+     "pattern": "maximumError"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat 'initial'",
+      "en": "Solution includes 'initial'"
+     },
+     "kind": "contains",
+     "pattern": "'initial'"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat component:AdminComponent",
+      "en": "Solution must not contain component:AdminComponent"
+     },
+     "kind": "notContains",
+     "pattern": "component:AdminComponent"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: loadComponent.",
+     "Ingat detail kunci: Budget yang hanya memberi peringatan mudah diabaikan, jadi maximumError membuat pipeline gagal sebelum dependensi berat sampai ke pengguna.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: loadComponent.",
+     "Remember the key detail: A budget that only warns is easy to ignore, so maximumError makes the pipeline fail before a heavy dependency reaches users.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 14 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 14 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 83,
+   "title": {
+    "id": "Strategi Preload dan @defer",
+    "en": "Preload Strategies and @defer"
+   },
+   "minVersion": "17",
+   "type": "write",
+   "xp": 130,
+   "minutes": 50,
+   "objectives": {
+    "id": [
+     "Menjelaskan: preload route mengambil layar berikutnya yang mungkin dibuka saat idle",
+     "Menjelaskan: @defer menunda blok template berat sampai trigger terjadi",
+     "Menjelaskan: blok placeholder, loading, dan error menjaga layout tetap stabil"
+    ],
+    "en": [
+     "Explain: route preloading fetches likely next screens during idle time",
+     "Explain: @defer delays heavy template blocks until a trigger fires",
+     "Explain: placeholder, loading and error blocks keep layout stable"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalahnya terasa ketika dashboard dibuka: angka ringkasan sebenarnya sudah siap, tetapi halaman menunggu library grafik besar yang berada jauh di bawah layar. Di sisi lain, pengguna hampir pasti membuka halaman laporan setelah dashboard, sehingga menunggu unduhan laporan saat klik juga terasa lambat. Dua kebutuhan ini berlawanan. Preload strategy mengambil route yang kemungkinan dikunjungi saat browser punya waktu luang, sedangkan @defer menunda blok template berat sampai benar-benar dibutuhkan. Keduanya mengatur waktu muat, bukan sekadar memecah file.",
+     "Istilah preload berarti mengunduh chunk sebelum navigasi terjadi, tanpa langsung menjalankannya sebagai halaman aktif. Selective preload berarti hanya route yang ditandai, misalnya data: { preload: true }, yang diambil lebih awal. @defer adalah blok template Angular untuk menunda rendering dan dependensi di dalamnya sampai trigger terpenuhi. Trigger dapat berupa viewport ketika blok mendekati area terlihat, idle saat browser senggang, interaction saat pengguna berinteraksi, hover, timer, atau immediate. Prefetch berbeda dari render: kode dapat diambil lebih dulu, tetapi tampilan baru dibuat saat trigger utama terjadi.",
+     "Cara kerja preload langkah demi langkah: router selesai memuat route awal, strategi memeriksa konfigurasi route lazy, lalu hanya route bertanda yang diunduh di latar belakang. Ketika pengguna akhirnya mengklik laporan, chunk sudah tersedia sehingga transisi lebih cepat. Untuk @defer, Angular menampilkan placeholder terlebih dahulu, mengamati trigger, memuat dependensi blok, menampilkan loading bila perlu, lalu mengganti placeholder dengan konten. Jika pemuatan gagal, blok error memberi jalan keluar seperti tombol coba lagi, bukan area kosong yang membingungkan.",
+     "Contoh profesional berikut memakai strategi selektif yang menghormati koneksi hemat data, lalu menunda grafik sampai masuk viewport sambil melakukan prefetch saat idle. Perhatikan placeholder mempunyai tinggi yang sama dengan grafik agar konten di bawahnya tidak meloncat. Untuk pengguna keyboard dan screen reader, placeholder juga harus memberi konteks yang masuk akal, bukan spinner tanpa label.",
+     "```ts\nimport { PreloadingStrategy, Route } from '@angular/router';\nimport { Observable, of } from 'rxjs';\n\nexport class SelectivePreloadStrategy implements PreloadingStrategy {\n  preload(route: Route, load: () => Observable<unknown>) {\n    const saveData = (navigator as any).connection?.saveData === true;\n    return route.data?.['preload'] && !saveData ? load() : of(null);\n  }\n}\n```\n\n```html\n@defer (on viewport; prefetch on idle) {\n  <app-revenue-chart [data]=\"revenue()\" />\n} @placeholder (minimum 300ms) {\n  <div class=\"chart-skeleton\" role=\"status\">Grafik akan dimuat saat terlihat.</div>\n} @loading (after 150ms; minimum 400ms) {\n  <div class=\"chart-skeleton\" aria-busy=\"true\">Memuat grafik…</div>\n} @error {\n  <button type=\"button\" (click)=\"retryChart()\">Grafik gagal dimuat. Coba lagi</button>\n}\n```",
+     "Preload cocok untuk langkah berikutnya yang sangat mungkin, misalnya dari daftar pesanan ke detail pesanan atau dari login ke dashboard. Ia tidak cocok untuk semua route, karena mengunduh semuanya menghapus manfaat lazy loading dan memboroskan kuota pengguna. @defer cocok untuk grafik, editor kaya, peta, komentar, dan widget pihak ketiga di bawah lipatan layar. Ia tidak cocok untuk judul, tombol utama, atau konten yang menjadi Largest Contentful Paint, karena menunda elemen terpenting justru memperburuk pengalaman dan skor performa.",
+     "Kesalahan umum pertama adalah memakai PreloadAllModules pada aplikasi besar lalu menyebutnya optimasi, padahal browser mengunduh admin, laporan, dan pengaturan sekaligus. Kesalahan kedua adalah placeholder yang jauh lebih pendek daripada konten akhir sehingga layout bergeser dan pengguna salah klik. Kesalahan ketiga adalah trigger viewport untuk konten yang hanya bisa dicapai lewat keyboard tetapi tidak pernah terlihat dengan cara yang diharapkan. Kesalahan keempat adalah lupa blok error; jaringan gagal adalah keadaan normal, bukan pengecualian langka. Terakhir, jangan menunda konten penting hanya demi skor laboratorium.",
+     "Hubungan konsepnya dengan lazy route sangat dekat. Lazy route memisahkan fitur berdasarkan URL, @defer memisahkan blok berdasarkan kebutuhan tampilan, dan preload memilih waktu unduh yang lebih cerdas. Ketiganya juga berhubungan dengan accessibility dan Core Web Vitals: placeholder stabil mengurangi Cumulative Layout Shift, sedangkan konten utama yang tidak ditunda membantu Largest Contentful Paint. Ukur dengan jaringan lambat yang disimulasikan, periksa waterfall untuk memastikan chunk tidak datang terlalu awal, dan uji navigasi keyboard sampai konten deferred benar-benar dapat dijangkau.",
+     "Oh ternyata, cepat bukan berarti semuanya dimuat sekarang atau semuanya ditunda; cepat berarti urutan muat mengikuti kemungkinan dan kebutuhan pengguna. Jembatan ke latihannya: tulis selective preload untuk route bertanda preload:true, lalu defer grafik sampai masuk viewport dengan prefetch on idle. Saat selesai, jelaskan pada dirimu sendiri mengapa placeholder dan error block sama pentingnya dengan trigger. Itulah beda antara optimasi yang matang dan sekadar menyembunyikan kode dari bundle awal."
+    ],
+    "en": [
+     "The problem is visible on a dashboard: summary numbers are ready, but the page waits for a large charting library far below the fold. At the same time, users almost always open reports next, so waiting to download reports after the click also feels slow. These needs pull in opposite directions. A preload strategy fetches a likely route during spare browser time, while @defer delays a heavy template block until it is actually needed. Both control loading time, not merely file splitting.",
+     "Preloading downloads a chunk before navigation without making it the active page. Selective preloading only fetches routes marked with data such as { preload: true }. @defer is an Angular template block that delays rendering and its dependencies until a trigger fires. Triggers include viewport, idle, interaction, hover, timer, and immediate. Prefetching differs from rendering: code may arrive early while the view is created only when the main trigger occurs.",
+     "Step by step, the router finishes the initial route, the strategy inspects lazy route configuration, and only marked routes download in the background. When the user clicks reports, the chunk is already present and the transition is faster. With @defer, Angular first shows a placeholder, observes the trigger, loads the block dependencies, optionally shows loading UI, and then replaces the placeholder with content. If loading fails, the error block offers a retry instead of a confusing blank region.",
+     "The professional example uses a selective strategy that respects data-saver connections, then defers a chart until it enters the viewport while prefetching on idle. The placeholder has the same height as the chart so content below does not jump. For keyboard and screen-reader users, the placeholder also provides meaningful context rather than an unlabelled spinner.",
+     "```ts\nimport { PreloadingStrategy, Route } from '@angular/router';\nimport { Observable, of } from 'rxjs';\n\nexport class SelectivePreloadStrategy implements PreloadingStrategy {\n  preload(route: Route, load: () => Observable<unknown>) {\n    const saveData = (navigator as any).connection?.saveData === true;\n    return route.data?.['preload'] && !saveData ? load() : of(null);\n  }\n}\n```\n\n```html\n@defer (on viewport; prefetch on idle) {\n  <app-revenue-chart [data]=\"revenue()\" />\n} @placeholder (minimum 300ms) {\n  <div class=\"chart-skeleton\" role=\"status\">Chart loads when visible.</div>\n} @loading (after 150ms; minimum 400ms) {\n  <div class=\"chart-skeleton\" aria-busy=\"true\">Loading chart…</div>\n} @error {\n  <button type=\"button\" (click)=\"retryChart()\">Chart failed. Retry</button>\n}\n```",
+     "Preloading fits a highly likely next step, such as order list to order detail or login to dashboard. It does not fit every route, because downloading everything erases lazy loading and wastes user data. @defer fits charts, rich editors, maps, comments, and third-party widgets below the fold. It does not fit the heading, primary action, or Largest Contentful Paint element, because delaying the most important content harms both experience and performance scores.",
+     "The first common mistake is PreloadAllModules in a large app, which downloads admin, reports, and settings together. The second is a placeholder much shorter than the final content, causing layout shift and mis-clicks. The third is a viewport trigger for content keyboard users cannot reach as expected. The fourth is omitting the error block even though network failure is normal. Finally, do not defer important content merely to please a lab score.",
+     "This is closely related to lazy routes. Lazy routes split features by URL, @defer splits blocks by display need, and preloading chooses a smarter download time. They also affect accessibility and Core Web Vitals: stable placeholders reduce Cumulative Layout Shift, while keeping primary content undeferred helps Largest Contentful Paint. Test on throttled networking, inspect the waterfall to ensure chunks do not arrive too early, and navigate by keyboard until deferred content is reachable.",
+     "Oh, it turns out fast does not mean loading everything now or delaying everything; it means ordering loads around user likelihood and need. For the exercise, write selective preloading for preload:true routes and defer the chart until viewport entry with idle prefetch. Then explain why placeholder and error blocks matter as much as the trigger. That is the difference between mature optimization and hiding code from the initial bundle."
+    ]
+   },
+   "example": {
+    "title": "Preload Strategies and @defer — example",
+    "code": "@defer(on interaction){<app-heavy-editor/>}@placeholder{<button>Open editor</button>}",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: preload route mengambil layar berikutnya yang mungkin dibuka saat idle. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: route preloading fetches likely next screens during idle time. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari PreloadStrategy sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of PreloadStrategy so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Tulis strategi preload selektif untuk route bertanda preload:true dan tunda chart sampai masuk viewport, dengan prefetch saat idle.",
+    "en": "Write a selective preload strategy for routes flagged preload:true and defer the chart until it enters the viewport, prefetching on idle."
+   },
+   "starter": "@Component({template:`<app-chart/>`})\nexport class DashboardComponent{}",
+   "solution": "import {PreloadStrategy,Route} from '@angular/router';\nimport {Observable,of} from 'rxjs';\nexport class SelectivePreload implements PreloadStrategy{\n preload(route:Route,load:()=>Observable<any>){return route.data?.['preload']?load():of(null);}}\n@Component({selector:'app-dashboard',standalone:true,imports:[ChartComponent],template:`\n @defer(on viewport; prefetch on idle){<app-chart/>}\n @placeholder{<div class=\"chart-skeleton\">Chart</div>}\n @loading(minimum 300ms){<p>Loading chart...</p>}\n @error{<p>Chart failed to load.</p>}`})\nexport class DashboardComponent{}",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat implements PreloadStrategy",
+      "en": "Solution includes implements PreloadStrategy"
+     },
+     "kind": "contains",
+     "pattern": "implements PreloadStrategy"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat @defer(on viewport; prefetch on idle)",
+      "en": "Solution includes @defer(on viewport; prefetch on idle)"
+     },
+     "kind": "contains",
+     "pattern": "@defer(on viewport; prefetch on idle)"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat @placeholder",
+      "en": "Solution includes @placeholder"
+     },
+     "kind": "contains",
+     "pattern": "@placeholder"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat @loading",
+      "en": "Solution includes @loading"
+     },
+     "kind": "contains",
+     "pattern": "@loading"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat route.data?.['preload']",
+      "en": "Solution includes route.data?.['preload']"
+     },
+     "kind": "contains",
+     "pattern": "route.data?.['preload']"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: PreloadStrategy.",
+     "Ingat detail kunci: Mem-preload semuanya mengalahkan lazy loading, jadi preload hanya route yang secara statistik mungkin dikunjungi pengguna berikutnya.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: PreloadStrategy.",
+     "Remember the key detail: Preloading everything defeats lazy loading, so preload only routes the user is statistically likely to visit next.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 84,
+   "title": {
+    "id": "Setup SSR dan Prerender",
+    "en": "SSR and Prerender Setup"
+   },
+   "minVersion": "19",
+   "type": "complete",
+   "xp": 140,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: server rendering menghasilkan HTML sebelum JavaScript berjalan",
+     "Menjelaskan: prerender cocok untuk route statis, SSR cocok untuk route personal",
+     "Menjelaskan: konfigurasi route server mendeklarasikan render mode per path",
+     "Menjelaskan risiko keamanan SSR: data per pengguna, cache, secret, dan template server"
+    ],
+    "en": [
+     "Explain: server rendering produces HTML before JavaScript runs",
+     "Explain: prerendering suits static routes, SSR suits personalized routes",
+     "Explain: server route config declares a render mode per path",
+     "Explain SSR security risks: per-user data, caching, secrets, and server templates"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata pada aplikasi yang hanya dirender di browser adalah layar pertama sering kosong sampai JavaScript selesai diunduh dan dijalankan. Pengguna di jaringan lambat melihat halaman putih, mesin pencari dan pratinjau tautan sosial mungkin hanya menerima shell kosong, dan konten pemasaran terasa lambat walaupun datanya sebenarnya statis. Server-Side Rendering atau SSR membuat HTML awal di server. Prerendering membuat HTML itu lebih awal lagi, saat build. Keduanya memberi browser sesuatu yang bermakna sebelum aplikasi Angular hidup sepenuhnya.",
+     "Istilah render mode adalah keputusan bagaimana route dihasilkan. Prerender cocok untuk halaman yang sama bagi banyak pengunjung, seperti beranda, harga, dokumentasi, dan artikel. Server render cocok untuk halaman yang bergantung pada request, misalnya akun, rekomendasi personal, atau data yang berubah cepat tetapi tetap ingin HTML awal. Client render cocok untuk alat internal yang sangat interaktif dan tidak membutuhkan HTML awal. Istilah hydration akan dibahas berikutnya: browser mengambil alih HTML server dan memasang event listener tanpa menggambar ulang semuanya.",
+     "Cara kerjanya langkah demi langkah: request masuk, server mencocokkan URL dengan server route config, lalu memilih render mode. Untuk prerender, HTML sudah tersedia sebagai file hasil build dan dapat disajikan CDN dengan cepat. Untuk SSR, Angular berjalan di server, mengambil data yang diizinkan, merender komponen menjadi HTML, lalu mengirim HTML beserta JavaScript klien. Browser menampilkan konten lebih dulu, kemudian hydration membuat tombol dan formulir interaktif. Jika data API yang sama dibutuhkan klien, HTTP transfer cache dapat mencegah permintaan ulang yang tidak perlu.",
+     "Contoh profesional memisahkan konfigurasi browser dan server. Konfigurasi browser berisi provider aplikasi biasa, sedangkan konfigurasi server menggabungkannya dengan provider rendering server. Route publik di-prerender, halaman akun dirender server, dan alat yang sangat bergantung pada browser dapat tetap client. Jangan menaruh rahasia server di konfigurasi yang ikut terkirim ke browser.",
+     "```ts\n// app.routes.server.ts\nimport { RenderMode, ServerRoute } from '@angular/ssr';\n\nexport const serverRoutes: ServerRoute[] = [\n  { path: '', renderMode: RenderMode.Prerender },\n  { path: 'pricing', renderMode: RenderMode.Prerender },\n  { path: 'account/**', renderMode: RenderMode.Server },\n  { path: 'canvas-editor', renderMode: RenderMode.Client },\n  { path: '**', renderMode: RenderMode.Server }\n];\n```\n\n```ts\n// app.config.server.ts\nimport { mergeApplicationConfig, ApplicationConfig } from '@angular/core';\nimport { provideServerRendering, withRoutes } from '@angular/ssr';\nimport { appConfig } from './app.config';\nimport { serverRoutes } from './app.routes.server';\n\nconst serverConfig: ApplicationConfig = {\n  providers: [provideServerRendering(withRoutes(serverRoutes))]\n};\nexport const config = mergeApplicationConfig(appConfig, serverConfig);\n```",
+     "Prerender cocok bila konten dapat diketahui saat build dan tidak mengandung data pribadi. Ia tidak cocok untuk saldo, notifikasi, atau harga yang berubah per pengguna. SSR cocok bila HTML awal penting tetapi isi bergantung pada cookie, bahasa, atau data segar. Ia tidak otomatis cocok untuk semua halaman, karena server harus bekerja pada setiap request dan Time to First Byte bisa memburuk bila API lambat. Client render tetap masuk akal untuk dashboard internal setelah login bila SEO tidak penting dan interaktivitas kompleks lebih utama.",
+     "Kesalahan umum adalah mengakses window, document, localStorage, atau ukuran layar saat render server, padahal objek browser itu belum ada. Kesalahan lain adalah memakai nilai acak atau waktu saat ini di template sehingga HTML server dan klien berbeda. Ada juga bahaya keamanan: halaman personal hasil SSR tidak boleh masuk cache bersama, dan token atau data pengguna tidak boleh tertanam di HTML publik. Terakhir, SSR bukan pengganti bundle kecil; JavaScript tetap harus diunduh untuk hydration, jadi lazy route dan budget tetap penting.",
+     "Hubungan SSR dengan performa bersifat dua arah. HTML awal dapat mempercepat Largest Contentful Paint dan membuat konten terlihat sebelum JavaScript siap, tetapi server yang lambat dapat menunda byte pertama. Karena itu ukur Time to First Byte, LCP, dan waktu sampai interaktif secara terpisah. Accessibility juga terbantu bila heading, tautan, dan teks utama sudah ada di HTML awal, asalkan hydration tidak menggeser fokus atau mengganti konten secara kasar. Keputusan render mode sebaiknya dicatat per route, bukan dipilih sekali untuk seluruh aplikasi.",
+     "SSR memindahkan sebagian rendering ke server, sehingga batas datanya berubah. HTML hasil render dapat berisi data pengguna yang sedang login; halaman personal seperti akun tidak boleh masuk cache bersama atau CDN publik. Secret server, token internal, dan konfigurasi privat tidak boleh ikut ter-serialize ke HTML atau transfer state yang dikirim ke browser. Template Angular adalah kode tepercaya: jangan membuat template dari input pengguna, baik di browser maupun server, karena itu membuka template injection. Gunakan AOT untuk produksi, escape nilai yang dimasukkan server, pisahkan konfigurasi browser dan server, dan pastikan header keamanan serta CSP dikirim oleh server yang menyajikan HTML.",
+     "Oh ternyata, pertanyaan yang benar bukan apakah aplikasi harus SSR atau tidak, melainkan route mana yang pantas dibuat saat build, saat request, atau hanya di browser. Jembatan ke latihannya: prerender beranda dan harga, server-render halaman akun, dan pisahkan konfigurasi browser dari server. Setelah menulis konfigurasi, periksa apakah ada kode browser-only atau data pribadi yang ikut masuk ke halaman statis. Pemeriksaan itu adalah inti pekerjaan SSR yang aman."
+    ],
+    "en": [
+     "The real problem with browser-only rendering is that the first screen often stays empty until JavaScript downloads and runs. Users on slow networks see a blank page, search engines and social previews may receive an empty shell, and marketing content feels slow even when it is static. Server-Side Rendering, or SSR, creates initial HTML on the server. Prerendering creates that HTML even earlier, during the build. Both give the browser meaningful content before Angular is fully alive.",
+     "A render mode is the decision about how a route is produced. Prerendering fits pages that are the same for many visitors, such as home, pricing, documentation, and articles. Server rendering fits request-dependent pages such as accounts, personal recommendations, or rapidly changing data that still needs initial HTML. Client rendering fits highly interactive internal tools that do not need initial HTML. Hydration, covered next, lets the browser take over server HTML and attach event listeners without repainting everything.",
+     "Step by step, a request arrives, the server matches the URL against the server route configuration, and chooses a render mode. For prerendering, HTML already exists as a build artifact and can be served quickly by a CDN. For SSR, Angular runs on the server, fetches permitted data, renders components to HTML, and sends that HTML with client JavaScript. The browser displays content first, then hydration makes buttons and forms interactive. An HTTP transfer cache can prevent the client repeating the same API request.",
+     "A professional setup separates browser and server configuration. Browser configuration contains normal application providers, while server configuration merges it with server rendering providers. Public routes are prerendered, account pages are server-rendered, and a browser-heavy tool may remain client-rendered. Never place server secrets in configuration that ships to the browser.",
+     "```ts\n// app.routes.server.ts\nimport { RenderMode, ServerRoute } from '@angular/ssr';\n\nexport const serverRoutes: ServerRoute[] = [\n  { path: '', renderMode: RenderMode.Prerender },\n  { path: 'pricing', renderMode: RenderMode.Prerender },\n  { path: 'account/**', renderMode: RenderMode.Server },\n  { path: 'canvas-editor', renderMode: RenderMode.Client },\n  { path: '**', renderMode: RenderMode.Server }\n];\n```\n\n```ts\n// app.config.server.ts\nimport { mergeApplicationConfig, ApplicationConfig } from '@angular/core';\nimport { provideServerRendering, withRoutes } from '@angular/ssr';\nimport { appConfig } from './app.config';\nimport { serverRoutes } from './app.routes.server';\n\nconst serverConfig: ApplicationConfig = {\n  providers: [provideServerRendering(withRoutes(serverRoutes))]\n};\nexport const config = mergeApplicationConfig(appConfig, serverConfig);\n```",
+     "Prerendering fits content known at build time with no private data. It does not fit balances, notifications, or per-user pricing. SSR fits when initial HTML matters but content depends on cookies, language, or fresh data. It is not automatically right for every page, because the server works on each request and Time to First Byte can worsen when APIs are slow. Client rendering remains sensible for an authenticated internal dashboard where SEO is irrelevant and complex interaction dominates.",
+     "Common mistakes include accessing window, document, localStorage, or viewport size during server rendering when those browser objects do not exist. Random values and current time in templates can make server and client HTML differ. Personal SSR pages must never enter a shared cache, and tokens or user data must not be embedded in public HTML. Finally, SSR does not replace a small bundle; JavaScript still downloads for hydration, so lazy routes and budgets remain important.",
+     "SSR affects performance in both directions. Initial HTML can improve Largest Contentful Paint and show content before JavaScript is ready, but a slow server can delay the first byte. Measure Time to First Byte, LCP, and time to interactivity separately. Accessibility also benefits when headings, links, and main text exist in initial HTML, provided hydration does not move focus or abruptly replace content. Record render-mode decisions per route instead of choosing once for the whole application.",
+     "SSR moves part of rendering to the server, so its data boundary changes. Rendered HTML may contain the signed-in user’s data; personal pages such as account pages must not enter a shared cache or public CDN. Server secrets, internal tokens, and private configuration must not be serialized into HTML or transfer state sent to the browser. Angular templates are trusted code: never build templates from user input, in the browser or on the server, because that enables template injection. Use AOT in production, escape values inserted by the server, separate browser and server configuration, and ensure the server that serves HTML sends security headers and CSP.",
+     "Oh, it turns out the right question is not whether the whole app should use SSR, but which routes belong at build time, request time, or only in the browser. For the exercise, prerender home and pricing, server-render account pages, and separate browser from server configuration. Then check for browser-only code or private data leaking into static pages. That check is the heart of safe SSR work."
+    ]
+   },
+   "example": {
+    "title": "SSR and Prerender Setup — example",
+    "code": "export const serverRoutes:ServerRoute[]=[{path:'about',mode:RenderMode.Prerender}];",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: server rendering menghasilkan html sebelum javascript berjalan. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: server rendering produces html before javascript runs. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Me-render halaman personal lalu membiarkannya masuk cache bersama.",
+     "Mengirim secret server atau token internal ke HTML/transfer state browser.",
+     "Membuat template Angular dari input pengguna di server atau browser."
+    ],
+    "en": [
+     "Rendering a personal page and letting it enter a shared cache.",
+     "Sending server secrets or internal tokens to browser HTML/transfer state.",
+     "Building Angular templates from user input on the server or in the browser."
+    ]
+   },
+   "task": {
+    "id": "Lengkapi konfigurasi server: prerender route home dan pricing, server-render halaman akun, dan pisahkan konfigurasi browser.",
+    "en": "Complete the server configuration: prerender the home and pricing routes, server-render account pages, and keep the browser config separate."
+   },
+   "starter": "export const appConfig:ApplicationConfig={providers:[provideRouter(routes)]};",
+   "solution": "import {ApplicationConfig,mergeApplicationConfig} from '@angular/core';\nimport {provideServerRendering,withRoutes} from '@angular/ssr';\nimport {RenderMode,ServerRoute} from '@angular/ssr';\nexport const serverRoutes:ServerRoute[]=[\n {path:'',mode:RenderMode.Prerender},\n {path:'pricing',mode:RenderMode.Prerender},\n {path:'account/**',mode:RenderMode.Server},\n {path:'**',mode:RenderMode.Client}];\nconst serverConfig:ApplicationConfig={providers:[provideServerRendering(withRoutes(serverRoutes))]};\nexport const config=mergeApplicationConfig(appConfig,serverConfig);",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat provideServerRendering",
+      "en": "Solution includes provideServerRendering"
+     },
+     "kind": "contains",
+     "pattern": "provideServerRendering"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat RenderMode.Prerender",
+      "en": "Solution includes RenderMode.Prerender"
+     },
+     "kind": "contains",
+     "pattern": "RenderMode.Prerender"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat RenderMode.Server",
+      "en": "Solution includes RenderMode.Server"
+     },
+     "kind": "contains",
+     "pattern": "RenderMode.Server"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat mergeApplicationConfig",
+      "en": "Solution includes mergeApplicationConfig"
+     },
+     "kind": "contains",
+     "pattern": "mergeApplicationConfig"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat withRoutes(serverRoutes)",
+      "en": "Solution includes withRoutes(serverRoutes)"
+     },
+     "kind": "contains",
+     "pattern": "withRoutes(serverRoutes)"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: provideServerRendering.",
+     "Ingat detail kunci: Halaman marketing dapat di-prerender saat build, sedangkan halaman akun membutuhkan server rendering per request atau client rendering.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: provideServerRendering.",
+     "Remember the key detail: Marketing pages can be prerendered at build time, while account pages need per-request server rendering or client rendering.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 19 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 19 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 85,
+   "title": {
+    "id": "Hydration dan Debugging Mismatch",
+    "en": "Hydration and Mismatch Debugging"
+   },
+   "minVersion": "18",
+   "type": "fix",
+   "xp": 140,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: hydration memakai ulang DOM server alih-alih me-render ulang",
+     "Menjelaskan: mismatch berasal dari nilai nondeterministik atau khusus browser",
+     "Menjelaskan: event replay menangkap klik sebelum hydration selesai",
+     "Menjelaskan risiko keamanan SSR: data per pengguna, cache, secret, dan template server"
+    ],
+    "en": [
+     "Explain: hydration reuses server DOM instead of re-rendering it",
+     "Explain: mismatches come from nondeterministic or browser-only values",
+     "Explain: event replay captures clicks before hydration finishes",
+     "Explain SSR security risks: per-user data, caching, secrets, and server templates"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalahnya muncul setelah SSR berhasil menampilkan halaman dengan cepat: pengguna melihat tombol, mengkliknya, tetapi tidak terjadi apa-apa, atau seluruh halaman berkedip karena DOM diganti ulang. HTML server memang terlihat hidup, padahal event listener Angular belum terpasang. Hydration adalah proses browser mengambil alih HTML yang sudah ada, mencocokkannya dengan komponen Angular, dan memasang perilaku interaktif tanpa membuang DOM. Jika cocok, pengguna mendapat tampilan cepat dan transisi mulus. Jika tidak cocok, Angular dapat memperingatkan mismatch dan mungkin harus merender ulang bagian tertentu.",
+     "Istilah mismatch berarti struktur atau teks yang dihasilkan klien berbeda dari HTML server. Penyebabnya biasanya nilai nondeterministik seperti Math.random, tanggal dan waktu saat render, format locale yang berbeda, atau kode yang membaca window dan localStorage sebelum hydration. Event replay adalah kemampuan menangkap event pengguna, terutama klik, sebelum hydration selesai lalu memutarnya kembali setelah handler siap. Ini mengurangi klik yang hilang, tetapi bukan alasan membiarkan JavaScript besar atau hydration lambat tanpa perbaikan.",
+     "Cara kerja hydration langkah demi langkah: server mengirim HTML dan data transfer yang diperlukan, browser menampilkan HTML, lalu bundle Angular dimuat. Angular berjalan di klien, membangun pohon komponen, dan membandingkan node yang diharapkan dengan DOM server. Node yang cocok dipakai ulang, listener dipasang, dan state awal disambungkan. Event replay mencatat interaksi yang terjadi selama proses ini dan menjalankannya pada handler yang benar setelah siap. Jika ada perbedaan yang tidak dapat direkonsiliasi, Angular melaporkan lokasi masalah agar pengembang memperbaiki sumber ketidakcocokan, bukan menekan peringatan.",
+     "Contoh profesional mengaktifkan client hydration dengan event replay, lalu memisahkan nilai yang harus sama di server dan klien dari dekorasi acak khusus browser. Banner acak tidak dipilih saat render awal; ia baru dipilih setelah komponen hidup di browser, atau nilainya dikirim dari server sebagai bagian dari state. Pemeriksaan platform dipakai untuk API browser, bukan untuk membuat dua tampilan awal yang berbeda secara diam-diam.",
+     "```ts\n// app.config.ts\nimport { ApplicationConfig } from '@angular/core';\nimport { provideClientHydration, withEventReplay } from '@angular/platform-browser';\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideClientHydration(withEventReplay())]\n};\n```\n\n```ts\nimport { Component, PLATFORM_ID, inject, signal } from '@angular/core';\nimport { isPlatformBrowser } from '@angular/common';\n\n@Component({ selector: 'app-banner', standalone: true,\n  template: `@if (message()) { <p>{{ message() }}</p> }` })\nexport class BannerComponent {\n  private readonly platformId = inject(PLATFORM_ID);\n  readonly message = signal<string | null>(null);\n\n  ngOnInit() {\n    if (isPlatformBrowser(this.platformId)) {\n      this.message.set(pickRandomBanner());\n    }\n  }\n}\n```",
+     "Hydration cocok untuk halaman SSR dan prerender yang ingin cepat terlihat sekaligus interaktif. Event replay cocok untuk tombol, tautan, dan formulir yang mungkin diklik sebelum bundle selesai. Ia tidak menyelesaikan masalah konten yang berubah karena data klien berbeda, dan tidak cocok dijadikan penutup untuk mismatch yang terus terjadi. Komponen pihak ketiga yang memanipulasi DOM sendiri, editor kaya, atau widget yang tidak mendukung SSR mungkin perlu ditunda dengan @defer atau dirender hanya di klien secara eksplisit, dengan placeholder yang stabil.",
+     "Kesalahan umum pertama adalah menulis tanggal sekarang langsung di template lalu heran server dan klien berbeda beberapa detik atau zona waktu. Kesalahan kedua adalah membaca lebar layar untuk memilih layout awal, padahal server tidak tahu ukuran perangkat. Kesalahan ketiga adalah menyisipkan elemen tidak valid, misalnya div di dalam p, sehingga browser memperbaiki struktur HTML sebelum Angular mencocokkannya. Kesalahan keempat adalah mengubah DOM dengan querySelector di luar Angular. Semua ini membuat pohon DOM tidak lagi sesuai dengan yang Angular harapkan.",
+     "Hubungan hydration dengan accessibility sangat nyata. Jika DOM dipakai ulang, fokus, posisi scroll, dan teks yang sedang dibaca screen reader lebih stabil. Jika halaman diganti ulang, pengguna keyboard dapat kehilangan tempat. Karena itu uji bukan hanya konsol bersih, tetapi juga klik awal, tab order, dan tidak adanya kedipan layout. Hubungkan juga dengan performa: hydration yang berhasil mengurangi pekerjaan render ulang, tetapi bundle besar tetap menunda interaktivitas. Lazy route, @defer, dan budget tetap menjadi pasangan SSR yang sehat.",
+     "Ada pula pilihan melewatkan hydration untuk subtree tertentu yang benar-benar tidak dapat dibuat konsisten, misalnya widget pihak ketiga yang mengubah DOM sendiri. Pilihan seperti ngSkipHydration harus menjadi pengecualian yang dicatat dan diuji, bukan cara umum membungkam peringatan. Setiap subtree yang dilewatkan kehilangan manfaat pemakaian ulang DOM dan dapat menimbulkan kedipan atau kehilangan fokus. Bila pengecualian mulai banyak, akar masalah biasanya komponen pihak ketiga atau batas SSR yang salah, dan itu perlu keputusan arsitektur, bukan tambalan berulang.",
+     "Hydration dan transfer state juga mempunyai sisi keamanan. Data yang dipindahkan dari server ke browser dapat dibaca pengguna, jadi jangan masukkan token, secret, data pengguna lain, atau hasil otorisasi mentah ke transfer state. Periksa apakah DOM hasil server mengandung markup dari pengguna yang belum di-escape; server-side XSS tetap XSS walaupun Angular di browser mempunyai sanitizer. Bila konten personal dirender di server, cegah cache bersama, kirim header keamanan, dan uji bahwa pengguna A tidak pernah menerima HTML atau state pengguna B. ngSkipHydration hanya jalan keluar kompatibilitas DOM pihak ketiga, bukan cara melewati sanitization.",
+     "Oh ternyata, SSR hanya memberi halaman yang terlihat; hydration yang membuatnya benar-benar hidup tanpa mengorbankan tampilan awal. Jembatan ke latihannya: aktifkan client hydration dengan event replay, jaga kode browser-only, dan pindahkan banner acak ke balik pemeriksaan platform. Saat debugging, cari nilai yang berubah antara server dan klien terlebih dahulu. Jangan mulai dengan mematikan hydration, karena itu membuang manfaat SSR yang sudah susah payah dibangun."
+    ],
+    "en": [
+     "The problem appears after SSR displays a page quickly: the user sees a button, clicks it, and nothing happens, or the whole page flickers because the DOM is replaced. Server HTML looks alive before Angular event listeners exist. Hydration is the browser taking over that HTML, matching it to Angular components, and attaching interactive behavior without discarding the DOM. When it matches, users get a fast display and a smooth transition. When it does not, Angular reports a mismatch and may need to re-render part of the page.",
+     "A mismatch means the client produces different structure or text from the server HTML. Causes are usually nondeterministic values such as Math.random, current date and time during rendering, different locale formatting, or code reading window and localStorage before hydration. Event replay captures user events, especially clicks, before hydration finishes and replays them once handlers are ready. It reduces lost clicks, but it is not an excuse for a huge bundle or slow hydration.",
+     "Step by step, the server sends HTML and required transfer data, the browser displays it, and the Angular bundle loads. Angular builds its component tree on the client and compares expected nodes with the server DOM. Matching nodes are reused, listeners are attached, and initial state is connected. Event replay records interactions during this period and runs them against the correct handler when ready. If a difference cannot be reconciled, Angular reports its location so developers fix the source rather than suppressing the warning.",
+     "A professional example enables client hydration with event replay, then separates values that must agree on server and client from browser-only random decoration. The random banner is not chosen during initial rendering; it is chosen after the component is alive in the browser, or its value is sent from the server as state. Platform checks guard browser APIs, not secretly create two different initial views.",
+     "```ts\n// app.config.ts\nimport { ApplicationConfig } from '@angular/core';\nimport { provideClientHydration, withEventReplay } from '@angular/platform-browser';\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideClientHydration(withEventReplay())]\n};\n```\n\n```ts\nimport { Component, PLATFORM_ID, inject, signal } from '@angular/core';\nimport { isPlatformBrowser } from '@angular/common';\n\n@Component({ selector: 'app-banner', standalone: true,\n  template: `@if (message()) { <p>{{ message() }}</p> }` })\nexport class BannerComponent {\n  private readonly platformId = inject(PLATFORM_ID);\n  readonly message = signal<string | null>(null);\n\n  ngOnInit() {\n    if (isPlatformBrowser(this.platformId)) {\n      this.message.set(pickRandomBanner());\n    }\n  }\n}\n```",
+     "Hydration fits SSR and prerendered pages that must appear quickly and become interactive. Event replay fits buttons, links, and forms users may click before the bundle finishes. It does not fix content that changes because client data differs, and it should not cover up repeated mismatches. Third-party components that manipulate DOM themselves, rich editors, or widgets without SSR support may need @defer or explicit client-only rendering with a stable placeholder.",
+     "The first common mistake is rendering the current date directly and wondering why server and client differ by seconds or timezone. The second is reading viewport width to choose initial layout when the server cannot know the device size. The third is invalid nesting, such as a div inside a p, causing the browser to repair HTML before Angular matches it. The fourth is mutating DOM with querySelector outside Angular. Each makes the DOM tree differ from what Angular expects.",
+     "Hydration has a direct accessibility effect. Reusing DOM keeps focus, scroll position, and screen-reader context stable. Replacing the page can make keyboard users lose their place. Test more than a clean console: early clicks, tab order, and absence of layout flicker all matter. Performance matters too. Successful hydration reduces re-rendering, but a large bundle still delays interactivity, so lazy routes, @defer, and budgets remain healthy partners for SSR.",
+     "Hydration and transfer state also have a security side. Data transferred from server to browser can be read by the user, so never put tokens, secrets, another user’s data, or raw authorization results into transfer state. Check whether server-rendered DOM contains unescaped user markup; server-side XSS is still XSS even though browser Angular has a sanitizer. When personal content is rendered on the server, prevent shared caching, send security headers, and test that user A never receives user B’s HTML or state. ngSkipHydration is only a third-party DOM compatibility escape hatch, not a way to bypass sanitization.",
+     "Oh, it turns out SSR only makes the page visible; hydration makes it truly alive without sacrificing the initial display. For the exercise, enable client hydration with event replay, guard browser-only code, and move the random banner behind a platform check. When debugging, first find values that change between server and client. Do not start by disabling hydration, because that throws away the benefit SSR was built to provide."
+    ]
+   },
+   "example": {
+    "title": "Hydration and Mismatch Debugging — example",
+    "code": "export const appConfig = {\n  providers: [provideClientHydration(withEventReplay())]\n};",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: hydration memakai ulang dom server alih-alih me-render ulang. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: hydration reuses server dom instead of re-rendering it. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memasukkan token atau data pengguna lain ke transfer state.",
+     "Mengira sanitizer browser memperbaiki HTML server yang sudah mengandung markup jahat.",
+     "Memakai ngSkipHydration untuk melewati sanitization."
+    ],
+    "en": [
+     "Putting tokens or another user’s data into transfer state.",
+     "Assuming the browser sanitizer fixes server HTML that already contains malicious markup.",
+     "Using ngSkipHydration to bypass sanitization."
+    ]
+   },
+   "task": {
+    "id": "Perbaiki mismatch hydration: aktifkan client hydration dengan event replay, jaga kode khusus browser, dan pindahkan banner acak di balik pemeriksaan platform.",
+    "en": "Fix the hydration mismatch: enable client hydration with event replay, guard browser-only code, and move the random banner behind a platform check."
+   },
+   "starter": "export class BannerComponent{label='Sale '+Math.random();ngOnInit(){this.width=window.innerWidth;}}",
+   "solution": "import {provideClientHydration,withEventReplay} from '@angular/platform-browser';\nimport {isPlatformBrowser} from '@angular/common';\nimport {PLATFORM_ID,inject} from '@angular/core';\nexport const appConfig={providers:[provideClientHydration(withEventReplay())]};\nexport class BannerComponent{\n private platformId=inject(PLATFORM_ID);\n label='Season sale';\n width=0;\n ngOnInit(){if(isPlatformBrowser(this.platformId)){this.width=window.innerWidth;}}}\n// Escape hatch for third-party DOM only: <div ngSkipHydration></div>\nexport const skipHydrationTemplate = '<div ngSkipHydration></div>';",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat provideClientHydration(withEventReplay())",
+      "en": "Solution includes provideClientHydration(withEventReplay())"
+     },
+     "kind": "contains",
+     "pattern": "provideClientHydration(withEventReplay())"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat isPlatformBrowser(this.platformId)",
+      "en": "Solution includes isPlatformBrowser(this.platformId)"
+     },
+     "kind": "contains",
+     "pattern": "isPlatformBrowser(this.platformId)"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat ngSkipHydration",
+      "en": "Solution includes ngSkipHydration"
+     },
+     "kind": "contains",
+     "pattern": "ngSkipHydration"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat Math.random()",
+      "en": "Solution must not contain Math.random()"
+     },
+     "kind": "notContains",
+     "pattern": "Math.random()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: provideClientHydration.",
+     "Ingat detail kunci: Me-render Date.now() atau Math.random() saat SSR menjamin mismatch karena client menghitung nilai yang berbeda.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: provideClientHydration.",
+     "Remember the key detail: Rendering Date.now() or Math.random() during SSR guarantees a mismatch because the client computes a different value.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 18 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 18 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 86,
+   "title": {
+    "id": "Gambar, Font, dan Core Web Vitals",
+    "en": "Images, Fonts and Core Web Vitals"
+   },
+   "minVersion": "17",
+   "type": "fix",
+   "xp": 120,
+   "minutes": 45,
+   "objectives": {
+    "id": [
+     "Menjelaskan: ngOptimizedImage mewajibkan dimensi dan srcset responsif",
+     "Menjelaskan: gambar priority menentukan Largest Contentful Paint",
+     "Menjelaskan: font-display swap menghindari teks tak terlihat saat font dimuat"
+    ],
+    "en": [
+     "Explain: ngOptimizedImage enforces dimensions and responsive srcset",
+     "Explain: priority images drive Largest Contentful Paint",
+     "Explain: font-display swap avoids invisible text while fonts load"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata di halaman produk sering bukan Angular-nya, melainkan gambar hero raksasa, font yang terlambat, dan banner yang muncul belakangan lalu mendorong tombol ke bawah. Pengguna merasakan halaman lambat dan tidak stabil walaupun API cepat. Core Web Vitals memberi bahasa bersama untuk pengalaman itu. Largest Contentful Paint atau LCP mengukur kapan elemen konten terbesar terlihat. Cumulative Layout Shift atau CLS mengukur seberapa banyak tampilan bergeser. Interaction to Next Paint atau INP mengukur respons terhadap interaksi. Stage ini fokus pada gambar dan font karena keduanya sering menentukan LCP dan CLS.",
+     "Istilah ngOptimizedImage adalah directive Angular untuk elemen img yang membantu memakai srcset responsif, ukuran yang benar, dan prioritas pemuatan. Atribut width dan height memberi tahu browser rasio aspek sebelum file gambar tiba, sehingga ruang dapat dicadangkan. Priority menandai gambar yang kemungkinan menjadi LCP agar diprioritaskan, bukan di-lazy-load. Sebaliknya gambar di bawah lipatan layar sebaiknya lazy. Untuk font, font-display: swap menampilkan teks cadangan lebih dulu lalu menggantinya saat font web siap, sehingga teks tidak hilang menunggu unduhan.",
+     "Cara kerjanya langkah demi langkah: tentukan gambar mana yang benar-benar menjadi elemen terbesar di layar pertama, beri priority hanya pada gambar itu, sediakan ukuran intrinsik, dan biarkan browser memilih kandidat srcset sesuai lebar layar dan kepadatan piksel. Gambar lain memakai loading lazy agar tidak bersaing memperebutkan bandwidth. Font dimuat dengan subset dan format modern, font-display swap, dan preload hanya untuk font yang benar-benar dipakai di atas lipatan. Terakhir, ruang untuk gambar, iklan, dan embed dicadangkan sejak awal agar CLS rendah.",
+     "Contoh profesional berikut memperlakukan hero dan gambar pendukung secara berbeda. Hero mempunyai priority, ukuran eksplisit, dan teks alternatif yang menjelaskan isi. Gambar galeri di bawahnya lazy. CSS font memakai swap dan fallback yang metriknya mirip agar pergantian font tidak menggeser baris secara kasar.",
+     "```html\n<img ngSrc=\"/assets/hero-product.webp\"\n     width=\"1600\" height=\"900\" priority\n     alt=\"Sepatu lari merah dipakai di lintasan\" />\n\n<img ngSrc=\"/assets/detail-sole.webp\"\n     width=\"800\" height=\"600\" loading=\"lazy\"\n     alt=\"Detail pola sol sepatu\" />\n```\n\n```css\n@font-face {\n  font-family: 'Inter';\n  src: url('/assets/fonts/inter-var.woff2') format('woff2');\n  font-weight: 100 900;\n  font-display: swap;\n}\nbody { font-family: 'Inter', system-ui, sans-serif; }\n```",
+     "Priority cocok untuk satu gambar hero yang menjadi LCP. Ia tidak cocok untuk semua gambar, karena memprioritaskan semuanya sama saja dengan tidak memprioritaskan apa pun dan dapat menunda CSS atau JavaScript penting. ngOptimizedImage cocok untuk gambar konten biasa; gambar latar dekoratif lewat CSS memerlukan penanganan berbeda. Font swap cocok untuk teks yang harus segera terbaca. Ia kurang cocok bila pergantian font menyebabkan pergeseran besar pada judul merek, tetapi solusinya adalah fallback yang mirip dan pemuatan font yang efisien, bukan menyembunyikan teks lama-lama.",
+     "Kesalahan umum pertama adalah mengunggah gambar 4000 piksel untuk slot 400 piksel. Kesalahan kedua adalah lazy-load gambar hero sehingga browser menunda elemen terpenting. Kesalahan ketiga adalah tidak menulis width dan height, lalu teks melompat saat gambar tiba. Kesalahan keempat adalah alt kosong untuk gambar informatif atau alt bertele-tele untuk dekorasi; performa tidak boleh mengorbankan accessibility. Kesalahan kelima adalah memuat banyak bobot font dan ikon font besar padahal hanya sedikit yang dipakai. Setiap file tambahan bersaing dengan konten utama.",
+     "Hubungan gambar, font, dan Angular ada pada urutan prioritas browser. SSR dapat mengirim HTML dan petunjuk gambar lebih awal, @defer dapat menunda galeri bawah, dan lazy route menjaga JavaScript awal tetap kecil. Tetapi semua itu kalah bila hero berukuran beberapa megabyte. Ukur dengan data lapangan bila tersedia, bukan hanya Lighthouse sekali jalan. Periksa LCP element yang dilaporkan, sumber CLS terbesar, dan waterfall jaringan. Perbaikan yang benar biasanya terlihat sebagai elemen utama muncul lebih cepat dan halaman berhenti bergeser.",
+     "Jangan lupakan Interaction to Next Paint. Gambar dan font yang baik tidak menolong bila klik pengguna menunggu tugas JavaScript panjang di main thread. Pecah pekerjaan berat, tunda widget bawah dengan @defer, dan hindari layout thrashing saat mengukur lalu mengubah DOM berulang kali. CDN gambar juga dapat membuat varian ukuran dan format modern secara otomatis, tetapi URL, cache, dan kualitas kompresi harus diuji pada foto nyata. Wajah, teks kecil, dan diagram mudah rusak oleh kompresi agresif walaupun skor ukuran terlihat bagus.",
+     "Oh ternyata, pengguna tidak menilai kecepatan dari selesainya semua file, melainkan dari kapan konten utama terlihat, stabil, dan bisa dipakai. Jembatan ke latihannya: perbaiki hero dengan gambar teroptimasi berprioritas dan berukuran jelas, lazy-load gambar bawah, dan pakai font-display swap. Setelah itu tanyakan apakah hanya satu elemen yang diprioritaskan dan apakah ruang layout sudah dicadangkan. Dua pertanyaan itu mencegah optimasi berubah menjadi perebutan bandwidth."
+    ],
+    "en": [
+     "The real problem on a product page is often not Angular, but a huge hero image, a late font, and a banner that appears later and pushes the button down. Users feel slowness and instability even when the API is fast. Core Web Vitals provide shared language for that experience. Largest Contentful Paint, or LCP, measures when the largest content element appears. Cumulative Layout Shift, or CLS, measures visual movement. Interaction to Next Paint, or INP, measures interaction responsiveness. This stage focuses on images and fonts because they often determine LCP and CLS.",
+     "ngOptimizedImage is Angular's directive for img elements that helps with responsive srcset, correct sizing, and loading priority. Width and height tell the browser the aspect ratio before the image file arrives, so space can be reserved. Priority marks the image likely to be the LCP element so it is fetched early rather than lazy-loaded. Images below the fold should usually be lazy. For fonts, font-display: swap shows fallback text first and swaps in the web font when ready, avoiding invisible text.",
+     "Step by step, identify the image that truly is the largest first-screen element, give priority only to that image, provide intrinsic dimensions, and let the browser choose a srcset candidate for viewport width and pixel density. Other images use lazy loading so they do not compete for bandwidth. Fonts use subsets and modern formats, font-display swap, and preload only for fonts actually used above the fold. Finally, reserve space for images, ads, and embeds from the start to keep CLS low.",
+     "The professional example treats hero and supporting images differently. The hero has priority, explicit dimensions, and meaningful alternative text. The gallery image below is lazy. Font CSS uses swap with a metrically similar fallback so the font change does not shove lines around.",
+     "```html\n<img ngSrc=\"/assets/hero-product.webp\"\n     width=\"1600\" height=\"900\" priority\n     alt=\"Red running shoe worn on a track\" />\n\n<img ngSrc=\"/assets/detail-sole.webp\"\n     width=\"800\" height=\"600\" loading=\"lazy\"\n     alt=\"Detail of the shoe sole pattern\" />\n```\n\n```css\n@font-face {\n  font-family: 'Inter';\n  src: url('/assets/fonts/inter-var.woff2') format('woff2');\n  font-weight: 100 900;\n  font-display: swap;\n}\nbody { font-family: 'Inter', system-ui, sans-serif; }\n```",
+     "Priority fits one hero image that becomes LCP. It does not fit every image, because prioritizing everything prioritizes nothing and can delay critical CSS or JavaScript. ngOptimizedImage fits ordinary content images; decorative CSS backgrounds need different handling. Font swap fits text that must be readable immediately. It is less comfortable when font exchange shifts a brand heading, but the answer is a similar fallback and efficient font loading, not hiding text for a long time.",
+     "The first common mistake is uploading a 4000-pixel image for a 400-pixel slot. The second is lazy-loading the hero and delaying the most important element. The third is omitting width and height so text jumps when the image arrives. The fourth is empty alt text for informative images or verbose alt text for decoration; performance must not sacrifice accessibility. The fifth is loading many font weights and a large icon font when only a few glyphs are used. Every extra file competes with primary content.",
+     "Images, fonts, and Angular meet in browser priority order. SSR can send HTML and image hints early, @defer can delay a lower gallery, and lazy routes keep initial JavaScript small. None of that wins against a multi-megabyte hero. Measure with field data when available, not only one Lighthouse run. Inspect the reported LCP element, largest CLS sources, and network waterfall. A correct fix usually makes primary content appear sooner and stops the page from shifting.",
+     "Oh, it turns out users judge speed by when primary content is visible, stable, and usable, not when every file finishes. For the exercise, fix the hero with a prioritized optimized image with dimensions, lazy-load below-fold images, and use font-display swap. Then ask whether only one element is prioritized and whether layout space is reserved. Those questions prevent optimization from becoming a bandwidth fight."
+    ]
+   },
+   "example": {
+    "title": "Images, Fonts and Core Web Vitals — example",
+    "code": "<img ngSrc=\"/hero.jpg\" width=\"1200\" height=\"630\" priority alt=\"Team\">",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: ngoptimizedimage mewajibkan dimensi dan srcset responsif. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: ngoptimizedimage enforces dimensions and responsive srcset. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari NgOptimizedImage sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of NgOptimizedImage so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Perbaiki bagian hero untuk Core Web Vitals: gambar priority teroptimasi dengan dimensi, gambar di bawah fold lazy, dan pemuatan font swap.",
+    "en": "Fix the hero section for Core Web Vitals: optimized priority image with dimensions, lazy below-fold images, and swap font loading."
+   },
+   "starter": "<img src=\"/hero.jpg\"><img src=\"/chart.png\">",
+   "solution": "import {NgOptimizedImage} from '@angular/common';\n@Component({selector:'app-hero',standalone:true,imports:[NgOptimizedImage],\n template:`<img ngSrc=\"/hero.jpg\" width=\"1200\" height=\"630\" priority alt=\"Product hero\">`\n +`<img ngSrc=\"/chart.png\" width=\"800\" height=\"450\" loading=\"lazy\" alt=\"Usage chart\">`,\n styles:[`@font-face{font-family:'Inter';src:url('/fonts/inter.woff2') format('woff2');font-display:swap;}`]})\nexport class HeroComponent{}",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat NgOptimizedImage",
+      "en": "Solution includes NgOptimizedImage"
+     },
+     "kind": "contains",
+     "pattern": "NgOptimizedImage"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat priority",
+      "en": "Solution includes priority"
+     },
+     "kind": "contains",
+     "pattern": "priority"
+    },
+    {
+     "label": {
+      "id": "Solusi cocok dengan pola ngSrc=.*width=",
+      "en": "Solution matches pattern ngSrc=.*width="
+     },
+     "kind": "regex",
+     "pattern": "ngSrc=.*width="
+    },
+    {
+     "label": {
+      "id": "Solusi memuat font-display:swap",
+      "en": "Solution includes font-display:swap"
+     },
+     "kind": "contains",
+     "pattern": "font-display:swap"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat loading=\"lazy\"",
+      "en": "Solution includes loading=\"lazy\""
+     },
+     "kind": "contains",
+     "pattern": "loading=\"lazy\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: NgOptimizedImage.",
+     "Ingat detail kunci: Width dan height yang hilang menyebabkan layout shift, sedangkan lazy-load gambar hero menunda paint terbesar.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: NgOptimizedImage.",
+     "Remember the key detail: Missing width and height causes layout shift, while lazy-loading the hero image delays the largest paint.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 87,
+   "title": {
+    "id": "XSS dan DomSanitizer",
+    "en": "XSS and DomSanitizer"
+   },
+   "minVersion": "14",
+   "type": "fix",
+   "xp": 150,
+   "minutes": 50,
+   "objectives": {
+    "id": [
+     "Menjelaskan: interpolasi meng-escape HTML secara default",
+     "Menjelaskan: domSanitizer membersihkan markup tak tepercaya sebelum binding",
+     "Menjelaskan: melewati sanitasi hanya untuk konten yang sepenuhnya tepercaya",
+     "Membedakan konteks HTML, style, URL, dan resource URL serta bahaya template injection"
+    ],
+    "en": [
+     "Explain: interpolation escapes HTML by default",
+     "Explain: domSanitizer cleans untrusted markup before binding",
+     "Explain: bypassing sanitization is only for fully trusted content",
+     "Distinguish HTML, style, URL, and resource URL contexts and template injection risk"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyatanya sederhana tetapi berbahaya: pengguna menulis komentar berisi markup jahat, komentar itu disimpan, lalu browser pengguna lain menjalankannya sebagai bagian dari halaman tepercaya. Inilah Cross-Site Scripting atau XSS. Serangan dapat mencuri data yang dapat dibaca JavaScript, mengubah tampilan, melakukan aksi atas nama korban, atau mengarahkan pengguna ke halaman palsu. Angular memberi perlindungan bawaan yang kuat, tetapi perlindungan itu bisa dibatalkan oleh pengembang yang memakai bypass tanpa alasan yang benar.",
+     "Istilah sanitization berarti membersihkan nilai agar aman dipakai dalam konteks tertentu, misalnya HTML, URL, atau style. Interpolation seperti {{ author }} memperlakukan nilai sebagai teks dan meng-escape karakter berbahaya, sehingga tag yang diketik pengguna tampil sebagai tulisan, bukan elemen. Binding [innerHTML] berbeda karena memang meminta browser menafsirkan HTML. Angular membersihkan HTML tidak tepercaya sebelum memasukkannya, tetapi hasil bersih tetap harus diperlakukan hati-hati. DomSanitizer adalah layanan Angular untuk menandai atau membersihkan nilai pada konteks keamanan tertentu.",
+     "Cara kerjanya langkah demi langkah: tentukan dulu apakah konten memang perlu berupa HTML. Nama penulis, judul, dan teks biasa hampir selalu cukup sebagai teks. Jika komentar mendukung format terbatas seperti paragraf, tautan, dan penekanan, bersihkan markup di server dengan allowlist yang ketat dan biarkan Angular melakukan sanitization saat binding. Jika konten berasal dari sistem tepercaya yang sudah diaudit, barulah bypass dipertimbangkan. Urutan ini penting karena keamanan tidak boleh bergantung pada harapan bahwa semua pengguna baik.",
+     "Contoh profesional berikut menampilkan penulis sebagai teks dan badan komentar melalui sanitizer. Perhatikan tidak ada bypassSecurityTrustHtml. Tipe SafeHtml membuat niat kode jelas saat review, tetapi tipe itu bukan bukti keamanan; bukti datang dari proses pembersihan dan sumber kontennya. Di aplikasi nyata, kebijakan tag dan atribut yang diizinkan harus disepakati produk dan keamanan, bukan ditebak oleh satu komponen.",
+     "```ts\nimport { Component, SecurityContext, computed, inject, input } from '@angular/core';\nimport { DomSanitizer, SafeHtml } from '@angular/platform-browser';\n\ninterface Comment { author: string; bodyHtml: string; }\n\n@Component({\n  selector: 'app-comment', standalone: true,\n  template: `\n    <article>\n      <h3>{{ comment().author }}</h3>\n      <div [innerHTML]=\"safeBody()\"></div>\n    </article>`\n})\nexport class CommentComponent {\n  private readonly sanitizer = inject(DomSanitizer);\n  readonly comment = input.required<Comment>();\n  readonly safeBody = computed<SafeHtml>(() =>\n    this.sanitizer.sanitize(SecurityContext.HTML, this.comment().bodyHtml) ?? '');\n}\n```",
+     "Interpolation cocok untuk hampir semua teks pengguna. [innerHTML] dengan sanitization cocok untuk konten kaya terbatas yang memang dirancang sebagai HTML. Bypass hanya cocok untuk HTML yang sepenuhnya tepercaya, misalnya markup statis yang dibuat aplikasi sendiri dan tidak mengandung data pengguna, dan bahkan dalam keadaan itu sebaiknya dihindari bila template Angular dapat mengekspresikannya. Bypass tidak cocok untuk komentar, nama, URL dari query string, respons API yang belum divalidasi, atau konten CMS yang dapat diubah banyak orang tanpa review keamanan.",
+     "Kesalahan umum pertama adalah memakai bypassSecurityTrustHtml untuk menghilangkan peringatan, bukan karena konten terbukti aman. Kesalahan kedua adalah mengira sanitization HTML juga membuat URL aman; konteks href, src, dan style mempunyai aturan berbeda. Kesalahan ketiga adalah membersihkan hanya di klien padahal data yang sama dipakai email, aplikasi mobile, atau halaman lain. Kesalahan keempat adalah membuat regex sendiri untuk membuang kata script; penyerang mempunyai banyak cara pengkodean dan konteks. Gunakan parser dan allowlist yang teruji, bukan tebakan string.",
+     "Hubungan XSS dengan topik lain sangat langsung. Token yang dapat dibaca JavaScript menjadi lebih berbahaya bila XSS berhasil, CSP dapat menjadi lapisan pertahanan tambahan, dan Trusted Types dapat memaksa sink DOM berbahaya melewati kebijakan. Accessibility juga terkait: konten kaya yang dibersihkan tetap perlu heading, tautan, dan teks alternatif yang masuk akal, bukan sekadar aman. Uji dengan payload uji yang aman di lingkungan pengembangan, periksa bahwa tag berbahaya tidak menjadi elemen aktif, dan pastikan format yang sah tetap terbaca.",
+     "Konteks URL memerlukan perhatian khusus. Tautan dari pengguna dapat memakai skema berbahaya atau mengarah ke situs penipuan walaupun teksnya terlihat meyakinkan. Angular membersihkan binding URL tertentu, tetapi produk tetap perlu kebijakan domain, rel noopener untuk tab baru, dan peringatan yang masuk akal untuk tautan eksternal. Jika sumber konten adalah Markdown, proses render Markdown ke HTML harus melewati sanitizer yang sama ketatnya. Mengganti format masukan tidak menghilangkan risiko injeksi; ia hanya memindahkan titik tempat pembersihan wajib terjadi.",
+     "Angular menilai keamanan berdasarkan konteks tujuan nilai. Interpolation adalah teks dan di-escape. [innerHTML] adalah konteks HTML dan disanitasi. Binding style adalah konteks style. href dan src biasa adalah konteks URL, sehingga skema berbahaya seperti javascript: dinetralkan. Resource URL lebih ketat karena URL itu dimuat sebagai kode atau dokumen aktif, misalnya iframe src dan script src; Angular tidak dapat menyanitasi resource URL menjadi aman, jadi nilai tidak tepercaya tidak boleh langsung dipakai. Lima metode bypassSecurityTrustHtml, bypassSecurityTrustScript, bypassSecurityTrustStyle, bypassSecurityTrustUrl, dan bypassSecurityTrustResourceUrl mematikan perlindungan untuk nilai tersebut dan harus diaudit satu per satu. Bypass hanya dapat dipertimbangkan untuk nilai yang dibangun aplikasi dari konstanta dan input yang sudah divalidasi ketat, misalnya ID video yang formatnya diperiksa lalu ditempel ke host embed yang tetap. Jangan pernah membypass string utuh dari pengguna, API, query string, atau CMS.",
+     "Template Angular sendiri adalah kode tepercaya, bukan data. Jangan menyusun template dengan menggabungkan input pengguna lalu mengompilasinya dengan JIT atau compiler dinamis; itu adalah template injection dan dapat memberi penyerang kendali aplikasi. Produksi harus memakai AOT. Perlindungan Angular juga hilang bila pengembang menulis langsung ke DOM melalui nativeElement.innerHTML, outerHTML, insertAdjacentHTML, document.write, atau library pihak ketiga yang menyuntikkan markup. Gunakan template Angular; bila DOM langsung benar-benar tidak terhindarkan, sanitasi dengan DomSanitizer.sanitize dan SecurityContext yang tepat, lalu uji payload berbahaya. Validasi input di server tetap perlu untuk aturan bisnis dan penyimpanan, tetapi output encoding/sanitization di titik tampil adalah pertahanan XSS yang menentukan.",
+     "Oh ternyata, Angular sudah memihak keamanan secara bawaan; tugas pengembang adalah tidak membatalkan perlindungan itu demi jalan pintas. Jembatan ke latihannya: tampilkan penulis sebagai teks dan bersihkan badan komentar, bukan bypass. Saat menulis solusi, tanyakan dari mana HTML berasal, siapa yang dapat mengubahnya, dan konteks apa yang sedang dipakai. Tiga pertanyaan itu adalah inti review XSS yang profesional."
+    ],
+    "en": [
+     "The real problem is simple and dangerous: a user writes a comment containing malicious markup, it is stored, and another user's browser runs it as part of a trusted page. That is Cross-Site Scripting, or XSS. An attack can steal data readable by JavaScript, alter the display, act as the victim, or redirect users to a fake page. Angular provides strong built-in protection, but developers can cancel it by using a bypass without a valid reason.",
+     "Sanitization means cleaning a value so it is safe for a specific context such as HTML, a URL, or style. Interpolation such as {{ author }} treats the value as text and escapes dangerous characters, so tags typed by a user appear as writing rather than elements. [innerHTML] is different because it asks the browser to interpret HTML. Angular cleans untrusted HTML before insertion, but the result still deserves care. DomSanitizer is Angular's service for marking or cleaning values in particular security contexts.",
+     "Step by step, first decide whether the content truly needs to be HTML. Author names, titles, and ordinary text are almost always text. If comments support limited formatting such as paragraphs, links, and emphasis, clean markup on the server with a strict allowlist and let Angular sanitize during binding. Only consider a bypass when content comes from a trusted, audited system. Security must never depend on hoping every user is kind.",
+     "The professional example displays the author as text and passes the comment body through the sanitizer. Notice there is no bypassSecurityTrustHtml. The SafeHtml type makes intent clear during review, but the type is not proof of safety; proof comes from the cleaning process and content source. In a real application, allowed tags and attributes are a product and security decision, not something one component guesses.",
+     "```ts\nimport { Component, SecurityContext, computed, inject, input } from '@angular/core';\nimport { DomSanitizer, SafeHtml } from '@angular/platform-browser';\n\ninterface Comment { author: string; bodyHtml: string; }\n\n@Component({\n  selector: 'app-comment', standalone: true,\n  template: `<article><h3>{{ comment().author }}</h3>\n    <div [innerHTML]=\"safeBody()\"></div></article>`\n})\nexport class CommentComponent {\n  private readonly sanitizer = inject(DomSanitizer);\n  readonly comment = input.required<Comment>();\n  readonly safeBody = computed<SafeHtml>(() =>\n    this.sanitizer.sanitize(SecurityContext.HTML, this.comment().bodyHtml) ?? '');\n}\n```",
+     "Interpolation fits almost all user text. Sanitized [innerHTML] fits limited rich content intentionally designed as HTML. A bypass fits only fully trusted HTML, such as static markup created by the application itself with no user data, and even then Angular templates are preferable when they can express it. A bypass never fits comments, names, query-string URLs, unvalidated API responses, or CMS content editable by many people without security review.",
+     "The first common mistake is using bypassSecurityTrustHtml to silence a warning rather than because content is proven safe. The second is assuming HTML sanitization also makes URLs safe; href, src, and style contexts have different rules. The third is cleaning only on the client while the same data feeds email, mobile apps, or other pages. The fourth is writing a regex to remove the word script; attackers have many encodings and contexts. Use a tested parser and allowlist, not string guesses.",
+     "XSS connects directly to other topics. JavaScript-readable tokens become more dangerous after XSS, CSP adds another defense layer, and Trusted Types can force dangerous DOM sinks through a policy. Accessibility matters too: cleaned rich content still needs sensible headings, links, and alternative text, not merely safety. Test with safe payloads in development, confirm dangerous tags do not become active elements, and ensure legitimate formatting remains readable.",
+     "Angular judges safety by the destination context. Interpolation is text and is escaped. [innerHTML] is the HTML context and is sanitized. Style binding is the style context. Ordinary href and src are URL contexts, so dangerous schemes such as javascript: are neutralized. Resource URL is stricter because the URL is loaded as code or an active document, for example iframe src and script src; Angular cannot sanitize a resource URL into safety, so untrusted values must not be used directly. The five bypassSecurityTrustHtml, bypassSecurityTrustScript, bypassSecurityTrustStyle, bypassSecurityTrustUrl, and bypassSecurityTrustResourceUrl methods switch protection off for that value and must be audited one by one. A bypass may only be considered for a value built by the application from constants and strictly validated input, such as a format-checked video ID appended to a fixed embed host. Never bypass a whole string from a user, API, query string, or CMS.",
+     "An Angular template itself is trusted code, not data. Never assemble a template by concatenating user input and compiling it with JIT or a dynamic compiler; that is template injection and can give an attacker control of the application. Production must use AOT. Angular protection also disappears when developers write directly to the DOM through nativeElement.innerHTML, outerHTML, insertAdjacentHTML, document.write, or third-party libraries that inject markup. Use Angular templates; when direct DOM access is truly unavoidable, sanitize with DomSanitizer.sanitize and the correct SecurityContext, then test malicious payloads. Server input validation is still needed for business rules and storage, but output encoding/sanitization at the display point is the decisive XSS defence.",
+     "Oh, it turns out Angular already defaults to safety; the developer's job is not to cancel that protection for a shortcut. For the exercise, show the author as text and sanitize the comment body instead of bypassing. Ask where the HTML came from, who can change it, and which context is being used. Those three questions are the heart of professional XSS review."
+    ]
+   },
+   "example": {
+    "title": "XSS and DomSanitizer — example",
+    "code": "const safe=this.sanitizer.sanitize(SecurityContext.HTML,rawHtml);",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: interpolasi meng-escape html secara default. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: interpolation escapes html by default. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memakai bypassSecurityTrust* untuk menghilangkan peringatan, bukan karena sumber terbukti aman.",
+     "Menulis nativeElement.innerHTML atau document.write sehingga sanitizer Angular dilewati.",
+     "Membuat template dari input pengguna atau memakai JIT di produksi.",
+     "Mengira sanitasi HTML otomatis membuat URL dan resource URL aman."
+    ],
+    "en": [
+     "Using bypassSecurityTrust* to silence a warning, not because the source is proven safe.",
+     "Writing nativeElement.innerHTML or document.write so Angular sanitization is bypassed.",
+     "Building templates from user input or using JIT in production.",
+     "Assuming HTML sanitization automatically makes URLs and resource URLs safe."
+    ]
+   },
+   "task": {
+    "id": "Perbaiki renderer komentar: tampilkan penulis sebagai teks, sanitasi isi komentar alih-alih bypass, dan tampilkan tautan profil hanya bila URL memakai https: serta hostname persis profiles.example.com. Tautan eksternal memakai rel=\"noopener noreferrer\".",
+    "en": "Fix the comment renderer: show the author as text, sanitize the comment body instead of bypassing, and show the profile link only when the URL uses https: and the exact hostname profiles.example.com. The external link uses rel=\"noopener noreferrer\"."
+   },
+   "starter": "export class CommentComponent{html=this.sanitizer.bypassSecurityTrustHtml(this.comment.body); profileUrl=this.comment.profileUrl;}",
+   "solution": "import {Component,inject,input,computed} from '@angular/core';\nimport {DomSanitizer,SafeHtml} from '@angular/platform-browser';\nimport {SecurityContext} from '@angular/core';\n@Component({selector:'app-comment',standalone:true,\n template:`<strong>{{comment().author}}</strong>\n <div [innerHTML]=\"safeBody()\"></div>\n @if (safeProfileUrl()) {\n   <a [href]=\"safeProfileUrl()\" target=\"_blank\" rel=\"noopener noreferrer\">Profil</a>\n }`})\nexport class CommentComponent{\n private sanitizer=inject(DomSanitizer);\n comment=input.required<{author:string;body:string;profileUrl:string}>();\n safeBody=computed<SafeHtml|null>(()=>this.sanitizer.sanitize(SecurityContext.HTML,this.comment().body));\n safeProfileUrl=computed<string|null>(()=>{\n  try {\n   const url=new URL(this.comment().profileUrl);\n   return url.protocol==='https:' && url.hostname==='profiles.example.com'\n     ? url.toString() : null;\n  } catch { return null; }\n });\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat DomSanitizer",
+      "en": "Solution includes DomSanitizer"
+     },
+     "kind": "contains",
+     "pattern": "DomSanitizer"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat sanitize(SecurityContext.HTML",
+      "en": "Solution includes sanitize(SecurityContext.HTML"
+     },
+     "kind": "contains",
+     "pattern": "sanitize(SecurityContext.HTML"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat [innerHTML]",
+      "en": "Solution includes [innerHTML]"
+     },
+     "kind": "contains",
+     "pattern": "[innerHTML]"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat bypassSecurityTrustHtml",
+      "en": "Solution must not contain bypassSecurityTrustHtml"
+     },
+     "kind": "notContains",
+     "pattern": "bypassSecurityTrustHtml"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat {{comment().author}}",
+      "en": "Solution includes {{comment().author}}"
+     },
+     "kind": "contains",
+     "pattern": "{{comment().author}}"
+    },
+    {
+     "label": {
+      "id": "URL profil divalidasi dengan parser URL",
+      "en": "profile URL is validated with a URL parser"
+     },
+     "kind": "contains",
+     "pattern": "new URL(this.comment().profileUrl)"
+    },
+    {
+     "label": {
+      "id": "hanya https dan hostname allowlist yang diterima",
+      "en": "only https and the allowlisted hostname are accepted"
+     },
+     "kind": "contains",
+     "pattern": "url.hostname==='profiles.example.com'"
+    },
+    {
+     "label": {
+      "id": "tautan eksternal memakai noopener noreferrer",
+      "en": "external link uses noopener noreferrer"
+     },
+     "kind": "contains",
+     "pattern": "rel=\"noopener noreferrer\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "Penulis adalah teks, badan komentar adalah konteks HTML, tautan profil adalah konteks URL.",
+     "Parse URL, periksa protocol dan hostname secara persis; jangan percaya potongan teks URL.",
+     "Sanitasi HTML dengan SecurityContext.HTML dan jangan memakai bypass apa pun."
+    ],
+    "en": [
+     "The author is text, the comment body is the HTML context, and the profile link is the URL context.",
+     "Parse the URL and check protocol and hostname exactly; do not trust URL substrings.",
+     "Sanitize HTML with SecurityContext.HTML and use no bypass at all."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 14 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 14 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 88,
+   "title": {
+    "id": "CSP dan Trusted Types",
+    "en": "CSP and Trusted Types"
+   },
+   "minVersion": "14",
+   "type": "write",
+   "xp": 150,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: content Security Policy membatasi asal pemuatan script",
+     "Menjelaskan: trusted Types memaksa sink DOM berbahaya melalui policy",
+     "Menjelaskan: mode report-only menemukan pelanggaran sebelum penegakan",
+     "Menjelaskan policy Trusted Types Angular dan security header pendamping CSP"
+    ],
+    "en": [
+     "Explain: content Security Policy restricts where scripts may load from",
+     "Explain: trusted Types force dangerous DOM sinks through a policy",
+     "Explain: report-only mode finds violations before enforcement",
+     "Explain Angular Trusted Types policies and security headers alongside CSP"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata setelah XSS dicegah di satu tempat adalah aplikasi tetap mempunyai banyak jalan masuk: script pihak ketiga, inline event handler lama, iframe, gambar, font, dan koneksi API. Satu kesalahan kecil dapat membuka eksekusi kode yang tidak diinginkan. Content Security Policy atau CSP adalah header yang memberi tahu browser sumber apa saja yang boleh dimuat dan dijalankan. Trusted Types melangkah lebih jauh di sisi DOM: nilai string biasa tidak boleh langsung masuk ke sink berbahaya seperti innerHTML; nilai harus melewati policy yang membersihkannya.",
+     "Istilah directive dalam CSP adalah aturan seperti script-src, style-src, img-src, connect-src, frame-ancestors, dan object-src. Nilai 'self' berarti origin aplikasi sendiri. 'unsafe-inline' mengizinkan script atau style inline dan melemahkan perlindungan secara besar. Nonce adalah nilai acak sekali pakai yang mengizinkan script inline tertentu yang memang dibuat server. Report-only berarti browser melaporkan pelanggaran tanpa memblokir, sehingga tim dapat menemukan ketergantungan tersembunyi sebelum penegakan. Sink adalah titik akhir berbahaya tempat string ditafsirkan sebagai kode atau HTML.",
+     "Cara menerapkannya langkah demi langkah: inventarisasi semua sumber script, style, gambar, font, frame, dan koneksi. Mulai dengan CSP report-only dan endpoint laporan, perbaiki pelanggaran yang sah, lalu pindahkan inline script ke file atau gunakan nonce yang benar. Setelah laporan bersih dalam lalu lintas nyata, aktifkan penegakan. Untuk Trusted Types, buat policy bernama jelas yang membersihkan HTML dengan sanitizer teruji, lalu wajibkan policy itu lewat CSP. Uji halaman kritis karena CSP yang terlalu ketat dapat memutus pembayaran, analitik, atau widget dukungan.",
+     "Contoh berikut adalah CSP ketat tanpa unsafe-inline untuk script, disertai policy Trusted Types. Nilai connect-src harus disesuaikan dengan API nyata, bukan disalin membabi buta. Policy tidak boleh sekadar mengembalikan string apa adanya; itu hanya mengganti nama bahaya. Gunakan sanitizer HTML yang teruji dan allowlist yang sama dengan kebijakan konten aplikasi.",
+     "```http\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://images.example.com; font-src 'self'; connect-src 'self' https://api.example.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular#bundler app-html\n```\n\n```ts\nimport DOMPurify from 'dompurify';\n\nconst policy = window.trustedTypes?.createPolicy('app-html', {\n  createHTML: (input: string) => DOMPurify.sanitize(input, {\n    ALLOWED_TAGS: ['p', 'strong', 'em', 'a', 'ul', 'ol', 'li'],\n    ALLOWED_ATTR: ['href', 'title']\n  })\n});\n\nexport function toTrustedHtml(input: string) {\n  if (!policy) throw new Error('Trusted Types policy unavailable');\n  return policy.createHTML(input);\n}\n```",
+     "CSP cocok untuk hampir semua aplikasi web produksi, terutama yang menangani akun, pembayaran, atau data pribadi. Report-only cocok pada tahap penemuan dan perubahan besar. Penegakan langsung tanpa inventarisasi tidak cocok untuk aplikasi lama dengan banyak pihak ketiga, karena dapat memutus fungsi penting. Trusted Types cocok bila browser sasaran mendukungnya dan tim siap memperbaiki sink DOM. Ia kurang cocok sebagai proyek sampingan tanpa sanitizer yang benar, karena policy yang mengembalikan input mentah memberi rasa aman palsu.",
+     "Kesalahan umum adalah menambahkan 'unsafe-inline' dan 'unsafe-eval' hanya agar error hilang, padahal keduanya membuka jalan besar bagi XSS. Kesalahan lain adalah mengizinkan wildcard https: untuk script, sehingga hampir semua situs dapat menyediakan kode. Ada juga tim yang memasang CSP lewat meta tag lalu mengira semua directive bekerja sama seperti header; beberapa perlindungan, termasuk frame-ancestors, memerlukan header HTTP. Terakhir, laporan CSP dapat mengandung URL sensitif, jadi endpoint laporan harus diperlakukan sebagai data keamanan, bukan log bebas.",
+     "Hubungan CSP dengan sanitization adalah pertahanan berlapis. Angular dan sanitizer berusaha mencegah markup berbahaya masuk, CSP membatasi apa yang boleh dijalankan bila sesuatu lolos, dan Trusted Types membuat sink berbahaya sulit dipakai secara tidak sengaja. Ketiganya tidak menggantikan otorisasi server atau penyimpanan token yang benar. Dari sisi performa, CSP yang bersih juga memaksa tim mengetahui script pihak ketiga apa saja yang dimuat, sehingga audit keamanan sekaligus menjadi audit bundle dan privasi.",
+     "Untuk script inline yang benar-benar tidak dapat dipindah, nonce acak per respons atau hash isi script lebih baik daripada unsafe-inline. Nonce harus tidak dapat ditebak, tidak dipakai ulang, dan hanya diberikan kepada script yang dibuat server. Style inline dari komponen juga perlu diinventarisasi; mengizinkan unsafe-inline pada style memang kurang berbahaya daripada script, tetapi tetap dapat dipakai untuk mengubah tampilan dan menipu pengguna. Keputusan itu harus dicatat sebagai risiko yang diterima, lengkap dengan rencana menguranginya, bukan disembunyikan dalam header panjang.",
+     "Trusted Types di Angular mempunyai policy yang harus dinyatakan dengan tepat. Policy angular diperlukan agar Angular berfungsi saat penegakan aktif. angular#bundler diperlukan untuk lazy chunk dari bundler. angular#unsafe-bypass hanya ditambahkan bila aplikasi benar-benar memakai bypassSecurityTrust*, dan keberadaannya adalah sinyal audit bahwa ada nilai yang sengaja dipercaya. angular#unsafe-jit hanya untuk JIT, yang tidak boleh menjadi jalan produksi normal. Policy buatan aplikasi seperti app-sanitize harus benar-benar menyanitasi, bukan mengembalikan string mentah. Untuk style inline Angular, nonce per request dapat diberikan melalui ngCspNonce atau token CSP_NONCE; nonce harus acak, unik per respons, dan tidak dapat ditebak. CSP sebaiknya dikirim sebagai header HTTP oleh server, dimulai report-only untuk menemukan pelanggaran, lalu ditegakkan setelah sumber yang sah diinventarisasi.",
+     "CSP bukan satu-satunya header keamanan. Produksi web memakai HTTPS, lalu header seperti Strict-Transport-Security membantu browser tetap memakai HTTPS, X-Content-Type-Options: nosniff mencegah tebakan tipe konten, Referrer-Policy membatasi data URL yang bocor ke situs lain, frame-ancestors atau X-Frame-Options mengurangi clickjacking, dan Permissions-Policy membatasi fitur browser yang tidak dibutuhkan. Header harus diuji di server/CDN nyata karena meta tag tidak mendukung semua directive. Keamanan juga mencakup dependency: kunci versi dengan lockfile, jalankan audit dependency di CI, perbarui Angular dan library secara berkala, periksa paket baru serta script instalasinya, dan jangan memakai salinan Angular yang diubah sendiri sampai tertinggal patch keamanan. Update kecil yang rutin lebih aman daripada lompatan besar setelah bertahun-tahun.",
+     "Oh ternyata, CSP bukan daftar izin yang ditulis sekali lalu dilupakan; ia adalah peta ketergantungan aplikasi yang ditegakkan browser. Jembatan ke latihannya: tulis CSP ketat tanpa unsafe-inline dan policy Trusted Types yang membersihkan HTML sebelum masuk DOM. Saat selesai, periksa apakah setiap sumber yang diizinkan benar-benar dibutuhkan. Izin yang tidak dapat dijelaskan sebaiknya tidak diberikan."
+    ],
+    "en": [
+     "The real problem after preventing XSS in one place is that an application still has many entrances: third-party scripts, old inline handlers, iframes, images, fonts, and API connections. One small mistake can allow unwanted code execution. Content Security Policy, or CSP, is a header telling the browser which sources may load and run. Trusted Types goes further in the DOM: plain strings may not enter dangerous sinks such as innerHTML directly; values must pass through a policy that cleans them.",
+     "A CSP directive is a rule such as script-src, style-src, img-src, connect-src, frame-ancestors, or object-src. The value 'self' means the application's own origin. 'unsafe-inline' allows inline script or style and greatly weakens protection. A nonce is a one-time random value allowing a specific server-generated inline script. Report-only mode reports violations without blocking, so teams can find hidden dependencies before enforcement. A sink is a dangerous endpoint where a string is interpreted as code or HTML.",
+     "Apply it step by step: inventory every script, style, image, font, frame, and connection source. Start with report-only CSP and a reporting endpoint, fix legitimate violations, then move inline scripts to files or use correct nonces. After reports are clean under real traffic, enforce the policy. For Trusted Types, create a clearly named policy that cleans HTML with a tested sanitizer, then require it through CSP. Test critical pages because an overly strict CSP can break payments, analytics, or support widgets.",
+     "The example is a strict CSP without unsafe-inline for scripts, plus a Trusted Types policy. Connect-src must match the real API rather than being copied blindly. A policy must not simply return the input string; that only renames the danger. Use a tested HTML sanitizer and the same allowlist as the application's content policy.",
+     "```http\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://images.example.com; font-src 'self'; connect-src 'self' https://api.example.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular#bundler app-html\n```\n\n```ts\nimport DOMPurify from 'dompurify';\n\nconst policy = window.trustedTypes?.createPolicy('app-html', {\n  createHTML: (input: string) => DOMPurify.sanitize(input, {\n    ALLOWED_TAGS: ['p', 'strong', 'em', 'a', 'ul', 'ol', 'li'],\n    ALLOWED_ATTR: ['href', 'title']\n  })\n});\n\nexport function toTrustedHtml(input: string) {\n  if (!policy) throw new Error('Trusted Types policy unavailable');\n  return policy.createHTML(input);\n}\n```",
+     "CSP fits almost every production web application, especially those handling accounts, payments, or personal data. Report-only fits discovery and major change. Immediate enforcement without inventory does not fit a legacy app with many third parties, because it can break critical functions. Trusted Types fits when target browsers support it and the team is ready to fix DOM sinks. It is a poor side project without a correct sanitizer, because a policy returning raw input creates false confidence.",
+     "A common mistake is adding 'unsafe-inline' and 'unsafe-eval' merely to silence errors, even though both open major XSS paths. Another is allowing an https: wildcard for scripts, letting almost any site provide code. Teams also install CSP through a meta tag and assume every directive behaves like a header; some protections, including frame-ancestors, require an HTTP header. CSP reports may contain sensitive URLs, so the reporting endpoint is security data, not a free-form log.",
+     "CSP and sanitization are layered defense. Angular and sanitizers try to stop dangerous markup entering, CSP limits what may run if something slips through, and Trusted Types make dangerous sinks hard to use accidentally. None replaces server authorization or correct token storage. For performance, a clean CSP also forces the team to know which third-party scripts load, making the security audit double as a bundle and privacy audit.",
+     "Trusted Types in Angular has policies that must be declared precisely. The angular policy is required for Angular to work when enforcement is active. angular#bundler is needed for bundler lazy chunks. angular#unsafe-bypass is added only when the application really uses bypassSecurityTrust*, and its presence is an audit signal that some value is deliberately trusted. angular#unsafe-jit is only for JIT, which must not be the normal production path. An application policy such as app-sanitize must really sanitize, not return the raw string. For Angular inline styles, a per-request nonce can be supplied through ngCspNonce or the CSP_NONCE token; the nonce must be random, unique per response, and unpredictable. CSP should be sent as an HTTP header by the server, starting report-only to find violations, then enforced after legitimate sources are inventoried.",
+     "CSP is not the only security header. Production web applications use HTTPS, then headers such as Strict-Transport-Security help browsers stay on HTTPS, X-Content-Type-Options: nosniff prevents content-type guessing, Referrer-Policy limits URL data leaked to other sites, frame-ancestors or X-Frame-Options reduces clickjacking, and Permissions-Policy restricts unneeded browser features. Headers must be tested on the real server/CDN because a meta tag does not support every directive. Security also covers dependencies: pin versions with a lockfile, run dependency audits in CI, update Angular and libraries regularly, inspect new packages and their install scripts, and do not use a privately modified Angular copy that falls behind security patches. Regular small updates are safer than a huge jump after years.",
+     "Oh, it turns out CSP is not an allowlist written once and forgotten; it is a browser-enforced map of application dependencies. For the exercise, write a strict CSP without unsafe-inline and a Trusted Types policy that sanitizes HTML before DOM insertion. Then check whether every allowed source is truly needed. Permission you cannot explain should not be granted."
+    ]
+   },
+   "example": {
+    "title": "CSP and Trusted Types — example",
+    "code": "const csp=\"default-src 'self'; object-src 'none'; base-uri 'self'\";",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: content security policy membatasi asal pemuatan script. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: content security policy restricts where scripts may load from. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menambahkan unsafe-inline atau unsafe-eval hanya agar error CSP hilang.",
+     "Menyalin policy angular#unsafe-bypass padahal aplikasi tidak memakai bypass.",
+     "Membuat policy Trusted Types yang mengembalikan input mentah.",
+     "Mengabaikan update dependency dan audit supply chain setelah CSP terpasang."
+    ],
+    "en": [
+     "Adding unsafe-inline or unsafe-eval just to silence CSP errors.",
+     "Copying the angular#unsafe-bypass policy when the application uses no bypass.",
+     "Creating a Trusted Types policy that returns raw input.",
+     "Ignoring dependency updates and supply-chain audits after CSP is installed."
+    ]
+   },
+   "task": {
+    "id": "Tulis header keamanan produksi: CSP ketat tanpa unsafe-inline, nonce server untuk style Angular, Trusted Types dengan policy angular, angular#bundler, dan app-sanitize yang benar-benar menyanitasi HTML. Tambahkan HSTS, nosniff, Referrer-Policy, dan Permissions-Policy. Jangan tambahkan angular#unsafe-bypass karena solusi ini tidak memakai bypass.",
+    "en": "Write production security headers: strict CSP without unsafe-inline, a server nonce for Angular styles, Trusted Types with angular, angular#bundler, and an app-sanitize policy that really sanitizes HTML. Add HSTS, nosniff, Referrer-Policy, and Permissions-Policy. Do not add angular#unsafe-bypass because this solution uses no bypass."
+   },
+   "starter": "// No security header is set; inline scripts run anywhere.\nconst policy=\"script-src 'unsafe-inline' *\";",
+   "solution": "export const securityHeaders={\n 'Content-Security-Policy':[\n  \"default-src 'self'\",\n  \"script-src 'self'\",\n  \"style-src 'self' 'nonce-{SERVER_NONCE}'\",\n  \"img-src 'self' data: https://images.example.com\",\n  \"font-src 'self'\",\n  \"connect-src 'self' https://api.example.com\",\n  \"object-src 'none'\",\"base-uri 'self'\",\"frame-ancestors 'none'\",\n  \"require-trusted-types-for 'script'\",\n  \"trusted-types angular angular#bundler app-sanitize\"].join('; '),\n 'Strict-Transport-Security':'max-age=31536000; includeSubDomains',\n 'X-Content-Type-Options':'nosniff',\n 'Referrer-Policy':'strict-origin-when-cross-origin',\n 'Permissions-Policy':'camera=(), microphone=(), geolocation=()'\n};\nexport const sanitizePolicy=window.trustedTypes?.createPolicy('app-sanitize',{\n createHTML:(input:string)=>DOMPurify.sanitize(input,{\n  ALLOWED_TAGS:['p','strong','em','a','ul','ol','li'],\n  ALLOWED_ATTR:['href','title']\n })});\n",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat 'Content-Security-Policy':",
+      "en": "Solution includes 'Content-Security-Policy':"
+     },
+     "kind": "contains",
+     "pattern": "'Content-Security-Policy':"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat require-trusted-types-for 'script'",
+      "en": "Solution includes require-trusted-types-for 'script'"
+     },
+     "kind": "contains",
+     "pattern": "require-trusted-types-for 'script'"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat createPolicy('app-sanitize'",
+      "en": "Solution includes createPolicy('app-sanitize'"
+     },
+     "kind": "contains",
+     "pattern": "createPolicy('app-sanitize'"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat unsafe-inline",
+      "en": "Solution must not contain unsafe-inline"
+     },
+     "kind": "notContains",
+     "pattern": "unsafe-inline"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat object-src 'none'",
+      "en": "Solution includes object-src 'none'"
+     },
+     "kind": "contains",
+     "pattern": "object-src 'none'"
+    },
+    {
+     "label": {
+      "id": "policy Angular dan bundler dinyatakan",
+      "en": "Angular and bundler policies are declared"
+     },
+     "kind": "contains",
+     "pattern": "trusted-types angular angular#bundler app-sanitize"
+    },
+    {
+     "label": {
+      "id": "tidak ada policy unsafe-bypass yang tidak dibutuhkan",
+      "en": "no unneeded unsafe-bypass policy"
+     },
+     "kind": "notContains",
+     "pattern": "angular#unsafe-bypass"
+    },
+    {
+     "label": {
+      "id": "HSTS dan nosniff terpasang",
+      "en": "HSTS and nosniff are set"
+     },
+     "kind": "contains",
+     "pattern": "'X-Content-Type-Options':'nosniff'"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari default-src self, lalu buka hanya sumber yang benar-benar dibutuhkan.",
+     "Policy wajib Angular adalah angular dan angular#bundler; unsafe-bypass hanya bila bypass benar-benar dipakai.",
+     "Nonce dibuat server per respons. Header pendamping: HSTS, nosniff, Referrer-Policy, Permissions-Policy."
+    ],
+    "en": [
+     "Start from default-src self, then open only sources that are truly needed.",
+     "The required Angular policies are angular and angular#bundler; unsafe-bypass only when a bypass is really used.",
+     "The nonce is generated by the server per response. Companion headers: HSTS, nosniff, Referrer-Policy, Permissions-Policy."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 14 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 14 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 89,
+   "title": {
+    "id": "Model Ancaman Penyimpanan Token Auth",
+    "en": "Auth Token Storage Threat Model"
+   },
+   "minVersion": "15",
+   "type": "fix",
+   "xp": 160,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: token yang dapat dibaca JavaScript dapat dicuri melalui XSS",
+     "Menjelaskan: cookie httpOnly menyembunyikan refresh token dari script",
+     "Menjelaskan: access token berumur pendek membatasi dampak kebocoran",
+     "Menjelaskan CSRF/XSRF HttpClient dan batas cookie HttpOnly, Secure, SameSite"
+    ],
+    "en": [
+     "Explain: any token readable by JavaScript is stealable through XSS",
+     "Explain: httpOnly cookies hide refresh tokens from scripts",
+     "Explain: short-lived access tokens limit the blast radius",
+     "Explain HttpClient CSRF/XSRF and HttpOnly, Secure, SameSite cookie limits"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyatanya adalah banyak aplikasi menyimpan access token dan refresh token di localStorage karena mudah: token tetap ada setelah tab ditutup dan dapat dibaca kapan pun. Kemudahan itu juga menjadi kelemahannya. Jika satu celah XSS berhasil, script penyerang berjalan dengan hak halaman yang sama dan dapat membaca token tersebut, lalu memakainya dari tempat lain sampai kedaluwarsa atau dicabut. Model ancaman atau threat model memaksa kita bertanya siapa penyerangnya, apa yang dapat ia capai, dan berapa lama kerusakan berlangsung.",
+     "Istilah access token adalah kredensial berumur pendek untuk memanggil API. Refresh token berumur lebih panjang dan dipakai meminta access token baru. HttpOnly cookie adalah cookie yang tidak dapat dibaca JavaScript, walaupun browser tetap mengirimnya pada request yang sesuai. Secure berarti cookie hanya dikirim lewat HTTPS. SameSite membatasi pengiriman cookie lintas situs dan membantu melawan CSRF, tetapi bukan pengganti token anti-CSRF pada semua desain. Menyimpan access token di memori berarti token hilang saat halaman dimuat ulang dan tidak tersedia sebagai file persisten di browser.",
+     "Cara kerja pola yang lebih aman langkah demi langkah: pengguna login lewat HTTPS, server membuat refresh token, menyimpannya dalam bentuk hash di server, dan mengirimnya sebagai cookie HttpOnly, Secure, SameSite yang sesuai, dengan path sesempit mungkin. Server juga memberi access token berumur pendek, misalnya beberapa menit, yang disimpan Angular hanya di memori. Interceptor menambahkan Authorization header ke API yang dituju. Saat access token kedaluwarsa, aplikasi memanggil endpoint refresh dengan credentials, server memutar refresh token, dan access token baru diterbitkan.",
+     "Contoh profesional berikut menunjukkan sisi Angular tanpa menyimpan token di web storage. Perhatikan withCredentials hanya dipakai untuk endpoint refresh yang memang membutuhkan cookie, dan access token disimpan dalam signal privat di service. Kode ini bukan pengganti desain server; rotasi, pencabutan, deteksi pemakaian ulang refresh token, dan batas sesi harus ditegakkan backend.",
+     "```ts\nimport { HttpClient } from '@angular/common/http';\nimport { Injectable, inject, signal } from '@angular/core';\nimport { tap } from 'rxjs';\n\n@Injectable({ providedIn: 'root' })\nexport class AuthSession {\n  private readonly http = inject(HttpClient);\n  private readonly accessToken = signal<string | null>(null);\n\n  refresh() {\n    return this.http.post<{ accessToken: string }>('/api/auth/refresh', {},\n      { withCredentials: true }).pipe(\n        tap(result => this.accessToken.set(result.accessToken)));\n  }\n\n  authorizationHeader() {\n    const token = this.accessToken();\n    return token ? { Authorization: `Bearer ${token}` } : {};\n  }\n\n  clear() { this.accessToken.set(null); }\n}\n```",
+     "Pola cookie HttpOnly cocok untuk aplikasi web dengan backend yang dapat mengatur cookie dan endpoint refresh. Access token di memori cocok bila aplikasi dapat memulihkan sesi lewat refresh saat dimuat ulang. localStorage tidak cocok untuk refresh token bernilai tinggi, terutama pada aplikasi yang menampilkan konten pengguna atau script pihak ketiga. SessionStorage sedikit lebih sempit umurnya, tetapi tetap dapat dibaca JavaScript pada tab yang sama, jadi bukan solusi XSS. Untuk aplikasi native, penyimpanan aman platform mempunyai model berbeda dan tidak boleh disamakan dengan browser.",
+     "Kesalahan umum pertama adalah mengira enkripsi token di localStorage menyelesaikan masalah, padahal kunci dekripsi juga harus tersedia bagi JavaScript aplikasi. Kesalahan kedua adalah access token berumur berhari-hari sehingga pencurian berdampak lama. Kesalahan ketiga adalah cookie tanpa Secure atau SameSite yang dipikirkan, lalu aplikasi rentan penyadapan atau CSRF. Kesalahan keempat adalah menaruh token di URL, log, analitik, atau pesan error. Kesalahan kelima adalah logout yang hanya menghapus token klien tetapi tidak mencabut refresh token di server.",
+     "Hubungan token dengan XSS dan CSP sangat erat. Sanitization dan CSP mengurangi peluang script penyerang berjalan, HttpOnly mengurangi apa yang dapat dicuri bila script tetap berjalan, dan umur access token pendek membatasi radius ledakan. Namun XSS tetap serius karena penyerang dapat melakukan request dari browser korban selama sesi aktif. Karena itu pertahanan berlapis tetap diperlukan. Dari sisi pengalaman pengguna, refresh yang mulus mencegah logout mengganggu, tetapi kegagalan refresh harus mengarah ke login yang jelas dan dapat diakses keyboard maupun screen reader.",
+     "Karena refresh token berada dalam cookie, CSRF harus dipikirkan secara eksplisit. SameSite yang ketat, pemeriksaan Origin, dan token anti-CSRF untuk request yang mengubah keadaan dapat bekerja bersama sesuai desain domain aplikasi. Rotasi refresh token juga harus mendeteksi pemakaian ulang token lama; pemakaian ulang dapat berarti pencurian, sehingga seluruh keluarga sesi patut dicabut dan pengguna diminta login lagi. Daftar sesi aktif per perangkat memberi pengguna jalan untuk mencabut akses yang tidak dikenal, sesuatu yang tidak dapat diberikan oleh token persisten di localStorage.",
+     "Cookie refresh yang dikirim otomatis browser membawa risiko CSRF: situs jahat dapat memicu request ke aplikasi korban dan browser ikut mengirim cookie. SameSite=Lax atau Strict mengurangi banyak serangan lintas situs, Secure memastikan cookie hanya lewat HTTPS, dan HttpOnly mencegah JavaScript membaca cookie. Ketiganya tidak membuat backend boleh berhenti memeriksa. Untuk request yang mengubah keadaan dengan autentikasi cookie, server dan client memakai pola anti-XSRF: server menetapkan cookie token yang dapat dibaca aplikasi, Angular HttpClient menyalinnya ke header X-XSRF-TOKEN untuk request mutasi yang memenuhi syarat, lalu server membandingkan cookie dan header serta menolak bila tidak cocok. Nama cookie/header dapat diatur dengan withXsrfConfiguration pada provideHttpClient; withNoXsrfProtection hanya dipakai bila desain lain yang setara sudah dibuktikan. Pemeriksaan Origin/Referer di server dapat menjadi lapisan tambahan.",
+     "Interceptor auth juga harus membatasi tujuan token. Authorization hanya ditambahkan ke origin API sendiri yang ada di allowlist, bukan ke semua URL yang kebetulan melewati HttpClient. withCredentials hanya diaktifkan untuk endpoint yang memang membutuhkan cookie, misalnya refresh atau API cookie same-site yang dirancang begitu; mengaktifkannya ke pihak ketiga dapat mengirim kredensial ke tempat yang salah. Logout harus mencabut refresh token/sesi di server, bukan hanya menghapus access token dari memori. Backend tetap memeriksa otorisasi setiap request karena token yang sah hanya membuktikan identitas/sesi, bukan hak atas semua data.",
+     "Oh ternyata, pertanyaan yang benar bukan di mana token paling mudah disimpan, melainkan siapa yang dapat membacanya dan berapa lama token curian tetap berguna. Jembatan ke latihannya: simpan access token hanya di memori, kirim refresh cookie dengan credentials, dan jangan persist token di web storage. Saat menulis solusi, sebutkan juga perlindungan server yang diasumsikan. Kesadaran batas klien dan server itulah yang membuat desain auth enterprise dapat dipercaya."
+    ],
+    "en": [
+     "The real problem is that many applications store access and refresh tokens in localStorage because it is easy: tokens survive tab closure and can be read at any time. That convenience is also the weakness. If one XSS flaw succeeds, attacker script runs with the page's privileges, reads the token, and uses it elsewhere until expiry or revocation. A threat model forces us to ask who the attacker is, what they can reach, and how long the damage lasts.",
+     "An access token is a short-lived credential for calling APIs. A refresh token lives longer and requests a new access token. An HttpOnly cookie cannot be read by JavaScript, although the browser still sends it on appropriate requests. Secure means the cookie travels only over HTTPS. SameSite restricts cross-site cookie sending and helps against CSRF, but does not replace anti-CSRF tokens in every design. Keeping an access token in memory means it disappears on reload and is not a persistent browser file.",
+     "Step by step, the user logs in over HTTPS, the server creates a refresh token, stores its hash server-side, and sends it as an HttpOnly, Secure, appropriately SameSite cookie with the narrowest practical path. The server also returns a short-lived access token, perhaps lasting minutes, which Angular keeps only in memory. An interceptor adds the Authorization header for intended APIs. When the access token expires, the app calls the refresh endpoint with credentials, the server rotates the refresh token, and a new access token is issued.",
+     "The professional example shows the Angular side without persisting tokens in web storage. withCredentials is used for the refresh endpoint that needs the cookie, and the access token lives in a private signal inside a service. This code does not replace server design; rotation, revocation, refresh-token reuse detection, and session limits belong on the backend.",
+     "```ts\nimport { HttpClient } from '@angular/common/http';\nimport { Injectable, inject, signal } from '@angular/core';\nimport { tap } from 'rxjs';\n\n@Injectable({ providedIn: 'root' })\nexport class AuthSession {\n  private readonly http = inject(HttpClient);\n  private readonly accessToken = signal<string | null>(null);\n\n  refresh() {\n    return this.http.post<{ accessToken: string }>('/api/auth/refresh', {},\n      { withCredentials: true }).pipe(\n        tap(result => this.accessToken.set(result.accessToken)));\n  }\n\n  authorizationHeader() {\n    const token = this.accessToken();\n    return token ? { Authorization: `Bearer ${token}` } : {};\n  }\n\n  clear() { this.accessToken.set(null); }\n}\n```",
+     "HttpOnly cookies fit web applications whose backend can set cookies and provide a refresh endpoint. In-memory access tokens fit when the app can restore a session through refresh after reload. localStorage does not fit high-value refresh tokens, especially in apps displaying user content or third-party scripts. sessionStorage is narrower in lifetime but still JavaScript-readable in the same tab, so it is not an XSS solution. Native apps use platform secure storage under a different model and should not be equated with browsers.",
+     "The first common mistake is believing encrypted localStorage solves the problem when the decryption key must also be available to application JavaScript. The second is an access token lasting days, making theft valuable for longer. The third is a cookie without considered Secure and SameSite settings, inviting interception or CSRF. The fourth is placing tokens in URLs, logs, analytics, or error messages. The fifth is logout that deletes only the client token without revoking the refresh token on the server.",
+     "Tokens connect tightly to XSS and CSP. Sanitization and CSP reduce the chance attacker script runs, HttpOnly reduces what can be stolen if it does, and short access-token life limits blast radius. XSS remains serious because an attacker can make requests from the victim browser during an active session, so layered defense is still required. For user experience, smooth refresh avoids disruptive logout, while refresh failure should lead to a clear login reachable by keyboard and screen reader.",
+     "A refresh cookie sent automatically by the browser brings CSRF risk: a malicious site can trigger a request to the victim application and the browser sends the cookie with it. SameSite=Lax or Strict reduces many cross-site attacks, Secure ensures the cookie only travels over HTTPS, and HttpOnly prevents JavaScript from reading it. None of these lets the backend stop checking. For state-changing requests with cookie authentication, server and client use the anti-XSRF pattern: the server sets a token cookie the application can read, Angular HttpClient copies it into the X-XSRF-TOKEN header for qualifying mutating requests, and the server compares cookie and header and rejects mismatches. Cookie/header names can be configured with withXsrfConfiguration in provideHttpClient; withNoXsrfProtection is only for a proven equivalent design. Server Origin/Referer checks can add another layer.",
+     "The auth interceptor must also limit where the token goes. Authorization is added only to your own allowlisted API origin, not to every URL that happens to pass through HttpClient. withCredentials is enabled only for endpoints that really need cookies, such as refresh or a cookie API designed that way; enabling it for third parties can send credentials to the wrong place. Logout must revoke the refresh token/session on the server, not merely clear the access token from memory. The backend still checks authorization on every request because a valid token proves identity/session, not rights to all data.",
+     "Oh, it turns out the right question is not where a token is easiest to store, but who can read it and how long a stolen token remains useful. For the exercise, keep the access token in memory only, send the refresh cookie with credentials, and never persist tokens in web storage. State the assumed server protections too. Awareness of client and server boundaries makes enterprise auth design trustworthy."
+    ]
+   },
+   "example": {
+    "title": "Auth Token Storage Threat Model — example",
+    "code": "return next(req.clone({\n  withCredentials: true,\n  setHeaders: { Authorization: `Bearer ${token}` }\n}));",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: token yang dapat dibaca javascript dapat dicuri melalui xss. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: any token readable by javascript is stealable through xss. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menyimpan refresh token di localStorage atau sessionStorage yang dapat dibaca JavaScript.",
+     "Mengirim Authorization dan withCredentials ke semua origin.",
+     "Mengira HttpOnly menghapus risiko CSRF atau otorisasi backend.",
+     "Logout hanya menghapus token klien tanpa mencabut sesi server."
+    ],
+    "en": [
+     "Storing a refresh token in localStorage or sessionStorage readable by JavaScript.",
+     "Sending Authorization and withCredentials to every origin.",
+     "Assuming HttpOnly removes CSRF risk or backend authorization.",
+     "Logging out by only clearing the client token without revoking the server session."
+    ]
+   },
+   "task": {
+    "id": "Perbaiki penyimpanan token: access token hanya di memori, refresh memakai cookie HttpOnly/Secure/SameSite dari server dengan withCredentials hanya pada endpoint refresh, interceptor hanya mengirim Authorization ke origin API sendiri, dan konfigurasi XSRF HttpClient dinyatakan eksplisit. Jangan simpan token di web storage.",
+    "en": "Fix token storage: keep the access token only in memory, refresh through a server HttpOnly/Secure/SameSite cookie with withCredentials only on the refresh endpoint, send Authorization only to your own API origin, and declare HttpClient XSRF configuration explicitly. Never store tokens in web storage."
+   },
+   "starter": "login(t:string){localStorage.setItem('access_token',t);}",
+   "solution": "import {Injectable, inject} from '@angular/core';\nimport {HttpClient, HttpInterceptorFn, provideHttpClient, withInterceptors, withXsrfConfiguration} from '@angular/common/http';\nimport {tap} from 'rxjs';\n\nconst API_ORIGIN='https://api.example.com';\n\n@Injectable({providedIn:'root'})\nexport class TokenStore{\n private accessToken:string|null=null;\n private http=inject(HttpClient);\n set(token:string){this.accessToken=token;}\n get(){return this.accessToken;}\n clear(){this.accessToken=null;}\n refresh(){\n  return this.http.post<{accessToken:string}>('/api/auth/refresh',{},\n   {withCredentials:true}).pipe(tap(r=>this.set(r.accessToken)));\n }\n}\n\nexport const authInterceptor:HttpInterceptorFn=(req,next)=>{\n const isOwnApi=req.url.startsWith('/api/') ||\n  (()=>{try{return new URL(req.url).origin===API_ORIGIN;}catch{return false;}})();\n if(!isOwnApi) return next(req);\n const token=inject(TokenStore).get();\n return next(req.clone({\n  setHeaders:token?{Authorization:`Bearer ${token}`}:{}}));\n};\n\nexport const httpProviders=[\n provideHttpClient(\n  withInterceptors([authInterceptor]),\n  withXsrfConfiguration({cookieName:'XSRF-TOKEN',headerName:'X-XSRF-TOKEN'}))\n];\n\n// Server sets the refresh cookie: HttpOnly; Secure; SameSite=Lax; Path=/api/auth\nexport const refreshCookiePolicy={httpOnly:true,secure:true,sameSite:'Lax',path:'/api/auth'} as const;\n",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat withCredentials:true",
+      "en": "Solution includes withCredentials:true"
+     },
+     "kind": "contains",
+     "pattern": "withCredentials:true"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat HttpInterceptorFn",
+      "en": "Solution includes HttpInterceptorFn"
+     },
+     "kind": "contains",
+     "pattern": "HttpInterceptorFn"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat private accessToken",
+      "en": "Solution includes private accessToken"
+     },
+     "kind": "contains",
+     "pattern": "private accessToken"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat localStorage.setItem",
+      "en": "Solution must not contain localStorage.setItem"
+     },
+     "kind": "notContains",
+     "pattern": "localStorage.setItem"
+    },
+    {
+     "label": {
+      "id": "cookie refresh httpOnly",
+      "en": "refresh cookie is httpOnly"
+     },
+     "kind": "contains",
+     "pattern": "httpOnly:true"
+    },
+    {
+     "label": {
+      "id": "XSRF HttpClient dikonfigurasi eksplisit",
+      "en": "HttpClient XSRF is configured explicitly"
+     },
+     "kind": "contains",
+     "pattern": "withXsrfConfiguration"
+    },
+    {
+     "label": {
+      "id": "token hanya dikirim ke origin API sendiri",
+      "en": "token is sent only to your own API origin"
+     },
+     "kind": "contains",
+     "pattern": "new URL(req.url).origin===API_ORIGIN"
+    },
+    {
+     "label": {
+      "id": "cookie refresh HttpOnly Secure SameSite",
+      "en": "refresh cookie is HttpOnly Secure SameSite"
+     },
+     "kind": "contains",
+     "pattern": "sameSite:'Lax'"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Access token di memori; refresh token tidak pernah dibaca JavaScript.",
+     "withCredentials hanya untuk refresh. Authorization hanya untuk origin API sendiri.",
+     "Cookie auth butuh pertahanan CSRF: SameSite plus pola XSRF cookie-ke-header yang diverifikasi server."
+    ],
+    "en": [
+     "Access token in memory; JavaScript never reads the refresh token.",
+     "withCredentials only for refresh. Authorization only for your own API origin.",
+     "Cookie auth needs CSRF defence: SameSite plus the server-verified XSRF cookie-to-header pattern."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 15 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 15 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 90,
+   "title": {
+    "id": "BOSS: Perbaikan Audit Performa dan Keamanan",
+    "en": "BOSS: Performance and Security Audit Fix"
+   },
+   "minVersion": "18",
+   "type": "boss",
+   "xp": 300,
+   "minutes": 90,
+   "objectives": {
+    "id": [
+     "Menjelaskan: temuan audit menggabungkan biaya rendering dan risiko injeksi",
+     "Menjelaskan: perbaikan harus menjaga perilaku sambil menghilangkan bahaya",
+     "Menjelaskan: verifikasi membuktikan setiap temuan tertutup",
+     "Menghubungkan XSS, CSP, token, otorisasi backend, dan dependency dalam satu audit"
+    ],
+    "en": [
+     "Explain: audit findings combine rendering cost and injection risk",
+     "Explain: fixes must preserve behavior while removing the hazards",
+     "Explain: verification proves each finding is closed",
+     "Connect XSS, CSP, tokens, backend authorization, and dependencies in one audit"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Boss stage ini meniru audit nyata pada fitur ulasan: daftar terasa lambat, grafik berat ikut dimuat, HTML ulasan pengguna dibypass, dan route fitur masuk bundle awal. Masalahnya bukan satu baris kode, melainkan gabungan biaya render dan risiko injeksi. Perbaikan yang baik harus mempertahankan perilaku yang dilihat pengguna, misalnya ulasan tetap tampil dan grafik tetap dapat dibuka, sambil menghilangkan bahaya. Jika kita hanya membuat checker hijau tetapi mengubah pengalaman atau membuka celah lain, audit sebenarnya belum selesai.",
+     "Istilah audit finding adalah temuan yang dapat ditunjuk buktinya: komponen tanpa OnPush, track memakai indeks, method format di template, bypass HTML, atau impor eager. Remediation adalah perbaikan yang menutup temuan. Verification adalah bukti setelah perbaikan, misalnya profiler, build budget, uji payload aman, dan pemeriksaan route chunk. Dalam pekerjaan enterprise, setiap temuan perlu pemilik, tingkat risiko, dan cara membuktikan penutupan. Tanpa verifikasi, perbaikan hanya klaim yang belum diuji.",
+     "Cara mengerjakannya langkah demi langkah: pertama reproduksi masalah dan catat perilaku yang harus dipertahankan. Kedua, ubah daftar ulasan menjadi OnPush dengan input eksplisit dan track review.id. Ketiga, ganti bypass dengan teks atau sanitization sesuai kebutuhan format. Keempat, defer grafik sampai terlihat atau berinteraksi, dengan placeholder stabil. Kelima, jadikan route ulasan lazy dan periksa chunk hasil build. Terakhir, jalankan uji interaksi, keyboard, dan payload XSS yang aman di lingkungan pengembangan.",
+     "Contoh profesional berikut menggabungkan perbaikan inti dalam satu komponen dan route. Perhatikan bahwa nama penulis selalu teks, badan ulasan dibersihkan, grafik tidak menghalangi daftar, dan route tidak diimpor statis. Dalam proyek nyata, sanitizer dan kebijakan HTML sebaiknya berada di layanan bersama agar konsisten, bukan disalin di setiap fitur.",
+     "```ts\nimport { ChangeDetectionStrategy, Component, SecurityContext, inject, input } from '@angular/core';\nimport { DomSanitizer } from '@angular/platform-browser';\n\n@Component({\n  selector: 'app-reviews', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    @for (review of reviews(); track review.id) {\n      <article><h3>{{ review.author }}</h3>\n        <div [innerHTML]=\"safeBody(review.bodyHtml)\"></div></article>\n    }\n    @defer (on viewport; prefetch on idle) {\n      <app-rating-chart [reviews]=\"reviews()\" />\n    } @placeholder { <div class=\"chart-skeleton\">Grafik ulasan</div> }`\n})\nexport class ReviewsComponent {\n  private readonly sanitizer = inject(DomSanitizer);\n  readonly reviews = input.required<readonly Review[]>();\n  safeBody(html: string) { return this.sanitizer.sanitize(SecurityContext.HTML, html) ?? ''; }\n}\n\nexport const routes = [{\n  path: 'reviews',\n  loadComponent: () => import('./reviews/reviews-page').then(m => m.ReviewsPage)\n}];\n```",
+     "Pendekatan audit menyeluruh cocok ketika temuan saling terkait dalam satu fitur. Ia tidak cocok bila tim mengubah semuanya sekaligus tanpa tes, karena regresi sulit dilacak. Untuk fitur kritis, pecah perbaikan menjadi perubahan kecil yang dapat ditinjau: keamanan dulu, lalu render, lalu pemuatan. OnPush cocok setelah aliran data immutable jelas. @defer cocok untuk grafik bawah. Lazy route cocok untuk fitur yang tidak selalu dibuka. Sanitization cocok untuk HTML terbatas, sedangkan teks biasa tetap pilihan paling aman.",
+     "Kesalahan umum adalah mengoptimalkan bagian yang mudah terlihat tetapi membiarkan bypass HTML karena dianggap bukan performa. Kesalahan lain adalah menambahkan OnPush sambil tetap memutasi array ulasan, sehingga ulasan baru tidak tampil. Ada juga placeholder grafik yang mengubah tinggi halaman dan merusak CLS. Terakhir, tim sering menyatakan selesai setelah build berhasil, padahal belum memeriksa chunk, belum menguji payload, dan belum memastikan fokus keyboard tetap berada pada ulasan yang benar setelah daftar diurutkan.",
+     "Hubungan semua konsep di world ini menjadi jelas. Identitas data membantu OnPush, track, dan pure pipe. Batas fitur membantu lazy route dan budget. Waktu muat diatur preload dan @defer. SSR dan hydration memberi tampilan awal yang hidup. Gambar dan font menentukan pengalaman visual. Sanitization, CSP, Trusted Types, dan token HttpOnly membentuk pertahanan berlapis. Audit yang matang tidak memperlakukan performa dan keamanan sebagai tim terpisah, karena script pihak ketiga yang berat juga memperluas permukaan serangan.",
+     "Buat matriks verifikasi sederhana sebelum menyatakan audit selesai. Untuk setiap temuan tulis bukti awal, perubahan yang dilakukan, dan bukti akhir. Contohnya, bypass HTML dibuktikan dengan pencarian kode dan uji payload, route lazy dibuktikan dengan chunk terpisah, grafik deferred dibuktikan dengan waterfall jaringan, dan OnPush dibuktikan dengan profiler saat daftar berubah. Matriks ini mencegah satu perbaikan menutupi temuan lain dan memudahkan reviewer memahami risiko yang tersisa. Inilah kebiasaan yang membedakan perbaikan audit dari sekadar mengubah kode sampai terlihat meyakinkan.",
+     "Audit keamanan profesional tidak berhenti pada satu innerHTML. Reviewer mencari semua bypassSecurityTrust*, penulisan DOM langsung, template dari input pengguna, URL/resource URL dari data luar, token di web storage, Authorization yang bocor ke origin lain, secret di bundle, log berisi data sensitif, dan guard yang disalahartikan sebagai otorisasi. Setelah kode diperbaiki, lapisan berikutnya adalah CSP/Trusted Types dan security header di server, pertahanan CSRF untuk cookie, otorisasi backend per request, serta audit dependency dan update Angular/library. Setiap temuan harus punya bukti perbaikan: test payload, test interceptor origin, pemeriksaan header, atau hasil audit dependency. Menulis kata aman di komentar bukan bukti.",
+     "Oh ternyata, boss fight bukan soal menghafal lima sintaks, melainkan membuktikan setiap temuan tertutup tanpa merusak perilaku. Jembatan ke latihannya: perbaiki OnPush, tracking id, grafik deferred, HTML ulasan yang dibersihkan, dan route lazy. Setelah solusi ditulis, buat daftar verifikasi singkat untuk dirimu sendiri. Jika setiap temuan mempunyai bukti penutupan, kamu bekerja seperti engineer enterprise, bukan pemburu skor."
+    ],
+    "en": [
+     "This boss stage mirrors a real audit of a reviews feature: the list feels slow, a heavy chart loads immediately, user review HTML is bypassed, and the feature route sits in the initial bundle. The problem is not one line; it combines rendering cost and injection risk. A good fix preserves visible behavior, such as reviews still displaying and the chart still opening, while removing hazards. Making a checker green while changing the experience or opening another hole does not finish the audit.",
+     "An audit finding is evidence you can point to: a component without OnPush, index tracking, a formatting method in the template, an HTML bypass, or an eager import. Remediation is the fix that closes the finding. Verification is proof after the fix, such as a profiler trace, bundle budget, safe payload test, and route chunk inspection. In enterprise work, every finding needs an owner, risk level, and a way to prove closure. Without verification, a fix is only an untested claim.",
+     "Work step by step: first reproduce the problem and record behavior that must be preserved. Second, make the review list OnPush with explicit inputs and track review.id. Third, replace the bypass with text or sanitization according to formatting needs. Fourth, defer the chart until viewport or interaction, with a stable placeholder. Fifth, lazy-load the reviews route and inspect the built chunk. Finally, test interaction, keyboard use, and safe XSS payloads in development.",
+     "The professional example combines the core fixes in one component and route. Author names are always text, review bodies are cleaned, the chart does not block the list, and the route is not statically imported. In a real project, sanitizer policy should live in a shared service for consistency rather than being copied into every feature.",
+     "```ts\nimport { ChangeDetectionStrategy, Component, SecurityContext, inject, input } from '@angular/core';\nimport { DomSanitizer } from '@angular/platform-browser';\n\n@Component({\n  selector: 'app-reviews', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `@for (review of reviews(); track review.id) {\n      <article><h3>{{ review.author }}</h3>\n      <div [innerHTML]=\"safeBody(review.bodyHtml)\"></div></article>\n    }\n    @defer (on viewport; prefetch on idle) {\n      <app-rating-chart [reviews]=\"reviews()\" />\n    } @placeholder { <div class=\"chart-skeleton\">Review chart</div> }`\n})\nexport class ReviewsComponent {\n  private readonly sanitizer = inject(DomSanitizer);\n  readonly reviews = input.required<readonly Review[]>();\n  safeBody(html: string) { return this.sanitizer.sanitize(SecurityContext.HTML, html) ?? ''; }\n}\n\nexport const routes = [{\n  path: 'reviews',\n  loadComponent: () => import('./reviews/reviews-page').then(m => m.ReviewsPage)\n}];\n```",
+     "A whole-feature audit fits when findings are connected. It does not fit changing everything at once without tests, because regressions become hard to trace. For critical features, split remediation into reviewable changes: security first, then rendering, then loading. OnPush fits after immutable data flow is clear. @defer fits the lower chart. A lazy route fits a feature not always opened. Sanitization fits limited HTML, while plain text remains the safest choice.",
+     "A common mistake is optimizing the visible parts while leaving an HTML bypass because it is not performance. Another is adding OnPush while mutating the reviews array, so new reviews do not appear. A chart placeholder can also change page height and damage CLS. Finally, teams declare victory after a successful build without inspecting chunks, testing payloads, or confirming keyboard focus stays on the correct review after sorting.",
+     "Every concept in this world connects. Data identity helps OnPush, track, and pure pipes. Feature boundaries help lazy routes and budgets. Preload and @defer control loading time. SSR and hydration provide a living initial display. Images and fonts shape visual experience. Sanitization, CSP, Trusted Types, and HttpOnly tokens form layered defense. A mature audit does not separate performance and security teams, because a heavy third-party script also expands the attack surface.",
+     "A professional security audit does not stop at one innerHTML. Reviewers search for every bypassSecurityTrust*, direct DOM writes, templates built from user input, URLs/resource URLs from external data, tokens in web storage, Authorization leaking to other origins, secrets in the bundle, logs containing sensitive data, and guards mistaken for authorization. After code fixes, the next layers are CSP/Trusted Types and server security headers, CSRF defence for cookies, backend authorization per request, and dependency audits plus Angular/library updates. Every finding needs proof of repair: a payload test, an interceptor-origin test, a header check, or dependency-audit results. Writing the word safe in a comment is not proof.",
+     "Oh, it turns out the boss fight is not memorizing five syntaxes; it is proving every finding is closed without breaking behavior. For the exercise, fix OnPush, id tracking, the deferred chart, sanitized review HTML, and the lazy route. Then write a short verification list for yourself. If every finding has closure evidence, you are working like an enterprise engineer rather than chasing a score."
+    ]
+   },
+   "example": {
+    "title": "BOSS: Performance and Security Audit Fix — example",
+    "code": "@defer(on viewport){<app-chart/>}@placeholder{<p>Chart</p>}",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: temuan audit menggabungkan biaya rendering dan risiko injeksi. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: audit findings combine rendering cost and injection risk. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memperbaiki innerHTML tetapi membiarkan bypass, token storage, atau secret di bundle.",
+     "Menganggap CSP menggantikan sanitization dan otorisasi backend.",
+     "Menutup temuan audit tanpa test atau bukti header/dependency."
+    ],
+    "en": [
+     "Fixing innerHTML while leaving a bypass, token storage, or a bundle secret.",
+     "Assuming CSP replaces sanitization and backend authorization.",
+     "Closing audit findings without tests or header/dependency evidence."
+    ]
+   },
+   "task": {
+    "id": "Pertarungan boss: perbaiki semua temuan audit di fitur ulasan — OnPush, tracking id, chart tertunda, HTML ulasan tersanitasi, dan route lazy.",
+    "en": "Boss fight: fix every audit finding in the reviews feature — OnPush, id tracking, deferred chart, sanitized review HTML, and a lazy route."
+   },
+   "starter": "@Component({template:`@for(r of reviews;track $index){<div [innerHTML]=r.body></div>}<app-chart/>`})\nexport class ReviewsComponent{reviews:any[]=[];}",
+   "solution": "import {ChangeDetectionStrategy,Component,inject,input,computed} from '@angular/core';\nimport {DomSanitizer} from '@angular/platform-browser';\nimport {SecurityContext} from '@angular/core';\nexport const reviewsRoute={path:'reviews',loadComponent:()=>import('./reviews.component').then(m=>m.ReviewsComponent)};\n@Component({selector:'app-reviews',standalone:true,imports:[ChartComponent],\n changeDetection:ChangeDetectionStrategy.OnPush,\n template:`@for(r of reviews();track r.id){<article [innerHTML]=\"clean(r.body)\"></article>}`\n +`@defer(on viewport; prefetch on idle){<app-chart/>}@placeholder{<p>Chart</p>}`})\nexport class ReviewsComponent{\n private sanitizer=inject(DomSanitizer);\n reviews=input.required<Review[]>();\n clean(body:string){return this.sanitizer.sanitize(SecurityContext.HTML,body);}}",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat ChangeDetectionStrategy.OnPush",
+      "en": "Solution includes ChangeDetectionStrategy.OnPush"
+     },
+     "kind": "contains",
+     "pattern": "ChangeDetectionStrategy.OnPush"
+    },
+    {
+     "label": {
+      "id": "Solusi cocok dengan pola track\\s+r\\.id",
+      "en": "Solution matches pattern track\\s+r\\.id"
+     },
+     "kind": "regex",
+     "pattern": "track\\s+r\\.id"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat @defer(on viewport",
+      "en": "Solution includes @defer(on viewport"
+     },
+     "kind": "contains",
+     "pattern": "@defer(on viewport"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat sanitize(SecurityContext.HTML",
+      "en": "Solution includes sanitize(SecurityContext.HTML"
+     },
+     "kind": "contains",
+     "pattern": "sanitize(SecurityContext.HTML"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat loadComponent",
+      "en": "Solution includes loadComponent"
+     },
+     "kind": "contains",
+     "pattern": "loadComponent"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat track $index",
+      "en": "Solution must not contain track $index"
+     },
+     "kind": "notContains",
+     "pattern": "track $index"
+    },
+    {
+     "label": {
+      "id": "tidak ada bypassSecurityTrust pada solusi boss",
+      "en": "no bypassSecurityTrust in the boss solution"
+     },
+     "kind": "notContains",
+     "pattern": "bypassSecurityTrust"
+    },
+    {
+     "label": {
+      "id": "tidak ada penulisan DOM langsung berbahaya",
+      "en": "no dangerous direct DOM writes"
+     },
+     "kind": "regex",
+     "pattern": "^(?![\\s\\S]*(nativeElement\\.innerHTML|document\\.write))[\\s\\S]*$"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: OnPush.",
+     "Ingat detail kunci: Audit menemukan change detection default, tracking index, chart eager, dan innerHTML mentah dalam satu fitur.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: OnPush.",
+     "Remember the key detail: The audit found default change detection, index tracking, an eager chart, and raw innerHTML in one feature.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 18 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 18 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  }
+ ]
+}

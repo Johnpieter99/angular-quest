@@ -1,0 +1,1332 @@
+{
+ "world": {
+  "id": 3,
+  "title": {
+   "id": "Services, Dependency Injection, dan HTTP",
+   "en": "Services, Dependency Injection, and HTTP"
+  },
+  "description": {
+   "id": "Bangun data layer Angular yang layak produksi: service singleton, token dan provider, HttpClient bertipe, interceptor, retry dengan backoff, caching, konfigurasi, dan alur refresh token.",
+   "en": "Build a production-worthy Angular data layer: singleton services, tokens and providers, typed HttpClient, interceptors, retry with backoff, caching, configuration, and the token refresh flow."
+  }
+ },
+ "stages": [
+  {
+   "id": 21,
+   "title": {
+    "id": "Injectable providedIn root: satu instance untuk seluruh aplikasi",
+    "en": "Injectable providedIn root: one instance for the whole app"
+   },
+   "minVersion": 7,
+   "type": "fix",
+   "xp": 110,
+   "minutes": 18,
+   "objectives": {
+    "id": [
+     "Menjelaskan arti providedIn: 'root' dan kapan instance dibuat",
+     "Memperbaiki service yang terdaftar ganda di providers komponen",
+     "Memakai inject() dan constructor injection dengan benar"
+    ],
+    "en": [
+     "Explain what providedIn: 'root' means and when the instance is created",
+     "Fix a service registered twice in component providers",
+     "Use inject() and constructor injection correctly"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Bayangkan aplikasi toko: badge keranjang di header menunjukkan 0, tetapi halaman keranjang berisi tiga barang. Pengguna tidak salah klik; yang salah adalah jumlah instance CartService. Header dan halaman ternyata memegang object berbeda, sehingga perubahan pada satu object tidak terlihat oleh object lain. Inilah masalah nyata yang diselesaikan dependency injection (DI), yaitu pola di mana Angular yang membuat dan menyerahkan object yang dibutuhkan class, bukan class itu membuat sendiri dengan new. Dengan DI, kita bisa mengatur siapa membuat instance, berapa banyak, dan berapa lama instance itu hidup.",
+     "Decorator @Injectable({ providedIn: 'root' }) mendaftarkan class sebagai provider di root injector. Injector adalah wadah yang menyimpan resep pembuatan object dan instance yang sudah dibuat. Kata 'root' berarti resep itu ditaruh di injector paling atas aplikasi. Saat komponen pertama meminta CartService, Angular membuat satu instance, menyimpannya, lalu permintaan berikutnya dari komponen mana pun menerima instance yang sama. Pola satu instance bersama ini disebut singleton. Perhatikan urutannya: instance dibuat malas (lazy) pada injeksi pertama, bukan otomatis saat bootstrap. Jadi service yang belum pernah dipakai belum menjalankan constructor-nya, dan biaya pembuatannya tidak membebani layar awal.",
+     "Contoh CartService memperlihatkan kenapa singleton terasa manfaatnya. Field items adalah signal<string[]> yang menyimpan daftar barang. Method add memakai items.update(...) dan membuat array baru dengan spread, bukan mendorong isi array lama, supaya perubahan state mudah dilacak dan pembaca signal mendapat nilai baru. Karena header dan halaman keranjang menginjeksi instance yang sama, keduanya membaca signal yang sama persis. Header bisa menampilkan items().length sebagai badge, halaman keranjang menampilkan daftarnya, dan keduanya sinkron tanpa event bus, tanpa variabel global, dan tanpa komponen saling mengenal. Service menjadi pemilik state bersama; komponen cukup menampilkan dan meminta perubahan lewat method.",
+     "providedIn: 'root' juga membuat service tree-shakeable. Artinya, bila tidak ada kode yang menginjeksi service itu, bundler boleh membuangnya dari bundle akhir karena tidak ada pendaftaran manual yang memaksanya ikut. Ini berbeda dengan mendaftarkan service di providers pada module atau komponen secara membabi buta: pendaftaran seperti itu mudah membuat class tetap terbawa dan, yang lebih berbahaya, mengubah cakupan instance. Aturan praktisnya, service yang memang dipakai bersama aplikasi — sesi login, keranjang, cache kategori, klien API — cukup didaftarkan sekali lewat providedIn root dan tidak perlu disebut lagi di providers mana pun.",
+     "Kesalahan klasik justru menambahkan service yang sama ke array providers milik komponen. Angular memakai injector bertingkat: injector komponen adalah anak dari injector di atasnya. Bila komponen mendaftarkan CartService sendiri, injector anak itu membuat instance baru khusus untuk komponen tersebut dan anak-anaknya, menutupi (shadowing) instance root. Akibatnya state terpecah: satu bagian aplikasi menulis ke keranjang A, bagian lain membaca keranjang B. Bug seperti ini tampak acak karena kode terlihat benar di setiap file. Providers lokal bukan selalu salah; ia tepat bila kamu memang sengaja ingin state terpisah per komponen, misalnya wizard beberapa langkah, editor yang bisa dibuka berkali-kali, atau state formulir yang harus mati bersama komponennya. Instance lokal juga dibersihkan saat komponen dihancurkan, sedangkan singleton root hidup selama aplikasi hidup — alasan lain untuk tidak menaruh state sementara yang besar di root.",
+     "Cara mengambil service ada dua gaya. Constructor injection adalah cara klasik: constructor(private cart: CartService) {} dan Angular membaca tipe parameter sebagai token yang dicari. Cara ini bekerja di semua versi Angular yang dibahas di quest ini. Fungsi inject() yang tersedia sejak Angular 14 menulis hal yang sama sebagai field: private readonly cart = inject(CartService);. inject() hanya boleh dipanggil dalam injection context, yaitu saat Angular sedang membangun object — field initializer, constructor, factory provider, atau guard fungsional. Memanggil inject() di dalam event handler atau method biasa akan gagal karena konteks itu sudah lewat; simpan hasil injeksi di field sejak awal. Keduanya mengambil instance yang sama dari injector yang sama, jadi pilih gaya yang konsisten dalam satu file atau satu tim.",
+     "Singleton juga memudahkan pengujian. Karena komponen tidak membuat service sendiri, test dapat mengganti provider dengan versi palsu (mock) lewat TestBed.configureTestingModule({ providers: [{ provide: CartService, useValue: fakeCart }] }). Komponen tidak berubah sama sekali, tetapi perilakunya bisa diuji tanpa state asli. Ini hubungan penting antara DI dan desain yang sehat: ketergantungan dinyatakan terang-terangan, bukan disembunyikan lewat new atau variabel global. Sebaliknya, singleton bukan tempat sampah global; jangan menaruh semua hal di satu service raksasa. Pisahkan tanggung jawab — SessionService mengurus token, CartService mengurus keranjang — supaya tiap singleton punya alasan hidup yang jelas.",
+     "Oh ternyata, providedIn: 'root' bukan sekadar hiasan decorator: ia menentukan di injector mana resep ditaruh, dan dari situlah jumlah instance ditentukan. Satu pendaftaran di root berarti satu instance bersama yang dibuat saat pertama dibutuhkan dan bisa dibuang bundler bila tak terpakai. Latihan berikutnya mempraktikkan persis diagnosis ini: SessionService harus menjadi singleton root, pendaftaran ganda di providers komponen dihapus, dan komponen mengambilnya dengan inject(). Saat mengerjakan, tanyakan pada tiap baris providers: apakah aku sengaja ingin instance terpisah, atau ini sisa kebiasaan yang memecah state?"
+    ],
+    "en": [
+     "Picture a shop app where the cart badge in the header shows 0 while the cart page lists three items. The user did nothing wrong; the number of CartService instances is wrong. Header and page hold different objects, so a change written to one object is invisible to the other. Dependency injection (DI) solves exactly this: Angular creates and hands over the objects a class needs instead of the class constructing them itself with new. DI lets us control who creates an instance, how many exist, and how long each one lives.",
+     "The decorator @Injectable({ providedIn: 'root' }) registers the class as a provider in the root injector. An injector stores recipes for building objects plus the instances it has already built. The word 'root' places that recipe in the application's top injector. When the first component asks for CartService, Angular builds one instance, caches it, and every later request from any component receives that same instance — a singleton. Creation is lazy: it happens on first injection, not automatically at bootstrap, so an unused service never runs its constructor and does not tax the first screen.",
+     "The CartService example shows why that matters. Its items field is a signal<string[]> holding the cart contents, and add uses items.update(...) with a spread to produce a new array instead of mutating the old one, so state changes stay traceable and signal readers see fresh values. Because header and cart page inject the same instance, they read the very same signal. The header can render items().length as a badge while the cart page renders the list, and both stay in sync with no event bus, no global variable, and no components knowing about each other. The service owns shared state; components display it and request changes through methods.",
+     "providedIn: 'root' also keeps the service tree-shakeable: if nothing injects it, the bundler may drop it from the final bundle because no manual registration forces it in. Registering services in component or module providers by habit is worse twice over — the class is dragged along, and the instance scope silently changes. As a rule, anything genuinely shared across the app — login session, cart, category cache, API client — is registered once through providedIn root and never repeated in any providers array.",
+     "The classic bug is adding that same service to a component's providers array. Injectors form a tree, and a component injector is a child of the one above it. Registering CartService there makes the child injector build a fresh instance for that component and its children, shadowing the root instance. State splits: one part of the app writes to cart A while another reads cart B, and the failure looks random because every file reads correctly in isolation. Local providers are not always wrong; they fit when separate per-component state is deliberate, such as a multi-step wizard, an editor opened several times, or form state that should die with its component. A local instance is cleaned up when the component is destroyed, while a root singleton lives as long as the app — another reason not to park large temporary state in root.",
+     "There are two ways to obtain the service. Constructor injection is the classic form, constructor(private cart: CartService) {}, where Angular reads the parameter type as the token to look up; it works across every Angular version in this quest. The inject() function, available since Angular 14, writes the same thing as a field: private readonly cart = inject(CartService);. inject() only works inside an injection context — while Angular is constructing an object, meaning field initializers, constructors, provider factories, or functional guards. Calling it inside an event handler fails because that context has passed; store the injected value in a field up front. Both styles fetch the same instance from the same injector, so pick one consistently per file or team.",
+     "Singletons also make testing easier. Because components never construct their own services, a test can swap the provider for a fake through TestBed.configureTestingModule({ providers: [{ provide: CartService, useValue: fakeCart }] }). The component stays untouched while its behavior is exercised without real state. That is the deeper link between DI and healthy design: dependencies are declared openly instead of hidden behind new or globals. A singleton is still not a global junk drawer, though. Keep responsibilities separate — SessionService owns the token, CartService owns the cart — so each singleton has a clear reason to exist.",
+     "So providedIn: 'root' is not decorator decoration; it decides which injector holds the recipe, and that decision fixes how many instances exist. One root registration means one shared instance, created on first need and removable by the bundler when unused. The exercise applies this diagnosis directly: SessionService must become a root singleton, the duplicate component registration must go, and the component must obtain it with inject(). While working, ask of every providers entry: do I deliberately want a separate instance, or is this leftover habit splitting my state?"
+    ]
+   },
+   "example": {
+    "title": "CartService singleton",
+    "code": "import { Injectable, signal } from '@angular/core';\n\n@Injectable({ providedIn: 'root' })\nexport class CartService {\n  readonly items = signal<string[]>([]);\n  add(item: string): void {\n    this.items.update(list => [...list, item]);\n  }\n}",
+    "explain": {
+     "id": "providedIn root membuat CartService singleton; signal items dibaca semua komponen yang menginjeksinya, jadi badge header dan halaman keranjang selalu sinkron.",
+     "en": "providedIn root makes CartService a singleton; every injecting component reads the same items signal, so the header badge and cart page always stay in sync."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menambah service root ke providers komponen sehingga state terpecah dua instance",
+     "Menganggap constructor service jalan saat bootstrap, padahal lazy saat injeksi pertama",
+     "Memanggil inject() di dalam method event handler, bukan konteks injeksi"
+    ],
+    "en": [
+     "Adding a root service to component providers so state splits into two instances",
+     "Assuming the service constructor runs at bootstrap, when it is lazy on first injection",
+     "Calling inject() inside an event handler method instead of an injection context"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki kode: SessionService harus singleton root (providedIn: 'root'), hapus pendaftaran ganda di providers komponen, dan komponen mengambilnya dengan inject(). Service menyimpan token lewat signal dan method setToken/clearToken.",
+    "en": "Fix the code: SessionService must be a root singleton (providedIn: 'root'), remove the duplicate registration in component providers, and let the component obtain it with inject(). The service stores the token in a signal with setToken/clearToken methods."
+   },
+   "starter": "import { Component, Injectable, signal } from '@angular/core';\n\n@Injectable()\nexport class SessionService {\n  readonly token = signal<string | null>(null);\n  // TODO: setToken and clearToken\n}\n\n@Component({\n  selector: 'app-header',\n  standalone: true,\n  providers: [SessionService],\n  template: '<p>Header</p>'\n})\nexport class HeaderComponent {\n  // TODO: inject SessionService\n}",
+   "solution": "import { Component, Injectable, inject, signal } from '@angular/core';\n\n@Injectable({ providedIn: 'root' })\nexport class SessionService {\n  readonly token = signal<string | null>(null);\n\n  setToken(value: string): void {\n    this.token.set(value);\n  }\n\n  clearToken(): void {\n    this.token.set(null);\n  }\n}\n\n@Component({\n  selector: 'app-header',\n  standalone: true,\n  template: '<p>{{ session.token() ? \"Signed in\" : \"Guest\" }}</p>'\n})\nexport class HeaderComponent {\n  readonly session = inject(SessionService);\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "providedIn root terdaftar",
+      "en": "providedIn root registered"
+     },
+     "kind": "contains",
+     "pattern": "providedIn: 'root'"
+    },
+    {
+     "label": {
+      "id": "token signal dan setToken",
+      "en": "token signal and setToken"
+     },
+     "kind": "regex",
+     "pattern": "signal<string \\| null>\\(null\\);[\\s\\S]*setToken\\(value: string\\)"
+    },
+    {
+     "label": {
+      "id": "setToken mengeset signal",
+      "en": "setToken sets the signal"
+     },
+     "kind": "contains",
+     "pattern": "this.token.set(value)"
+    },
+    {
+     "label": {
+      "id": "clearToken mengosongkan",
+      "en": "clearToken clears it"
+     },
+     "kind": "contains",
+     "pattern": "this.token.set(null)"
+    },
+    {
+     "label": {
+      "id": "komponen memakai inject()",
+      "en": "component uses inject()"
+     },
+     "kind": "contains",
+     "pattern": "inject(SessionService)"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Ubah @Injectable() kosong menjadi @Injectable({ providedIn: 'root' }).",
+     "Hapus providers: [SessionService] dari komponen agar tidak ada instance kedua.",
+     "Field komponen: readonly session = inject(SessionService);"
+    ],
+    "en": [
+     "Change the empty @Injectable() to @Injectable({ providedIn: 'root' }).",
+     "Remove providers: [SessionService] from the component so no second instance exists.",
+     "Component field: readonly session = inject(SessionService);"
+    ]
+   },
+   "versionNote": {
+    "id": "providedIn root ada sejak Angular 6; inject() sejak Angular 14, constructor injection bekerja di Angular 7-21.",
+    "en": "providedIn root exists since Angular 6; inject() since Angular 14, constructor injection works in Angular 7-21."
+   }
+  },
+  {
+   "id": 22,
+   "title": {
+    "id": "InjectionToken: menyuntik nilai yang bukan class",
+    "en": "InjectionToken: injecting values that are not classes"
+   },
+   "minVersion": 7,
+   "type": "complete",
+   "xp": 120,
+   "minutes": 20,
+   "objectives": {
+    "id": [
+     "Membuat InjectionToken bertipe untuk konfigurasi dan string",
+     "Menyediakan nilai token lewat providers dengan useValue",
+     "Menginjeksi token dengan @Inject atau inject() dan opsi optional"
+    ],
+    "en": [
+     "Create a typed InjectionToken for configuration and strings",
+     "Provide a token value through providers with useValue",
+     "Inject a token with @Inject or inject() and the optional option"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Service bisa diinjeksi karena class-nya sendiri menjadi alamat pencarian. Tetapi bagaimana menyuntikkan alamat API berupa string 'https://api.example.com', boolean fitur, atau object konfigurasi? Nilai-nilai itu tidak punya class. Menulis constructor(private apiUrl: string) tidak menolong, karena Angular tidak tahu string yang mana yang kamu maksud — ada ribuan string di aplikasi. Masalah nyata ini muncul di hampir semua proyek: URL API berbeda antara staging dan production, ukuran halaman bawaan, atau flag fitur yang harus bisa diganti saat pengujian tanpa mengubah kode service.",
+     "Jawabannya adalah InjectionToken. Di balik layar, dependency injection Angular bekerja dengan token sebagai kunci: injector menyimpan peta dari token ke resep pembuatan nilai. Class adalah token bagi dirinya sendiri, sedangkan InjectionToken<T> adalah kunci buatanmu untuk nilai yang bukan class. Generic T menyatakan tipe nilai yang akan diterima, sehingga inject(API_URL) diketahui TypeScript sebagai string, bukan any. Argumen pertama adalah deskripsi, misalnya 'API_URL'; deskripsi itu muncul di pesan error supaya kamu tahu token mana yang tidak ditemukan penyedianya. Penting: identitas token adalah object-nya sendiri, bukan teks deskripsinya. Dua InjectionToken dengan deskripsi sama tetap dua kunci berbeda, jadi token harus dibuat sekali dan diimpor dari satu tempat.",
+     "Contoh stage ini membuat token APP_CONFIG bertipe interface AppConfig dengan field apiUrl dan pageSize. Interface di TypeScript hilang saat runtime, jadi interface tidak bisa menjadi token; InjectionToken<AppConfig> menjembatani dunia tipe dan dunia runtime. Opsi factory pada konstruktor token memberi nilai bawaan: factory: () => ({ apiUrl: '/api', pageSize: 20 }). Dengan factory itu, token sudah punya penyedia bawaan di root, dan aplikasi bisa menimpanya bila perlu. Tanpa factory, kamu wajib mendaftarkan provider sendiri, misalnya { provide: API_URL, useValue: 'https://api.example.com' } di ApplicationConfig. Bila tidak ada provider dan tidak ada factory, Angular melempar NullInjectorError saat nilai pertama kali diminta — error runtime, bukan error compile, jadi token tanpa penyedia adalah bug yang baru ketahuan saat fitur dibuka.",
+     "Mengambil nilai token mengikuti pola yang sama seperti service. Dengan inject(): private readonly apiUrl = inject(API_URL);. Dengan constructor, kamu perlu decorator @Inject karena tipe parameter saja tidak cukup memberi tahu tokennya: constructor(@Inject(API_URL) private apiUrl: string) {}. Ada juga opsi optional: inject(API_URL, { optional: true }) mengembalikan null bila tidak ada provider, cocok untuk konfigurasi yang memang boleh kosong, misalnya token analytics yang hanya ada di production. Gunakan optional dengan sadar; ia mengubah error keras yang jelas menjadi null yang harus kamu tangani di semua tempat pemakaian. Untuk konfigurasi wajib seperti URL API, membiarkan error muncul lebih aman daripada aplikasi berjalan dengan alamat kosong.",
+     "Token juga bisa didaftarkan di level route atau komponen untuk menimpa nilai root pada subtree tertentu. Misalnya halaman admin memakai pageSize 50 sedangkan aplikasi lain 20: daftarkan provider APP_CONFIG khusus di route admin, dan komponen di bawahnya menerima nilai itu, sementara bagian lain tetap memakai nilai root. Mekanisme penimpaan ini sama dengan shadowing pada service, tetapi untuk konfigurasi ia justru fitur yang berguna. Hal yang sama membuat pengujian mudah: test menyediakan { provide: API_URL, useValue: 'http://test.local' } dan service yang diuji tidak pernah menyentuh server sungguhan. Konfigurasi yang disuntikkan jauh lebih sehat daripada mengimpor konstanta global dari file environment di mana-mana, karena titik penggantiannya satu dan jelas.",
+     "Kesalahan umum pertama adalah memakai string mentah sebagai token, seperti { provide: 'API_URL', useValue: ... }. String mudah bertabrakan dengan token string lain, tidak membawa tipe, dan salah ketik satu huruf menghasilkan NullInjectorError yang membingungkan. Kesalahan kedua adalah mengubah object konfigurasi hasil injeksi, misalnya config.pageSize = 100 di satu komponen. Karena object yang sama dibagikan ke semua pemakai, perubahan itu bocor ke mana-mana. Perlakukan konfigurasi sebagai hanya-baca: tandai field interface dengan readonly, dan bila perlu bekukan object-nya. Kesalahan ketiga adalah membuat token baru di banyak file dengan deskripsi sama lalu heran kenapa provider tidak ditemukan; ingat, yang dicocokkan adalah identitas object token.",
+     "Kapan token tidak diperlukan? Bila nilai itu memang perilaku yang punya method dan state, buatlah service class biasa — token untuk data dan konfigurasi, class untuk perilaku. Token juga berlebihan untuk konstanta yang benar-benar tetap dan tidak pernah diganti per lingkungan atau per test; konstanta biasa cukup. Sebaliknya, token sangat cocok untuk membungkus hal-hal global browser seperti window atau localStorage agar bisa diganti di test dan aman di server-side rendering, serta untuk daftar plugin yang akan kamu temui pada stage provider multi. Hubungannya dengan stage sebelumnya: providedIn root mendaftarkan class, sedangkan token mendaftarkan nilai; keduanya bermuara di injector yang sama.",
+     "Oh ternyata, injector tidak mencari berdasarkan nama atau tipe semata, melainkan berdasarkan token sebagai kunci identitas. Class kebetulan bisa menjadi kuncinya sendiri; nilai lain butuh InjectionToken bertipe. Di latihan, kamu membuat InjectionToken<string> bernama API_URL, menyediakan nilainya lewat useValue di appConfig, lalu ProductService menginjeksinya untuk membangun endpoint produk. Perhatikan tiga bagiannya — definisi token, pendaftaran provider, dan titik injeksi — karena bug token hampir selalu berarti salah satu dari tiga bagian itu hilang atau menunjuk object yang berbeda."
+    ],
+    "en": [
+     "A service can be injected because its class doubles as the lookup address. But how do you inject an API address such as the string 'https://api.example.com', a feature flag, or a configuration object? Those values have no class. Writing constructor(private apiUrl: string) does not help, because Angular cannot tell which of the thousands of strings in the app you mean. This problem appears in nearly every project: the API URL differs between staging and production, a default page size must be configurable, or a feature flag needs swapping in tests without touching service code.",
+     "The answer is InjectionToken. Under the hood, Angular dependency injection works with tokens as keys: the injector keeps a map from token to the recipe that produces a value. A class is its own token, while InjectionToken<T> is a key you mint for values that are not classes. The generic T declares the type you will receive, so inject(API_URL) is known to TypeScript as a string rather than any. The first argument is a description such as 'API_URL', which shows up in error messages so you can see which token had no provider. Crucially, a token's identity is the object itself, not its description text. Two InjectionTokens with the same description are still different keys, so a token must be created once and imported from a single place.",
+     "This stage's example creates an APP_CONFIG token typed with an AppConfig interface holding apiUrl and pageSize. Interfaces vanish at runtime, so an interface cannot serve as a token; InjectionToken<AppConfig> bridges the type world and the runtime world. The factory option in the token constructor supplies a default value: factory: () => ({ apiUrl: '/api', pageSize: 20 }). With that factory the token already has a root-level provider, which the app may override when needed. Without a factory you must register a provider yourself, for example { provide: API_URL, useValue: 'https://api.example.com' } in ApplicationConfig. If neither exists, Angular throws a NullInjectorError the first time the value is requested — a runtime failure, not a compile error, so a provider-less token is a bug that only surfaces when the feature is opened.",
+     "Reading a token value follows the same patterns as services. With inject(): private readonly apiUrl = inject(API_URL);. In a constructor you need the @Inject decorator, because the parameter type alone does not identify the token: constructor(@Inject(API_URL) private apiUrl: string) {}. There is also an optional flag: inject(API_URL, { optional: true }) returns null when no provider exists, which suits configuration that may legitimately be absent, such as an analytics token present only in production. Use optional deliberately; it trades a loud, clear error for a null you must handle at every call site. For mandatory configuration like an API URL, letting the error surface is safer than running with an empty address.",
+     "A token can also be provided at route or component level to override the root value for one subtree. If the admin area uses pageSize 50 while the rest of the app uses 20, register a dedicated APP_CONFIG provider on the admin route and components below it receive that value while everything else keeps the root one. This shadowing mechanism is the same one that splits service state when misused, but for configuration it is a genuine feature. It also makes testing easy: a test provides { provide: API_URL, useValue: 'http://test.local' } and the service under test never touches a real server. Injected configuration is far healthier than importing a global environment constant everywhere, because the replacement point is single and explicit.",
+     "The first common mistake is using a raw string as the token, such as { provide: 'API_URL', useValue: ... }. Strings collide easily, carry no type, and a one-letter typo produces a confusing NullInjectorError. The second is mutating an injected config object, for instance config.pageSize = 100 inside one component; since the same object is shared by every consumer, the change leaks everywhere. Treat configuration as read-only: mark interface fields readonly and freeze the object if needed. The third mistake is creating a fresh token in several files with the same description and wondering why the provider is never found — remember, matching is by token object identity.",
+     "When is a token unnecessary? If the value is really behavior with methods and state, write a normal service class: tokens are for data and configuration, classes for behavior. A token is also overkill for a constant that truly never changes per environment or test; a plain constant suffices. Conversely, tokens shine for wrapping browser globals such as window or localStorage so they can be swapped in tests and stay safe under server-side rendering, and for plugin lists, which the multi-provider stage covers next. The link to the previous stage is direct: providedIn root registers a class, a token registers a value, and both end up in the same injector.",
+     "So the injector does not search by name or type alone; it searches by token identity. A class happens to be its own key, while other values need a typed InjectionToken. In the exercise you create an InjectionToken<string> named API_URL, provide its value with useValue in appConfig, and let ProductService inject it to build the products endpoint. Watch all three parts — token definition, provider registration, and injection point — because token bugs almost always mean one of those three is missing or pointing at a different object."
+    ]
+   },
+   "example": {
+    "title": "Token konfigurasi bertipe",
+    "code": "import { InjectionToken } from '@angular/core';\n\nexport interface AppConfig {\n  apiUrl: string;\n  pageSize: number;\n}\n\nexport const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {\n  factory: () => ({ apiUrl: '/api', pageSize: 20 })\n});",
+    "explain": {
+     "id": "Factory bawaan memberi nilai default; test atau environment lain boleh menimpanya lewat providers useValue tanpa mengubah service konsumen.",
+     "en": "The built-in factory supplies a default; tests or another environment can override it via useValue providers without changing consumer services."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memakai string mentah sebagai token sehingga mudah bentrok dan tidak bertipe",
+     "Lupa mendaftarkan provider sehingga muncul NullInjectorError saat runtime",
+     "Menginjeksi token konfigurasi lalu memutasi object-nya, mengotori semua konsumen"
+    ],
+    "en": [
+     "Using a raw string as a token, which collides easily and carries no type",
+     "Forgetting to register a provider, causing a NullInjectorError at runtime",
+     "Injecting a config token and mutating its object, polluting every consumer"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi kode: buat InjectionToken<string> bernama API_URL, sediakan nilainya di appConfig dengan useValue, lalu ProductService menginjeksinya dengan inject(API_URL) dan memakai untuk membangun endpoint products.",
+    "en": "Complete the code: create an InjectionToken<string> named API_URL, provide its value in appConfig with useValue, then let ProductService inject it with inject(API_URL) and use it to build the products endpoint."
+   },
+   "starter": "import { ApplicationConfig, Injectable, InjectionToken, inject } from '@angular/core';\n\n// TODO: export const API_URL = ...\n\n@Injectable({ providedIn: 'root' })\nexport class ProductService {\n  // TODO: inject API_URL and build endpoint\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    // TODO: provide API_URL\n  ]\n};",
+   "solution": "import { ApplicationConfig, Injectable, InjectionToken, inject } from '@angular/core';\n\nexport const API_URL = new InjectionToken<string>('API_URL');\n\n@Injectable({ providedIn: 'root' })\nexport class ProductService {\n  private readonly apiUrl = inject(API_URL);\n  readonly productsEndpoint = `${this.apiUrl}/products`;\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    { provide: API_URL, useValue: 'https://api.example.com' }\n  ]\n};",
+   "checks": [
+    {
+     "label": {
+      "id": "InjectionToken string dibuat",
+      "en": "string InjectionToken created"
+     },
+     "kind": "contains",
+     "pattern": "new InjectionToken<string>('API_URL')"
+    },
+    {
+     "label": {
+      "id": "provider useValue terdaftar",
+      "en": "useValue provider registered"
+     },
+     "kind": "contains",
+     "pattern": "{ provide: API_URL, useValue: 'https://api.example.com' }"
+    },
+    {
+     "label": {
+      "id": "service menginjeksi token",
+      "en": "service injects the token"
+     },
+     "kind": "contains",
+     "pattern": "inject(API_URL)"
+    },
+    {
+     "label": {
+      "id": "endpoint dibangun dari token",
+      "en": "endpoint built from token"
+     },
+     "kind": "regex",
+     "pattern": "productsEndpoint = `\\$\\{this\\.apiUrl\\}/products`"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Token: export const API_URL = new InjectionToken<string>('API_URL');",
+     "Provider bentuknya { provide: API_URL, useValue: '...' }.",
+     "Di service, inject(API_URL) mengembalikan string karena generic-nya string."
+    ],
+    "en": [
+     "Token: export const API_URL = new InjectionToken<string>('API_URL');",
+     "The provider shape is { provide: API_URL, useValue: '...' }.",
+     "In the service, inject(API_URL) returns a string because of the generic."
+    ]
+   },
+   "versionNote": {
+    "id": "InjectionToken ada sejak Angular 4; inject() untuk mengambilnya sejak Angular 14, @Inject bekerja di semua versi 7-21.",
+    "en": "InjectionToken exists since Angular 4; inject() to retrieve it since Angular 14, @Inject works across Angular 7-21."
+   }
+  },
+  {
+   "id": 23,
+   "title": {
+    "id": "Providers: useClass, useValue, useFactory, dan multi",
+    "en": "Providers: useClass, useValue, useFactory, and multi"
+   },
+   "minVersion": 7,
+   "type": "write",
+   "xp": 130,
+   "minutes": 24,
+   "objectives": {
+    "id": [
+     "Memilih useClass, useValue, atau useFactory sesuai kebutuhan",
+     "Mendaftarkan banyak implementasi dengan multi: true",
+     "Menulis factory dengan deps untuk nilai turunan"
+    ],
+    "en": [
+     "Choose useClass, useValue, or useFactory as appropriate",
+     "Register many implementations with multi: true",
+     "Write a factory with deps for derived values"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Satu token bisa dipenuhi dengan beberapa resep berbeda. Logger di aplikasi sungguhan mungkin menulis ke console saat pengembangan, tetapi mengirim ke server pemantauan di production. Nama aplikasi adalah string tetap. Ucapan sambutan dihitung dari nama aplikasi itu. Daftar validator atau plugin justru berisi banyak implementasi sekaligus. Provider adalah resep yang menghubungkan token dengan cara membuat nilainya, dan Angular menyediakan empat bentuk resep utama: useClass, useValue, useFactory, dan penanda multi. Memilih resep yang tepat membuat konfigurasi aplikasi terbaca seperti daftar keputusan, bukan tumpukan trik.",
+     "useClass berarti: saat token diminta, buat instance dari class ini. Bentuknya { provide: LOGGER, useClass: ConsoleLogger }. Tokennya bisa berupa InjectionToken<Logger> atau class abstrak Logger, sedangkan class nyatanya ConsoleLogger. Pola ini cocok untuk menukar implementasi di balik kontrak yang sama — misalnya PaymentGateway diganti FakePaymentGateway di test, atau implementasi berbeda per platform. Instance hasil useClass dibuat sekali per injector lalu disimpan, sama seperti service biasa, dan class tersebut boleh menginjeksi dependensinya sendiri. Bila token dan class-nya sama persis, kamu cukup menulis nama class-nya saja di providers, karena itu singkatan dari useClass dirinya sendiri.",
+     "useValue berarti: nilai ini sudah jadi, pakai apa adanya. Contohnya { provide: APP_NAME, useValue: 'Quest Shop' } atau object konfigurasi. Angular tidak memanggil apa pun; nilai diserahkan persis seperti yang kamu tulis. Karena itu useValue tepat untuk string, angka, boolean, dan object konfigurasi yang sudah diketahui saat aplikasi disusun. Hati-hati dengan object: object yang sama dibagikan ke semua pemakai, jadi mutasi di satu tempat bocor ke mana-mana. useValue juga jebakan bila nilainya bergantung pada sesuatu yang baru siap belakangan, misalnya token sesi yang belum ada saat providers didaftarkan; nilai yang ditangkap adalah nilai saat itu juga, bukan nilai terbaru.",
+     "useFactory berarti: panggil fungsi ini untuk menghitung nilainya, dan dependensi fungsi itu dinyatakan lewat deps. Contoh latihan: GREETING dibuat dari APP_NAME, ditulis { provide: GREETING, useFactory: (name: string) => `Welcome to ${name}`, deps: [APP_NAME] }. Urutan deps harus sama persis dengan urutan parameter fungsi; tertukar berarti nilai masuk ke parameter yang salah tanpa error yang jelas. Factory berjalan sekali saat nilai pertama diminta lalu hasilnya disimpan per injector. Bentuk ini cocok untuk nilai turunan, membungkus library pihak ketiga yang bukan class Angular, atau memilih implementasi berdasarkan konfigurasi. Di Angular modern, factory juga bisa memakai inject() di dalam fungsinya karena factory berjalan dalam injection context, sehingga deps sering tidak lagi diperlukan — tetapi memahami deps tetap penting karena banyak kode lama memakainya.",
+     "Penanda multi: true mengubah aturan main: mendaftarkan token yang sama berkali-kali tidak lagi menimpa, melainkan mengumpulkan semua nilai menjadi array. Contoh stage ini mendaftarkan PLUGINS dua kali, satu lewat useValue { name: 'audit' } dan satu lewat useFactory yang menghasilkan { name: 'metrics' }, keduanya multi. Siapa pun yang menginjeksi PLUGINS menerima array berisi kedua plugin. Inilah mekanisme di balik HTTP_INTERCEPTORS versi lama dan daftar validator: banyak pihak menyumbang implementasi tanpa saling mengenal. Tanpa multi, pendaftaran kedua diam-diam menimpa yang pertama — bug yang sangat sulit terlihat karena tidak ada error, yang ada hanya perilaku yang hilang.",
+     "Memilih di antara keempatnya bisa memakai pertanyaan sederhana. Apakah nilainya sudah jadi dan tetap? useValue. Apakah nilainya perilaku dari sebuah class di balik kontrak? useClass. Apakah nilainya harus dihitung dari dependensi lain atau dari library luar? useFactory. Apakah banyak pihak harus menyumbang ke daftar yang sama? Tambahkan multi. Kesalahan umum selain lupa multi adalah memakai useFactory untuk hal sepele yang cukup useValue, sehingga pembaca harus menebak kenapa ada fungsi; dan sebaliknya memakai useValue berisi object yang kemudian diubah-ubah. Provider juga menentukan cakupan: provider di root berlaku seaplikasi, provider di route atau komponen menimpa untuk subtree itu — mekanisme yang sama yang kamu pelajari pada singleton dan token.",
+     "Hubungan antarstage mulai terlihat: token adalah kuncinya, provider adalah resepnya, injector adalah dapurnya. Service providedIn root sebenarnya adalah provider useClass yang didaftarkan otomatis. Begitu pola ini dipahami, konfigurasi aplikasi seperti ApplicationConfig terbaca sebagai daftar: token ini diisi class itu, nilai ini tetap, nilai itu dihitung dari yang lain, daftar ini dikumpulkan dari banyak penyumbang. Oh ternyata, fleksibilitas DI Angular bukan berasal dari decorator yang rumit, melainkan dari pemisahan sederhana antara kunci dan resep. Latihan stage ini memintamu menulis keempat resep sekaligus — LOGGER dengan useClass, APP_NAME dengan useValue, GREETING dengan useFactory dan deps, serta VALIDATORS multi berisi dua entri — jadi perhatikan bentuk tiap resep dan apa yang diterima pihak yang menginjeksinya."
+    ],
+    "en": [
+     "One token can be satisfied by several different recipes. A logger might write to the console during development but ship entries to a monitoring server in production. An app name is a fixed string. A greeting is computed from that name. A list of validators or plugins holds many implementations at once. A provider is the recipe connecting a token to how its value is produced, and Angular offers four main forms: useClass, useValue, useFactory, and the multi flag. Choosing well makes application configuration read like a list of decisions instead of a pile of tricks.",
+     "useClass means: when this token is requested, instantiate this class. It looks like { provide: LOGGER, useClass: ConsoleLogger }. The token may be an InjectionToken<Logger> or an abstract Logger class, while ConsoleLogger is the concrete implementation. This suits swapping implementations behind one contract — a PaymentGateway replaced by FakePaymentGateway in tests, or different implementations per platform. The resulting instance is created once per injector and cached, like any service, and the class may inject its own dependencies. When token and class are identical, listing the class name alone in providers is shorthand for useClass with itself.",
+     "useValue means: this value is already finished, hand it over as-is, as in { provide: APP_NAME, useValue: 'Quest Shop' } or a configuration object. Angular calls nothing; consumers receive exactly what you wrote. That makes useValue right for strings, numbers, booleans, and config known when the app is assembled. Beware objects, though: the same object is shared by every consumer, so a mutation in one place leaks everywhere. useValue is also a trap when the value depends on something that only becomes ready later, such as a session token that does not exist when providers are registered; what gets captured is the value at that moment, not the latest one.",
+     "useFactory means: call this function to compute the value, with its dependencies declared through deps. The exercise builds GREETING from APP_NAME: { provide: GREETING, useFactory: (name: string) => `Welcome to ${name}`, deps: [APP_NAME] }. The deps order must match the parameter order exactly; swapping them feeds values into the wrong parameters without a clear error. The factory runs once, when the value is first requested, and the result is cached per injector. This form fits derived values, wrapping third-party libraries that are not Angular classes, or choosing an implementation based on configuration. In modern Angular a factory may also call inject() internally because it runs in an injection context, so deps is often unnecessary — but plenty of existing code uses it, so reading it matters.",
+     "The multi: true flag changes the rules: registering the same token repeatedly no longer overwrites but collects every value into an array. This stage registers PLUGINS twice, once via useValue { name: 'audit' } and once via a useFactory returning { name: 'metrics' }, both multi. Whoever injects PLUGINS receives an array containing both plugins. This is the mechanism behind the older HTTP_INTERCEPTORS list and validator collections: many contributors supply implementations without knowing each other. Without multi, the second registration silently replaces the first — a bug that is hard to spot because nothing errors; behavior simply goes missing.",
+     "Choosing among the four can follow simple questions. Is the value finished and fixed? useValue. Is it behavior from a class behind a contract? useClass. Must it be computed from other dependencies or an external library? useFactory. Must many contributors feed one list? Add multi. Beyond forgetting multi, common mistakes include using useFactory for something a plain useValue covers, forcing readers to guess why a function exists, and the reverse: a useValue object that later gets mutated. Providers also set scope: a root provider applies app-wide, while a route or component provider overrides for that subtree — the same mechanism behind singletons and tokens.",
+     "The thread across stages is now visible: the token is the key, the provider is the recipe, the injector is the kitchen. A providedIn root service is really an automatically registered useClass provider. Once that clicks, an ApplicationConfig reads as a list: this token gets that class, this value is fixed, that one is computed from another, this list is gathered from many contributors. So the flexibility of Angular DI comes not from complicated decorators but from separating key from recipe. The exercise asks you to write all four recipes at once — LOGGER with useClass, APP_NAME with useValue, GREETING with useFactory and deps, and a multi VALIDATORS with two entries — so watch each recipe's shape and what the injecting side receives."
+    ]
+   },
+   "example": {
+    "title": "Empat resep provider",
+    "code": "import { InjectionToken } from '@angular/core';\n\nexport interface Plugin { name: string; }\nexport const PLUGINS = new InjectionToken<Plugin[]>('PLUGINS');\n\nexport const pluginProviders = [\n  { provide: PLUGINS, useValue: { name: 'audit' }, multi: true },\n  { provide: PLUGINS, useFactory: () => ({ name: 'metrics' }), multi: true }\n];",
+    "explain": {
+     "id": "Konsumen menginjeksi PLUGINS dan menerima array dua plugin; modul lain boleh menambah entri ketiga tanpa mengubah konsumen.",
+     "en": "Consumers inject PLUGINS and receive an array of two plugins; another module can add a third entry without changing consumers."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mendaftarkan token sama dua kali tanpa multi sehingga yang pertama hilang diam-diam",
+     "useValue dengan object yang kemudian dimutasi, bocor ke semua konsumen",
+     "Factory menangkap nilai yang belum siap karena deps urutannya tertukar"
+    ],
+    "en": [
+     "Registering the same token twice without multi so the first silently disappears",
+     "useValue with an object that later gets mutated, leaking to all consumers",
+     "A factory capturing a not-yet-ready value because deps order is swapped"
+    ]
+   },
+   "task": {
+    "id": "Tulis dari nol: token LOGGER dengan useClass ConsoleLogger, token APP_NAME dengan useValue 'Quest Shop', token GREETING dengan useFactory yang memakai deps [APP_NAME], dan token VALIDATORS multi dengan dua useValue { name: 'required' } dan { name: 'email' }.",
+    "en": "Write from scratch: a LOGGER token with useClass ConsoleLogger, an APP_NAME token with useValue 'Quest Shop', a GREETING token with useFactory using deps [APP_NAME], and a multi VALIDATORS token with two useValue entries { name: 'required' } and { name: 'email' }."
+   },
+   "starter": "import { InjectionToken } from '@angular/core';\n\n// TODO: define LOGGER, APP_NAME, GREETING, VALIDATORS tokens\n// TODO: export const providers = [ ... ];\n",
+   "solution": "import { InjectionToken } from '@angular/core';\n\nexport interface Logger {\n  log(message: string): void;\n}\n\nexport class ConsoleLogger implements Logger {\n  log(message: string): void {\n    console.log(message);\n  }\n}\n\nexport const LOGGER = new InjectionToken<Logger>('LOGGER');\nexport const APP_NAME = new InjectionToken<string>('APP_NAME');\nexport const GREETING = new InjectionToken<string>('GREETING');\n\nexport interface NamedValidator {\n  name: string;\n}\nexport const VALIDATORS = new InjectionToken<NamedValidator[]>('VALIDATORS');\n\nexport const providers = [\n  { provide: LOGGER, useClass: ConsoleLogger },\n  { provide: APP_NAME, useValue: 'Quest Shop' },\n  {\n    provide: GREETING,\n    useFactory: (appName: string) => `Welcome to ${appName}`,\n    deps: [APP_NAME]\n  },\n  { provide: VALIDATORS, useValue: { name: 'required' }, multi: true },\n  { provide: VALIDATORS, useValue: { name: 'email' }, multi: true }\n];",
+   "checks": [
+    {
+     "label": {
+      "id": "useClass untuk LOGGER",
+      "en": "useClass for LOGGER"
+     },
+     "kind": "contains",
+     "pattern": "{ provide: LOGGER, useClass: ConsoleLogger }"
+    },
+    {
+     "label": {
+      "id": "useValue APP_NAME",
+      "en": "useValue APP_NAME"
+     },
+     "kind": "contains",
+     "pattern": "{ provide: APP_NAME, useValue: 'Quest Shop' }"
+    },
+    {
+     "label": {
+      "id": "useFactory dengan deps",
+      "en": "useFactory with deps"
+     },
+     "kind": "contains",
+     "pattern": "deps: [APP_NAME]"
+    },
+    {
+     "label": {
+      "id": "greeting memakai appName",
+      "en": "greeting uses appName"
+     },
+     "kind": "regex",
+     "pattern": "useFactory: \\(appName: string\\) => `Welcome to \\$\\{appName\\}`"
+    },
+    {
+     "label": {
+      "id": "dua validator multi",
+      "en": "two multi validators"
+     },
+     "kind": "regex",
+     "pattern": "multi: true \\},\\s*\\n\\s*\\{ provide: VALIDATORS"
+    }
+   ],
+   "hints": {
+    "id": [
+     "useClass memetakan token abstraksi ke class konkret.",
+     "deps urutannya harus sama dengan parameter factory.",
+     "multi: true wajib di setiap pendaftaran VALIDATORS."
+    ],
+    "en": [
+     "useClass maps an abstraction token to a concrete class.",
+     "deps order must match the factory parameters.",
+     "multi: true is required on every VALIDATORS registration."
+    ]
+   },
+   "versionNote": {
+    "id": "Semua bentuk provider ini stabil sejak Angular awal dan tetap berlaku di Angular 7-21, termasuk aplikasi standalone.",
+    "en": "All these provider forms are stable since early Angular and remain valid in Angular 7-21, including standalone apps."
+   }
+  },
+  {
+   "id": 24,
+   "title": {
+    "id": "HttpClient bertipe: GET, params, dan headers",
+    "en": "Typed HttpClient: GET, params, and headers"
+   },
+   "minVersion": 7,
+   "type": "fix",
+   "xp": 120,
+   "minutes": 20,
+   "objectives": {
+    "id": [
+     "Mengaktifkan HttpClient dengan provideHttpClient",
+     "Menulis GET bertipe generic agar respons tidak any",
+     "Membangun query string aman dengan HttpParams"
+    ],
+    "en": [
+     "Enable HttpClient with provideHttpClient",
+     "Write a generic-typed GET so responses are not any",
+     "Build a safe query string with HttpParams"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Halaman daftar produk yang profesional tidak pernah merangkai URL dengan tangan. Begitu kata pencarian pengguna mengandung spasi, tanda &, atau karakter khusus lain, URL rakitan manual rusak: pencarian 'kopi & teh' berubah menjadi parameter q=kopi ditambah parameter liar teh. Masalah kedua adalah tipe: respons API yang ditampung sebagai any membuat salah ketik nama field baru ketahuan saat runtime di tangan pengguna. HttpClient adalah klien HTTP bawaan Angular yang menyelesaikan keduanya — permintaan dinyatakan sebagai method bertipe, parameter dibangun dengan object khusus, dan hasilnya berupa Observable yang bisa diolah dengan operator RxJS.",
+     "Langkah pertama adalah mengaktifkan HttpClient di konfigurasi aplikasi dengan provideHttpClient() di dalam ApplicationConfig. Tanpa pendaftaran itu, menginjeksi HttpClient akan gagal karena injector tidak punya resepnya. Setelah aktif, service menginjeksinya seperti service lain: private readonly http = inject(HttpClient);. Menaruh panggilan HTTP di service, bukan di komponen, adalah kebiasaan profesional: komponen mengurus tampilan, service mengurus alamat endpoint, bentuk respons, dan aturan data. Bila API berubah, satu file yang diperbaiki, bukan sepuluh komponen.",
+     "Method get menerima generic yang menyatakan bentuk respons: this.http.get<Product[]>('/api/products', { params }). Generic itu memberi tahu TypeScript bahwa Observable yang kembali mengalirkan array Product, sehingga editor menawarkan autocomplete field id, name, dan price, dan salah ketik seperti product.prce langsung ditandai merah saat menulis kode. Perlu diingat batasnya: generic adalah janji compile-time, bukan pemeriksaan runtime. Angular tidak memvalidasi isi JSON dari server; bila server mengirim bentuk berbeda, tipe tetap percaya. Untuk data kritis, validasi bentuk di perbatasan API tetap tanggung jawabmu, tetapi untuk pemakaian sehari-hari generic menghilangkan kelas bug terbesar, yaitu any yang menyebar ke mana-mana.",
+     "Query string dibangun dengan HttpParams, object immutable untuk parameter URL. Contoh stage ini: const params = new HttpParams().set('q', term).set('limit', 20);. Setiap set mengembalikan HttpParams baru, bukan mengubah yang lama — jadi menulis params.set('page', 2) tanpa menampung hasilnya adalah kesalahan klasik yang membuat parameter hilang diam-diam; tulis params = params.set('page', 2). Sebagai imbalannya, HttpParams meng-encode nilai dengan benar, sehingga kata pencarian berisi & atau spasi tetap menjadi satu parameter q yang utuh. Method append dipakai bila satu kunci memang boleh muncul berkali-kali, misalnya tag=a&tag=b, sedangkan set menimpa nilai kunci yang sama.",
+     "Headers dinyatakan lewat HttpHeaders dengan pola immutable yang sama, misalnya new HttpHeaders().set('Accept', 'application/json'). Dalam praktiknya, header yang sama untuk semua permintaan — terutama Authorization — tidak ditulis berulang di tiap service, melainkan ditambahkan interceptor, topik stage berikutnya. Yang ditulis di service biasanya hanya header khusus satu endpoint. Perhatikan juga opsi observe dan responseType untuk kebutuhan lanjutan: secara bawaan get mengembalikan body saja, tetapi observe: 'response' memberi akses ke status dan header respons, berguna misalnya membaca header pagination. Untuk unduhan berkas, responseType: 'blob' mengubah cara body ditafsirkan. Mengetahui opsi ini ada membuatmu tidak perlu turun ke fetch mentah hanya karena butuh header respons.",
+     "Sifat terpenting HttpClient yang sering mengejutkan pemula: Observable-nya cold, artinya permintaan belum dikirim sampai ada yang subscribe. Menulis this.http.get(...) lalu membuang hasilnya berarti tidak ada request sama sekali — bukan request yang gagal, melainkan request yang tidak pernah berangkat. Di template, async pipe melakukan subscribe sekaligus unsubscribe otomatis. Di kode, subscribe manual mewajibkanmu mengurus unsubscribe, atau lebih baik memakai toSignal dan pola deklaratif. Setiap subscribe baru pada Observable HTTP yang sama mengirim request baru pula; fakta ini menjadi alasan stage caching nanti memakai shareReplay agar banyak pembaca berbagi satu request.",
+     "Kapan HttpClient bukan pilihan tepat? Untuk unggahan berkas besar dengan progres, HttpClient tetap bisa lewat reportProgress, jadi jarang ada alasan meninggalkannya. Fetch mentah kadang dipakai di luar konteks Angular, misalnya di dalam service worker. Yang jelas tidak tepat adalah memanggil HTTP dari komponen dengan URL rakitan string dan tipe any: tiga masalah sekaligus. Hubungannya dengan stage DI juga langsung — HttpClient sendiri adalah service yang disediakan provider, dan interceptor serta konfigurasi API_URL dari stage sebelumnya menempel pada rantai yang sama. Oh ternyata, get<Product[]> bukan sekadar sintaks manis: generic, HttpParams, dan sifat cold Observable adalah tiga kontrak yang membuat data layer bisa diprediksi.",
+     "Latihan stage ini memintamu memperbaiki tiga hal yang persis dibahas: mengaktifkan provideHttpClient() di appConfig, mengganti get<any> menjadi get<Product[]>, dan membangun parameter category serta page dengan HttpParams menggantikan template string. Kerjakan dengan urutan berpikir yang sama seperti membaca error di produksi: apakah provider-nya ada, apakah tipenya jujur, dan apakah URL dibangun oleh alat yang meng-encode dengan benar. Bila tiga pertanyaan itu beres, sebagian besar bug HTTP pemula hilang sebelum sempat terjadi."
+    ],
+    "en": [
+     "A professional product list page never assembles URLs by hand. The moment a user's search term contains a space, an ampersand, or another special character, a hand-built URL breaks: searching for 'coffee & tea' turns into q=coffee plus a stray tea parameter. The second problem is typing: an API response captured as any means a mistyped field name only surfaces at runtime in front of users. HttpClient, Angular's built-in HTTP client, addresses both — requests are typed method calls, parameters are built with a dedicated object, and results arrive as Observables you can process with RxJS operators.",
+     "The first step is enabling HttpClient in the application configuration with provideHttpClient() inside ApplicationConfig. Without that registration, injecting HttpClient fails because the injector has no recipe for it. Once enabled, a service injects it like any other service: private readonly http = inject(HttpClient);. Putting HTTP calls in a service rather than a component is the professional habit: components handle presentation, services own endpoint addresses, response shapes, and data rules. When the API changes, one file gets fixed instead of ten components.",
+     "The get method takes a generic describing the response shape: this.http.get<Product[]>('/api/products', { params }). That generic tells TypeScript the returned Observable emits an array of Product, so the editor autocompletes id, name, and price, and a typo like product.prce is flagged while you type. Remember its limit, though: the generic is a compile-time promise, not a runtime check. Angular does not validate the JSON the server sends; if the server returns a different shape, the type still believes. For critical data, validating shape at the API boundary remains your job, but day to day the generic removes the biggest bug class, any spreading everywhere.",
+     "Query strings are built with HttpParams, an immutable object for URL parameters. This stage's example: const params = new HttpParams().set('q', term).set('limit', 20);. Each set returns a new HttpParams instead of mutating the old one — so writing params.set('page', 2) without keeping the result is the classic mistake that silently drops the parameter; write params = params.set('page', 2). In return, HttpParams encodes values correctly, so a search term containing & or spaces stays one intact q parameter. Use append when a key may legitimately repeat, such as tag=a&tag=b, while set replaces the existing value for that key.",
+     "Headers are declared through HttpHeaders with the same immutable pattern, for example new HttpHeaders().set('Accept', 'application/json'). In practice, headers shared by every request — above all Authorization — are not repeated in each service but added by an interceptor, the next stage's topic. What a service writes itself is usually only a header specific to one endpoint. Note also the observe and responseType options for advanced needs: by default get returns just the body, but observe: 'response' exposes status and response headers, handy for reading pagination headers, and responseType: 'blob' changes how the body is interpreted for file downloads. Knowing these exist means you rarely need raw fetch just to read a response header.",
+     "The HttpClient property that surprises beginners most: its Observable is cold, meaning no request is sent until someone subscribes. Writing this.http.get(...) and discarding the result means no request at all — not a failed request, but one that never left. In templates, the async pipe subscribes and unsubscribes automatically. In code, a manual subscribe obliges you to unsubscribe, or better, use toSignal and declarative patterns. Each new subscription to the same HTTP Observable also sends a fresh request; that fact is exactly why the caching stage later uses shareReplay so many readers share one request.",
+     "When is HttpClient the wrong tool? For large uploads with progress it still works through reportProgress, so there is rarely a reason to abandon it. Raw fetch appears outside Angular's context, for example inside a service worker. What is clearly wrong is calling HTTP from a component with a string-built URL and any typing: three problems at once. The link to the DI stages is direct, too — HttpClient itself is a provided service, and interceptors plus the API_URL configuration from earlier attach to the same chain. So get<Product[]> is not just pretty syntax: the generic, HttpParams, and the cold Observable are three contracts that make a data layer predictable.",
+     "The exercise asks you to fix exactly the three things discussed: enable provideHttpClient() in appConfig, replace get<any> with get<Product[]>, and build category and page parameters with HttpParams instead of a template string. Work in the same order you would read a production error: is the provider registered, is the type honest, and is the URL built by a tool that encodes correctly? When those three answers are yes, most beginner HTTP bugs disappear before they can happen."
+    ]
+   },
+   "example": {
+    "title": "GET bertipe dengan params",
+    "code": "import { HttpClient, HttpParams } from '@angular/common/http';\nimport { inject, Injectable } from '@angular/core';\nimport { Observable } from 'rxjs';\n\nexport interface Product { id: number; name: string; price: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n\n  search(term: string): Observable<Product[]> {\n    const params = new HttpParams().set('q', term).set('limit', 20);\n    return this.http.get<Product[]>('/api/products', { params });\n  }\n}",
+    "explain": {
+     "id": "HttpParams meng-encode term dengan aman, dan generic Product[] membuat hasil subscribe langsung bertipe tanpa casting manual.",
+     "en": "HttpParams encodes the term safely, and the Product[] generic makes the subscribed result typed with no manual casting."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Merangkai query string manual sehingga karakter & pada kata kunci merusak URL",
+     "Memanggil params.set tanpa menyimpan hasilnya karena HttpParams immutable",
+     "Lupa subscribe sehingga request tidak pernah terkirim sama sekali"
+    ],
+    "en": [
+     "Building the query string manually so an & in the keyword corrupts the URL",
+     "Calling params.set without keeping the result because HttpParams is immutable",
+     "Forgetting to subscribe so the request is never sent at all"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki kode: aktifkan provideHttpClient() di appConfig, ubah get<any> menjadi get<Product[]>, dan bangun params category serta page memakai HttpParams, bukan template string.",
+    "en": "Fix the code: enable provideHttpClient() in appConfig, change get<any> to get<Product[]>, and build category and page params with HttpParams instead of a template string."
+   },
+   "starter": "import { ApplicationConfig, Injectable, inject } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\nimport { Observable } from 'rxjs';\n\nexport interface Product { id: number; name: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n\n  list(category: string, page: number): Observable<any> {\n    return this.http.get<any>(`/api/products?category=${category}&page=${page}`);\n  }\n}\n\nexport const appConfig: ApplicationConfig = { providers: [] };\n",
+   "solution": "import { ApplicationConfig, Injectable, inject } from '@angular/core';\nimport { HttpClient, HttpParams, provideHttpClient } from '@angular/common/http';\nimport { Observable } from 'rxjs';\n\nexport interface Product { id: number; name: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n\n  list(category: string, page: number): Observable<Product[]> {\n    const params = new HttpParams()\n      .set('category', category)\n      .set('page', page);\n    return this.http.get<Product[]>('/api/products', { params });\n  }\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideHttpClient()]\n};\n",
+   "checks": [
+    {
+     "label": {
+      "id": "provideHttpClient aktif",
+      "en": "provideHttpClient enabled"
+     },
+     "kind": "contains",
+     "pattern": "provideHttpClient()"
+    },
+    {
+     "label": {
+      "id": "GET bertipe Product[]",
+      "en": "typed Product[] GET"
+     },
+     "kind": "contains",
+     "pattern": "this.http.get<Product[]>('/api/products', { params })"
+    },
+    {
+     "label": {
+      "id": "params category",
+      "en": "category param"
+     },
+     "kind": "contains",
+     "pattern": ".set('category', category)"
+    },
+    {
+     "label": {
+      "id": "params page",
+      "en": "page param"
+     },
+     "kind": "contains",
+     "pattern": ".set('page', page)"
+    },
+    {
+     "label": {
+      "id": "return Observable<Product[]>",
+      "en": "returns Observable<Product[]>"
+     },
+     "kind": "contains",
+     "pattern": "Observable<Product[]>"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Import provideHttpClient dari @angular/common/http.",
+     "HttpParams immutable: rantai .set().set() dan simpan di const params.",
+     "Generic get<Product[]> menggantikan any di dua tempat."
+    ],
+    "en": [
+     "Import provideHttpClient from @angular/common/http.",
+     "HttpParams is immutable: chain .set().set() and store it in const params.",
+     "The get<Product[]> generic replaces any in two places."
+    ]
+   },
+   "versionNote": {
+    "id": "provideHttpClient sejak Angular 15; HttpClientModule untuk versi lebih lama, HttpParams dan generic GET berlaku di 7-21.",
+    "en": "provideHttpClient since Angular 15; HttpClientModule for older versions, HttpParams and typed GET apply across 7-21."
+   }
+  },
+  {
+   "id": 25,
+   "title": {
+    "id": "Interceptor: auth header dan logging",
+    "en": "Interceptors: auth header and logging"
+   },
+   "minVersion": 15,
+   "type": "complete",
+   "xp": 140,
+   "minutes": 24,
+   "objectives": {
+    "id": [
+     "Menulis functional interceptor HttpInterceptorFn",
+     "Meng-clone request untuk menambah header Authorization",
+     "Mendaftarkan interceptor dengan withInterceptors",
+     "Mengirim token hanya ke origin API sendiri dan mencatat log tanpa query/token"
+    ],
+    "en": [
+     "Write a functional HttpInterceptorFn interceptor",
+     "Clone the request to add an Authorization header",
+     "Register interceptors with withInterceptors",
+     "Send tokens only to your own API origin and log without query strings or tokens"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Setiap permintaan ke API butuh header Authorization, dan setiap permintaan ingin dicatat untuk debugging. Menulis kedua hal itu di setiap method service berarti puluhan tempat yang harus diubah saat format token berubah, dan satu tempat yang terlupa berarti satu endpoint gagal 401 secara misterius. Interceptor adalah lapisan tengah yang dilewati semua permintaan HTTP keluar dan semua respons masuk. Bayangkan petugas di gerbang: ia memeriksa dan bisa menempelkan stempel pada surat yang lewat, tanpa pengirim surat perlu tahu. Dengan interceptor, urusan lintas-endpoint seperti auth, logging, dan penanganan error global ditulis sekali.",
+     "Bentuk modernnya adalah interceptor fungsional, HttpInterceptorFn: sebuah fungsi (req, next) => ... yang menerima HttpRequest dan fungsi next untuk meneruskan permintaan ke lapisan berikutnya, akhirnya ke jaringan. Ia didaftarkan lewat provideHttpClient(withInterceptors([authInterceptor, loggingInterceptor])). Urutan array adalah urutan eksekusi untuk permintaan keluar; respons berjalan sebaliknya melewati lapisan yang sama. Karena interceptor fungsional berjalan dalam injection context, ia boleh memakai inject() untuk mengambil SessionService atau Router — persis seperti contoh stage ini yang membaca token dari SessionService. Bentuk lama berbasis class dengan token HTTP_INTERCEPTORS masih ditemui di kode lama, tetapi untuk kode baru bentuk fungsional lebih ringkas dan mudah diuji sebagai fungsi biasa.",
+     "Aturan terpenting interceptor: HttpRequest bersifat immutable, tidak bisa diubah langsung. Menulis req.headers.set(...) tidak mengubah apa pun yang terkirim. Cara yang benar adalah membuat salinan dengan req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }), lalu meneruskan salinan itu ke next. Contoh stage ini memperlihatkan pola lengkapnya: ambil token dari SessionService, bila tidak ada token atau URL mengandung /auth/login, teruskan permintaan asli apa adanya; selain itu teruskan clone berheader. Pengecualian login itu penting — permintaan login belum punya token, dan menempelkan token lama yang kedaluwarsa ke permintaan login bisa membuat server menolak kredensial yang sebenarnya benar.",
+     "Interceptor logging bekerja di sisi respons. Ia meneruskan permintaan lalu menempelkan operator tap pada Observable hasil next(req) untuk mengamati kejadian tanpa mengubahnya: catat method dan URL saat permintaan berangkat, dan bila perlu catat status saat respons tiba. Kata kuncinya mengamati, bukan menelan. Kesalahan berbahaya adalah memakai catchError di interceptor logging lalu mengembalikan of(null) atau nilai kosong; pemanggil akan mengira permintaan berhasil dengan data kosong, padahal server error. Bila interceptor memang menangani error, ia harus melempar ulang error yang tidak ditanganinya dengan throwError supaya service pemanggil tetap bisa memutuskan. Logging yang baik juga tidak mencatat token atau kata sandi; log yang bocor adalah masalah keamanan, bukan bantuan debugging.",
+     "Kapan interceptor cocok dan kapan berlebihan? Cocok untuk hal yang berlaku untuk semua atau hampir semua permintaan: header auth, header bahasa, logging, mengubah error menjadi pesan seragam, menampilkan indikator loading global, dan refresh token saat 401 yang dibahas stage 29. Tidak cocok untuk logika khusus satu endpoint, misalnya mengubah bentuk data produk; itu tugas service produk. Interceptor yang terlalu pintar — bercabang berdasarkan banyak URL dengan aturan berbeda-beda — adalah tanda logika bisnis bocor ke lapisan yang salah. Jaga tiap interceptor fokus pada satu urusan, beri nama sesuai urusannya, dan susun urutannya dengan sadar: misalnya interceptor auth sebelum logging agar log mencatat permintaan final, atau sebaliknya bila kamu ingin melihat permintaan asli.",
+     "Beberapa kesalahan umum layak dihafal. Pertama, mendaftarkan interceptor di providers biasa tanpa withInterceptors, sehingga ia tidak pernah berjalan dan tidak ada error yang memberi tahu. Kedua, mengubah req secara langsung alih-alih clone. Ketiga, menempelkan token ke semua URL termasuk alamat pihak ketiga; tokenmu bisa bocor ke server orang lain, jadi periksa asal URL sebelum menempelkan header. Keempat, membaca token sekali di luar fungsi interceptor lalu menyimpannya; token berubah setelah login dan refresh, jadi baca token segar pada setiap permintaan seperti contoh. Kelima, interceptor yang memanggil HttpClient lagi tanpa hati-hati bisa memicu dirinya sendiri berputar; permintaan refresh token biasanya harus dikecualikan dari interceptor auth.",
+     "Batas keamanan interceptor harus eksplisit. Authorization header hanya boleh ditambahkan bila URL request benar-benar menuju origin API sendiri, bukan sekadar mengandung potongan teks yang mirip. Periksa URL dengan parser URL dan bandingkan origin terhadap allowlist; request relatif yang memang menuju aplikasi sendiri dapat diizinkan sesuai desain. Jangan mengirim token ke URL pihak ketiga, URL dari query string, atau endpoint login. Logging juga harus aman: catat method, pathname, status, dan durasi, tetapi buang query string serta jangan pernah mencatat Authorization header, cookie, password, token, atau isi form. URL dapat mengandung token reset dan data pribadi walaupun terlihat seperti log teknis biasa.",
+     "Hubungannya dengan stage sebelumnya rapat: HttpClient menyediakan jalurnya, provider withInterceptors mendaftarkan lapisannya, SessionService singleton menyediakan tokennya, dan token konfigurasi bisa menyediakan alamat API yang dipakai untuk memeriksa asal URL. Oh ternyata, interceptor bukan tempat menyembunyikan logika, melainkan tempat memusatkan aturan yang memang berlaku untuk semua lalu lintas HTTP. Latihan stage ini memintamu melengkapi authInterceptor yang menempelkan header Bearer kecuali untuk /auth/login, loggingInterceptor yang mencatat method dan URL lewat tap, lalu mendaftarkan keduanya dengan withInterceptors. Saat menulisnya, periksa tiga hal: clone bukan mutasi, pengecualian login ada, dan error tidak tertelan oleh logging."
+    ],
+    "en": [
+     "Every API request needs an Authorization header, and every request should be logged for debugging. Writing both inside every service method means dozens of places to change when the token format changes, and one forgotten place means one endpoint mysteriously failing with 401. An interceptor is a middle layer that all outgoing HTTP requests and incoming responses pass through. Think of a gate officer who inspects letters and can stamp them as they pass, without the sender needing to know. Cross-endpoint concerns such as auth, logging, and global error handling get written once.",
+     "The modern form is a functional interceptor, HttpInterceptorFn: a function (req, next) => ... receiving an HttpRequest and a next function that forwards the request to the next layer and eventually the network. It is registered through provideHttpClient(withInterceptors([authInterceptor, loggingInterceptor])). Array order is execution order for outgoing requests; responses travel back through the same layers in reverse. Because a functional interceptor runs in an injection context, it may call inject() to obtain SessionService or Router — exactly as this stage's example reads the token from SessionService. The older class-based form using the HTTP_INTERCEPTORS token still appears in legacy code, but for new code the functional form is terser and easy to test as a plain function.",
+     "The interceptor's most important rule: HttpRequest is immutable and cannot be changed directly. Writing req.headers.set(...) alters nothing that gets sent. The correct move is to copy with req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) and pass that clone to next. This stage's example shows the full pattern: read the token from SessionService; if there is no token or the URL contains /auth/login, forward the original request untouched; otherwise forward the header-bearing clone. That login exception matters — the login request has no token yet, and attaching a stale expired token to it can make the server reject otherwise correct credentials.",
+     "A logging interceptor works on the response side. It forwards the request, then attaches the tap operator to the Observable returned by next(req) to observe events without changing them: log method and URL as the request leaves, and perhaps the status when the response arrives. The key word is observe, not swallow. The dangerous mistake is using catchError in a logging interceptor and returning of(null) or an empty value; the caller then believes the request succeeded with empty data while the server actually errored. If an interceptor does handle errors, it must rethrow the ones it does not handle with throwError so the calling service can still decide. Good logging also never records tokens or passwords; leaked logs are a security incident, not a debugging aid.",
+     "When do interceptors fit, and when are they overkill? They fit concerns applying to all or nearly all requests: auth headers, language headers, logging, normalizing errors into uniform messages, a global loading indicator, and the 401 token refresh covered in stage 29. They do not fit logic specific to one endpoint, such as reshaping product data; that belongs to the product service. An overly clever interceptor branching on many URLs with different rules signals business logic leaking into the wrong layer. Keep each interceptor focused on one concern, name it after that concern, and order them deliberately: auth before logging if logs should show the final request, or the reverse if you want to see the original.",
+     "Several common mistakes are worth memorizing. First, registering an interceptor in plain providers without withInterceptors, so it never runs and nothing errors to warn you. Second, mutating req instead of cloning. Third, attaching the token to every URL including third-party addresses; your token can leak to someone else's server, so check the URL origin before stamping the header. Fourth, reading the token once outside the interceptor function and caching it; tokens change after login and refresh, so read a fresh token per request as the example does. Fifth, an interceptor that calls HttpClient again carelessly can trigger itself in a loop; the refresh-token request usually must be exempt from the auth interceptor.",
+     "Interceptor security boundaries must be explicit. Add the Authorization header only when the request URL really targets your own API origin, not merely when it contains similar text. Parse the URL and compare its origin with an allowlist; relative requests to your own application may be allowed by design. Never send tokens to third-party URLs, URLs taken from a query string, or the login endpoint. Logging must also be safe: record method, pathname, status, and duration, but drop the query string and never log Authorization headers, cookies, passwords, tokens, or form values. URLs can contain reset tokens and personal data even when they look like ordinary technical logs.",
+     "The links to earlier stages are tight: HttpClient provides the road, the withInterceptors provider registers the layers, the SessionService singleton supplies the token, and a config token can supply the API origin used to check URLs. So an interceptor is not a hiding place for logic but the place to centralize rules that genuinely apply to all HTTP traffic. The exercise asks you to complete an authInterceptor that attaches the Bearer header except for /auth/login, a loggingInterceptor that logs method and URL via tap, and to register both with withInterceptors. While writing, check three things: clone rather than mutate, the login exception exists, and errors are not swallowed by logging."
+    ]
+   },
+   "example": {
+    "title": "Interceptor auth fungsional",
+    "code": "import { HttpInterceptorFn } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { SessionService } from './session.service';\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(SessionService).token();\n  if (!token || req.url.includes('/auth/login')) {\n    return next(req);\n  }\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${token}` }\n  }));\n};",
+    "explain": {
+     "id": "Login dilewati agar token lama tidak ikut; request lain di-clone dengan header Bearer tanpa mengubah request asli.",
+     "en": "Login is skipped so an old token is not attached; other requests are cloned with the Bearer header without mutating the original."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memutasi req.headers langsung padahal request immutable",
+     "Menelan error di interceptor logging sehingga pemanggil mengira request sukses",
+     "Mendaftarkan interceptor setelah provideHttpClient tanpa withInterceptors"
+    ],
+    "en": [
+     "Mutating req.headers directly even though requests are immutable",
+     "Swallowing errors in the logging interceptor so callers think the request succeeded",
+     "Registering interceptors outside provideHttpClient without withInterceptors"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi kode: authInterceptor hanya menambah Authorization Bearer untuk origin API sendiri (https://api.example.com atau request relatif /api/) dan melewati /auth/login; loggingInterceptor mencatat method, pathname tanpa query string, dan durasi lewat tap; lalu daftarkan keduanya dengan withInterceptors.",
+    "en": "Complete the code: authInterceptor adds the Bearer Authorization header only for your own API origin (https://api.example.com or relative /api/ requests) and skips /auth/login; loggingInterceptor records method, pathname without the query string, and duration with tap; then register both with withInterceptors."
+   },
+   "starter": "import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { tap } from 'rxjs';\nimport { SessionService } from './session.service';\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  // TODO: attach Bearer token except login\n  return next(req);\n};\n\nexport const loggingInterceptor: HttpInterceptorFn = (req, next) => {\n  // TODO: log method and url\n  return next(req);\n};\n\nexport const httpProviders = [\n  // TODO: provideHttpClient with both interceptors\n];\n",
+   "solution": "import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';\nimport { inject } from '@angular/core';\nimport { tap } from 'rxjs';\nimport { SessionService } from './session.service';\n\nconst API_ORIGIN = 'https://api.example.com';\n\nfunction isOwnApiRequest(url: string): boolean {\n  if (url.startsWith('/api/')) return true;\n  try {\n    return new URL(url).origin === API_ORIGIN;\n  } catch {\n    return false;\n  }\n}\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(SessionService).token();\n  if (!token || !isOwnApiRequest(req.url) || req.url.includes('/auth/login')) {\n    return next(req);\n  }\n  return next(req.clone({\n    setHeaders: { Authorization: `Bearer ${token}` }\n  }));\n};\n\nexport const loggingInterceptor: HttpInterceptorFn = (req, next) => {\n  const started = Date.now();\n  const safePath = req.url.split('?')[0];\n  return next(req).pipe(\n    tap(() => console.log(req.method, safePath, Date.now() - started, 'ms'))\n  );\n};\n\nexport const httpProviders = [\n  provideHttpClient(withInterceptors([authInterceptor, loggingInterceptor]))\n];\n",
+   "checks": [
+    {
+     "label": {
+      "id": "token diambil dari session",
+      "en": "token read from session"
+     },
+     "kind": "contains",
+     "pattern": "inject(SessionService).token()"
+    },
+    {
+     "label": {
+      "id": "login dilewati",
+      "en": "login skipped"
+     },
+     "kind": "contains",
+     "pattern": "req.url.includes('/auth/login')"
+    },
+    {
+     "label": {
+      "id": "header Bearer di-clone",
+      "en": "Bearer header cloned"
+     },
+     "kind": "regex",
+     "pattern": "Authorization: `Bearer \\$\\{token\\}`"
+    },
+    {
+     "label": {
+      "id": "logging memakai tap",
+      "en": "logging uses tap"
+     },
+     "kind": "contains",
+     "pattern": "tap(() => console.log(req.method, safePath"
+    },
+    {
+     "label": {
+      "id": "withInterceptors terdaftar",
+      "en": "withInterceptors registered"
+     },
+     "kind": "contains",
+     "pattern": "withInterceptors([authInterceptor, loggingInterceptor])"
+    },
+    {
+     "label": {
+      "id": "origin API diperiksa dengan parser URL",
+      "en": "API origin is checked with a URL parser"
+     },
+     "kind": "contains",
+     "pattern": "new URL(url).origin"
+    },
+    {
+     "label": {
+      "id": "log membuang query string",
+      "en": "logging drops the query string"
+     },
+     "kind": "contains",
+     "pattern": "split('?')[0]"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Interceptor fungsional boleh memanggil inject() di awal fungsi.",
+     "Periksa origin hasil new URL(url), bukan includes teks bebas. Untuk log, ambil bagian sebelum tanda tanya.",
+     "Urutan array withInterceptors adalah urutan request berjalan."
+    ],
+    "en": [
+     "A functional interceptor may call inject() at the start of the function.",
+     "Check the origin from new URL(url), not a free-text includes. For logging, take the part before the question mark.",
+     "The withInterceptors array order is the request execution order."
+    ]
+   },
+   "versionNote": {
+    "id": "Functional interceptor dan withInterceptors sejak Angular 15; class interceptor HTTP_INTERCEPTORS untuk Angular 7-14.",
+    "en": "Functional interceptors and withInterceptors since Angular 15; class interceptors via HTTP_INTERCEPTORS for Angular 7-14."
+   }
+  },
+  {
+   "id": 26,
+   "title": {
+    "id": "Error HTTP dan retry dengan backoff",
+    "en": "HTTP errors and retry with backoff"
+   },
+   "minVersion": 7,
+   "type": "write",
+   "xp": 140,
+   "minutes": 24,
+   "objectives": {
+    "id": [
+     "Membedakan error jaringan status 0 dari error server 4xx/5xx",
+     "Retry hanya error sementara dengan jeda exponential backoff",
+     "Mengubah HttpErrorResponse menjadi pesan ramah pengguna"
+    ],
+    "en": [
+     "Distinguish network status 0 errors from 4xx/5xx server errors",
+     "Retry only transient errors with exponential backoff delay",
+     "Turn an HttpErrorResponse into a user-friendly message"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Jaringan tidak bisa dipercaya. Pengguna di kereta masuk terowongan, server sesaat kelebihan beban, atau koneksi putus sepersekian detik. Aplikasi profesional membedakan kegagalan sementara yang layak dicoba lagi dari kegagalan permanen yang percuma diulang. Mengulang permintaan yang salah alamat hanya membuang waktu dan membebani server; tidak mengulang kegagalan sesaat membuat pengguna menatap pesan error padahal percobaan kedua akan berhasil. Stage ini mengajarkan membaca jenis error HTTP, lalu retry hanya untuk yang sementara, dengan jeda yang membesar — pola bernama exponential backoff.",
+     "Error dari HttpClient datang sebagai HttpErrorResponse. Field terpentingnya adalah status. Status 0 berarti permintaan tidak pernah mendapat jawaban HTTP: jaringan putus, DNS gagal, CORS menolak, atau server tidak terjangkau. Status 4xx berarti server menjawab dan menyalahkan permintaan: 400 data tidak valid, 401 belum login, 403 tidak berizin, 404 tidak ditemukan, 422 validasi gagal. Mengulang 4xx dengan isi yang sama akan menghasilkan jawaban yang sama, jadi jangan di-retry. Status 5xx berarti server yang bermasalah: 500 error internal, 502/503/504 gerbang atau server sementara tidak siap. Kelompok 5xx dan status 0 inilah yang disebut transient, sementara, dan layak dicoba lagi beberapa kali.",
+     "Contoh stage ini membungkus aturan itu dalam operator retryTransient. Operator retry dari RxJS menerima opsi count untuk jumlah percobaan ulang maksimum dan delay berupa fungsi yang dipanggil setiap kali error terjadi. Di dalam delay, error diperiksa: bila bukan transient, kembalikan throwError(() => error) agar retry berhenti dan error diteruskan ke pemanggil. Bila transient, kembalikan timer(300 * 2 ** (attempt - 1)). Angka attempt mulai dari 1, jadi jedanya 300 milidetik, lalu 600, lalu 1200. Jeda yang membesar ini memberi server dan jaringan waktu bernapas; mengulang secepat mungkin secara membabi buta justru bisa memperparah server yang sedang kewalahan, dan ribuan klien yang retry bersamaan menciptakan gelombang beban baru.",
+     "Batas percobaan sama pentingnya dengan jeda. count: 3 berarti total paling banyak empat kali pengiriman termasuk yang pertama. Tanpa batas, aplikasi bisa menggantung selamanya dan pengguna tidak pernah mendapat kepastian. Pertimbangkan juga total waktu yang masih masuk akal bagi manusia: tiga kali retry dengan backoff di atas selesai dalam hitungan detik, cocok untuk memuat data. Untuk operasi latar yang tidak ditunggu pengguna, jeda lebih panjang dan acak tambahan (jitter) membantu menyebar percobaan banyak klien agar tidak serempak. Sebaliknya, jangan retry permintaan yang tidak idempotent — operasi yang mengubah keadaan dan berbahaya bila terkirim dua kali, seperti POST pembayaran. Request pertama mungkin sebenarnya sampai dan tercatat, hanya responsnya yang hilang; mengulang bisa menggandakan transaksi. GET aman diulang; POST pembayaran butuh kunci idempotency dari server sebelum boleh di-retry.",
+     "Setelah retry habis atau error memang permanen, error harus diubah menjadi pesan yang manusiawi. HttpErrorResponse mentah berisi status, URL, dan badan respons server yang tidak pantas ditampilkan apa adanya. Operator catchError di ujung pipa mengubahnya menjadi Error dengan pesan seperti 'Weather unavailable, please try again' pada latihan, atau memetakan status ke pesan spesifik: 404 menjadi 'Data tidak ditemukan', 401 mengarahkan ke login. Urutan operator menentukan segalanya: retry harus berada sebelum catchError, karena catchError yang menelan error lebih dulu membuat retry tidak pernah melihat kegagalan untuk diulang. Pipa yang benar berbunyi: ambil data, ulangi bila sementara, baru bila tetap gagal ubah menjadi pesan.",
+     "Kesalahan umum lain adalah menelan error dengan mengembalikan data kosong, misalnya catchError(() => of([])). Antarmuka lalu menampilkan 'tidak ada data' padahal yang terjadi adalah server mati; pengguna dan tim dukungan sama-sama tertipu. Data kosong dan kegagalan adalah dua keadaan berbeda dan harus tampil berbeda, lengkap dengan tombol coba lagi untuk kegagalan. Kesalahan berikutnya adalah retry tanpa memeriksa status sehingga 404 diulang tiga kali dan halaman terasa lambat tanpa alasan. Terakhir, menampilkan pesan error server mentah ke pengguna bisa membocorkan detail internal; catat detailnya di log, tampilkan pesan aman di layar.",
+     "Hubungan dengan interceptor stage sebelumnya: interceptor cocok untuk penanganan error global seperti mengarahkan 401 ke login, sedangkan retry per-endpoint lebih tepat tinggal di service yang tahu apakah operasinya aman diulang. Keduanya bisa hidup bersama asal tanggung jawabnya tidak tumpang tindih. Oh ternyata, retry bukan soal pantang menyerah, melainkan soal memilah: error mana yang mungkin berubah bila dicoba lagi, berapa kali, dan dengan jeda berapa. Latihan stage ini memintamu menulis WeatherApi.getCity yang mengambil /api/weather dengan parameter city, retry maksimum tiga kali hanya untuk status 0 atau 5xx dengan timer(300 * 2 ** (attempt - 1)), lalu catchError mengubah kegagalan akhir menjadi Error('Weather unavailable, please try again'). Perhatikan urutan operatornya; di situlah letak pelajarannya."
+    ],
+    "en": [
+     "Networks cannot be trusted. A user on a train enters a tunnel, a server is briefly overloaded, or a connection drops for a fraction of a second. A professional app distinguishes temporary failures worth retrying from permanent ones that are pointless to repeat. Retrying a request to a wrong address only wastes time and loads the server; failing to retry a momentary glitch leaves the user staring at an error when a second attempt would have succeeded. This stage teaches reading the kind of HTTP error, then retrying only the temporary ones with a growing delay — the pattern called exponential backoff.",
+     "HttpClient errors arrive as HttpErrorResponse, and its most important field is status. Status 0 means the request never received an HTTP answer: network down, DNS failure, CORS rejection, or an unreachable server. A 4xx status means the server answered and blames the request: 400 invalid data, 401 not logged in, 403 forbidden, 404 not found, 422 validation failed. Repeating a 4xx with the same content yields the same answer, so never retry those. A 5xx status means the server is at fault: 500 internal error, 502/503/504 gateway or server temporarily unready. The 5xx group plus status 0 are the transient errors, the ones worth trying again a few times.",
+     "This stage's example wraps that rule in a retryTransient operator. RxJS retry accepts a count option for the maximum number of retries and a delay function invoked on each error. Inside delay, the error is inspected: if it is not transient, return throwError(() => error) so retrying stops and the error reaches the caller. If it is transient, return timer(300 * 2 ** (attempt - 1)). Since attempt starts at 1, the delays are 300 milliseconds, then 600, then 1200. A growing delay gives the server and network room to breathe; retrying instantly and blindly can worsen an already struggling server, and thousands of clients retrying in unison create a fresh load wave.",
+     "The attempt limit matters as much as the delay. count: 3 means at most four sends in total including the first. Without a limit the app can hang forever and the user never gets a definite answer. Also weigh the total time a human will tolerate: three retries with the backoff above finish within seconds, fine for loading data. For background operations nobody is waiting on, longer delays plus random jitter spread many clients' attempts so they do not synchronize. Conversely, never retry a non-idempotent request — an operation that changes state and is dangerous if delivered twice, such as a payment POST. The first request may actually have arrived and been recorded, with only its response lost; repeating it can double the transaction. GET is safe to repeat; a payment POST needs a server idempotency key before retrying is allowed.",
+     "Once retries are exhausted or the error is permanent, it must become a human message. A raw HttpErrorResponse carries status, URL, and the server's response body, none of which should be shown as-is. A catchError at the end of the pipe converts it into an Error with a message like 'Weather unavailable, please try again' in the exercise, or maps statuses to specific text: 404 becomes 'Data not found', 401 routes to login. Operator order decides everything: retry must sit before catchError, because a catchError that swallows the error first means retry never sees a failure to repeat. The correct pipe reads: fetch, retry if transient, and only then convert a final failure into a message.",
+     "Another common mistake is swallowing errors by returning empty data, such as catchError(() => of([])). The interface then shows 'no data' when the server is actually down; users and support staff are both deceived. Empty data and failure are different states and must look different, with a retry button for failure. Next is retrying without checking status, so a 404 repeats three times and the page feels slow for no reason. Finally, showing the server's raw error message can leak internal details; log the detail, display a safe message.",
+     "The connection to the interceptor stage: interceptors suit global error handling such as sending 401 to login, while per-endpoint retry belongs in the service that knows whether its operation is safe to repeat. Both can coexist as long as responsibilities do not overlap. So retry is not about never giving up; it is about sorting which errors might change on another attempt, how many attempts are allowed, and how long to wait between them. The exercise asks you to write WeatherApi.getCity fetching /api/weather with a city parameter, retrying at most three times only for status 0 or 5xx with timer(300 * 2 ** (attempt - 1)), then catchError converting the final failure into Error('Weather unavailable, please try again'). Watch the operator order; that is where the lesson lives."
+    ]
+   },
+   "example": {
+    "title": "Retry selektif dengan backoff",
+    "code": "import { HttpErrorResponse } from '@angular/common/http';\nimport { Observable, retry, throwError, timer } from 'rxjs';\n\nexport function retryTransient<T>(): (source: Observable<T>) => Observable<T> {\n  return retry({\n    count: 3,\n    delay: (error: HttpErrorResponse, attempt: number) => {\n      const transient = error.status === 0 || error.status >= 500;\n      if (!transient) {\n        return throwError(() => error);\n      }\n      return timer(300 * 2 ** (attempt - 1));\n    }\n  });\n}",
+    "explain": {
+     "id": "Hanya status 0 dan 5xx yang diulang dengan jeda 300/600/1200ms; error 4xx langsung diteruskan ke pemanggil.",
+     "en": "Only status 0 and 5xx are retried with 300/600/1200ms delays; 4xx errors go straight to the caller."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Retry semua error termasuk 404 dan 422 yang tidak akan berubah",
+     "Retry POST pembayaran sehingga transaksi tercatat dua kali",
+     "Menelan error dengan of([]) sehingga UI mengira data memang kosong"
+    ],
+    "en": [
+     "Retrying every error including 404 and 422, which will never change",
+     "Retrying a payment POST so the transaction is recorded twice",
+     "Swallowing errors with of([]) so the UI thinks data is genuinely empty"
+    ]
+   },
+   "task": {
+    "id": "Tulis WeatherApi.getCity(name) yang GET /api/weather dengan params city, retry maksimum 3 kali hanya status 0 atau >=500 dengan timer(300 * 2 ** (attempt - 1)), lalu catchError mengubahnya menjadi Error('Weather unavailable, please try again').",
+    "en": "Write WeatherApi.getCity(name) that GETs /api/weather with a city param, retries at most 3 times only for status 0 or >=500 with timer(300 * 2 ** (attempt - 1)), then catchError converts it to Error('Weather unavailable, please try again')."
+   },
+   "starter": "import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';\nimport { Injectable, inject } from '@angular/core';\nimport { Observable, catchError, retry, throwError, timer } from 'rxjs';\n\nexport interface Weather { city: string; tempC: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class WeatherApi {\n  private readonly http = inject(HttpClient);\n\n  getCity(name: string): Observable<Weather> {\n    // TODO: GET with params, selective retry, friendly error\n    throw new Error('not implemented');\n  }\n}\n",
+   "solution": "import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';\nimport { Injectable, inject } from '@angular/core';\nimport { Observable, catchError, retry, throwError, timer } from 'rxjs';\n\nexport interface Weather { city: string; tempC: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class WeatherApi {\n  private readonly http = inject(HttpClient);\n\n  getCity(name: string): Observable<Weather> {\n    const params = new HttpParams().set('city', name);\n    return this.http.get<Weather>('/api/weather', { params }).pipe(\n      retry({\n        count: 3,\n        delay: (error: HttpErrorResponse, attempt: number) => {\n          const transient = error.status === 0 || error.status >= 500;\n          return transient\n            ? timer(300 * 2 ** (attempt - 1))\n            : throwError(() => error);\n        }\n      }),\n      catchError(() =>\n        throwError(() => new Error('Weather unavailable, please try again'))\n      )\n    );\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "GET bertipe Weather",
+      "en": "typed Weather GET"
+     },
+     "kind": "contains",
+     "pattern": "this.http.get<Weather>('/api/weather', { params })"
+    },
+    {
+     "label": {
+      "id": "retry count 3",
+      "en": "retry count 3"
+     },
+     "kind": "contains",
+     "pattern": "count: 3"
+    },
+    {
+     "label": {
+      "id": "hanya error sementara",
+      "en": "transient errors only"
+     },
+     "kind": "contains",
+     "pattern": "error.status === 0 || error.status >= 500"
+    },
+    {
+     "label": {
+      "id": "backoff exponential",
+      "en": "exponential backoff"
+     },
+     "kind": "contains",
+     "pattern": "timer(300 * 2 ** (attempt - 1))"
+    },
+    {
+     "label": {
+      "id": "pesan ramah pengguna",
+      "en": "user-friendly message"
+     },
+     "kind": "contains",
+     "pattern": "new Error('Weather unavailable, please try again')"
+    }
+   ],
+   "hints": {
+    "id": [
+     "delay pada retry boleh mengembalikan throwError untuk berhenti.",
+     "attempt mulai dari 1, jadi 2 ** (attempt - 1) memberi 1, 2, 4.",
+     "catchError ditaruh setelah retry agar hanya error final yang diubah."
+    ],
+    "en": [
+     "The retry delay may return throwError to stop retrying.",
+     "attempt starts at 1, so 2 ** (attempt - 1) yields 1, 2, 4.",
+     "Place catchError after retry so only the final error is converted."
+    ]
+   },
+   "versionNote": {
+    "id": "retry dengan objek konfigurasi count/delay sejak RxJS 7 (Angular 13+); bentuk lama retry(3) berlaku di Angular 7-12.",
+    "en": "retry with a count/delay config object since RxJS 7 (Angular 13+); the old retry(3) form applies to Angular 7-12."
+   }
+  },
+  {
+   "id": 27,
+   "title": {
+    "id": "Caching dengan shareReplay dan invalidasi",
+    "en": "Caching with shareReplay and invalidation"
+   },
+   "minVersion": 7,
+   "type": "fix",
+   "xp": 130,
+   "minutes": 22,
+   "objectives": {
+    "id": [
+     "Memakai shareReplay(1) agar banyak subscriber berbagi satu request",
+     "Menghindari cache error yang menempel selamanya",
+     "Menginvalidasi cache setelah mutasi data"
+    ],
+    "en": [
+     "Use shareReplay(1) so many subscribers share one request",
+     "Avoid an error sticking in the cache forever",
+     "Invalidate the cache after data mutations"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Daftar kategori produk jarang berubah, tetapi sepuluh komponen di satu halaman bisa memintanya bersamaan: menu samping, filter, formulir, dan footer. Tanpa caching, sepuluh permintaan identik berangkat ke server, membuang bandwidth dan membuat server bekerja sepuluh kali untuk jawaban yang sama. Ingat sifat cold Observable HTTP dari stage 24: setiap subscribe berarti request baru. Caching di sisi klien menyelesaikan pemborosan ini dengan menyimpan hasil request pertama lalu membagikannya ke semua pembaca berikutnya, sampai data itu dinyatakan basi dan harus diambil ulang.",
+     "Alat utamanya adalah operator shareReplay(1). Angka 1 berarti simpan satu nilai terakhir dan putar ulang (replay) nilai itu ke subscriber yang datang belakangan. Subscriber pertama memicu request sungguhan; subscriber kedua, ketiga, dan seterusnya menerima nilai tersimpan seketika tanpa request baru. Contoh CategoryService menyimpan Observable hasil pipe itu di field cache$ yang awalnya null. Method list() memakai operator ??= : bila cache$ masih null, buat Observable HTTP dengan shareReplay(1) dan simpan; bila sudah ada, kembalikan yang tersimpan. Detail penempatan ini krusial — Observable ber-shareReplay harus disimpan di field service singleton, bukan dibuat ulang setiap method dipanggil. Bila list() selalu membuat Observable baru, setiap pemanggil mendapat cache-nya sendiri yang kosong dan caching tidak pernah terjadi.",
+     "Pertanyaan berikutnya: kapan cache dibuang? Method invalidate() pada contoh cukup mengosongkan cache$ menjadi null, sehingga panggilan list() berikutnya membuat request segar. Invalidasi wajib dipanggil setelah mutasi yang mengubah data, misalnya setelah POST kategori baru atau menghapus kategori; tanpa itu daftar menampilkan data lama dan pengguna mengira simpanannya hilang. Aturan profesionalnya: service yang melakukan mutasi bertanggung jawab menginvalidasi cache bacanya sendiri, bukan menyerahkan ingatan itu ke setiap komponen. Untuk data yang berubah oleh pihak lain, pertimbangkan umur cache (TTL): simpan waktu pengambilan dan anggap basi setelah, misalnya, lima menit. Cache tanpa strategi kesegaran adalah bug yang menunggu waktu.",
+     "Jebakan paling menyebalkan adalah error yang ikut ter-cache. Bila request pertama gagal karena jaringan sesaat, shareReplay bisa memutar ulang error yang sama ke setiap subscriber berikutnya, sehingga halaman gagal selamanya sampai aplikasi dimuat ulang — padahal jaringan sudah pulih. Obatnya adalah mereset cache saat error: tambahkan catchError yang mengosongkan cache$ lalu melempar ulang error dengan throwError, supaya panggilan berikutnya mencoba request baru. Perhatikan urutannya terhadap shareReplay dan pastikan error tetap sampai ke pemanggil; mereset cache bukan berarti menelan kegagalan. Pola yang sama muncul di stage refresh token nanti: Observable bersama harus dibersihkan setelah selesai atau gagal, kalau tidak ia menjadi fosil.",
+     "Parameter refCount pada shareReplay juga layak dikenal. shareReplay(1) tanpa refCount membuat sumber tetap hidup walau tidak ada subscriber, yang untuk cache service memang diinginkan: nilai tetap tersimpan. Bentuk shareReplay({ bufferSize: 1, refCount: true }) melepaskan sumber saat subscriber terakhir pergi, cocok untuk aliran yang mahal dan tidak perlu dipertahankan. Untuk cache HTTP sederhana, bentuk pertama yang dipakai contoh sudah tepat. Yang tidak tepat adalah meng-cache segalanya: data yang sangat pribadi, berubah tiap detik seperti harga lelang, atau hasil pencarian dengan parameter berbeda-beda tidak cocok disimpan dalam satu cache$ tunggal. Cache per parameter membutuhkan peta kunci, misalnya Map<string, Observable<...>>, dan itu pun harus dibatasi ukurannya agar tidak tumbuh tanpa akhir.",
+     "Perbandingan dengan alternatifnya membantu memilih. Menyimpan hasil di signal pada service juga bisa menjadi cache manual: ambil sekali, simpan di signal, komponen membaca signal. Pola itu bagus bila data memang state aplikasi yang ditampilkan di banyak tempat. shareReplay lebih cocok bila pemanggil mengharapkan Observable dan ingin berbagi request yang sedang berjalan, termasuk saat request belum selesai — sepuluh komponen yang datang bersamaan tetap berbagi satu request, bukan hanya berbagi hasil akhir. Cache HTTP browser dan header Cache-Control dari server bekerja di lapisan lain dan bisa melengkapi, tetapi tidak menggantikan kendali aplikasi atas invalidasi setelah mutasi. Pilih lapisan cache berdasarkan siapa yang tahu data berubah: biasanya service-mu sendiri.",
+     "Kesalahan umum merangkum semuanya: shareReplay dipasang pada Observable yang dibuat ulang tiap panggilan, error ter-cache selamanya, lupa invalidasi setelah POST, dan meng-cache data yang seharusnya selalu segar. Oh ternyata, caching bukan sekadar menambahkan satu operator; ia adalah keputusan tentang kepemilikan — siapa menyimpan, siapa membuang, dan kapan data dianggap basi. Latihan stage ini memintamu memperbaiki ProfileService: simpan Observable profil di field cache$ dengan shareReplay(1), reset cache$ menjadi null saat error lewat catchError, dan sediakan refresh() yang membersihkan cache. Tiga bagian itu persis tiga pertanyaan kepemilikan tadi: menyimpan, gagal dengan bersih, dan membuang atas permintaan."
+    ],
+    "en": [
+     "A product category list rarely changes, yet ten components on one page may request it at once: sidebar menu, filters, a form, and the footer. Without caching, ten identical requests leave for the server, wasting bandwidth and making the server work ten times for the same answer. Recall the cold nature of HTTP Observables from stage 24: every subscription means a new request. Client-side caching fixes this waste by storing the first request's result and sharing it with every later reader, until the data is declared stale and must be fetched again.",
+     "The main tool is the shareReplay(1) operator. The 1 means keep the latest single value and replay it to subscribers who arrive later. The first subscriber triggers the real request; the second, third, and the rest receive the stored value instantly with no new request. The CategoryService example keeps the piped Observable in a cache$ field that starts as null. Its list() method uses the ??= operator: if cache$ is still null, build the HTTP Observable with shareReplay(1) and store it; if it exists, return the stored one. Placement is crucial — the shareReplay Observable must live in a field of the singleton service, not be recreated on every method call. If list() always builds a fresh Observable, each caller gets its own empty cache and caching never happens.",
+     "Next question: when is the cache discarded? The example's invalidate() simply resets cache$ to null, so the next list() call makes a fresh request. Invalidation is mandatory after mutations that change the data, such as POSTing a new category or deleting one; without it the list shows old data and users think their save was lost. The professional rule: the service performing the mutation is responsible for invalidating its own read cache, rather than leaving that memory to every component. For data changed by others, consider a cache lifetime (TTL): store the fetch time and treat the value as stale after, say, five minutes. A cache with no freshness strategy is a bug waiting for its moment.",
+     "The nastiest trap is an error getting cached too. If the first request fails on a momentary network glitch, shareReplay can replay that same error to every later subscriber, so the page fails forever until the app reloads — even though the network recovered. The cure is resetting the cache on error: add a catchError that clears cache$ and rethrows with throwError, so the next call attempts a fresh request. Mind its order relative to shareReplay, and make sure the error still reaches the caller; resetting the cache is not swallowing the failure. The same pattern returns in the token refresh stage: a shared Observable must be cleaned up after finishing or failing, or it becomes a fossil.",
+     "The refCount option of shareReplay is also worth knowing. Plain shareReplay(1) keeps the source alive even with no subscribers, which is exactly what a service cache wants: the value stays stored. The form shareReplay({ bufferSize: 1, refCount: true }) releases the source when the last subscriber leaves, suiting expensive streams that need not be retained. For a simple HTTP cache, the example's first form is right. What is wrong is caching everything: highly personal data, values changing every second like auction prices, or search results with many different parameters do not belong in one single cache$ slot. Per-parameter caching needs a keyed map, such as Map<string, Observable<...>>, and even that must be size-bounded so it cannot grow forever.",
+     "Comparing alternatives sharpens the choice. Storing the result in a service signal is also a manual cache: fetch once, keep it in the signal, components read the signal. That pattern suits data that truly is application state displayed in many places. shareReplay fits when callers expect an Observable and should share the in-flight request itself, including before it completes — ten components arriving together share one request, not just the final result. The browser HTTP cache and server Cache-Control headers operate at another layer and can complement this, but they do not replace the application's control over invalidation after mutations. Choose the cache layer by asking who knows the data changed: usually your own service.",
+     "The common mistakes summarize it all: shareReplay attached to an Observable recreated per call, an error cached forever, forgotten invalidation after POST, and caching data that must always be fresh. So caching is not just adding one operator; it is an ownership decision — who stores, who discards, and when data counts as stale. The exercise asks you to fix ProfileService: keep the profile Observable in a cache$ field with shareReplay(1), reset cache$ to null on error via catchError, and provide refresh() that clears the cache. Those three parts are exactly the ownership questions: storing, failing cleanly, and discarding on demand."
+    ]
+   },
+   "example": {
+    "title": "Cache kategori yang bisa direset",
+    "code": "import { HttpClient } from '@angular/common/http';\nimport { Injectable, inject } from '@angular/core';\nimport { Observable, shareReplay, tap } from 'rxjs';\n\n@Injectable({ providedIn: 'root' })\nexport class CategoryService {\n  private readonly http = inject(HttpClient);\n  private cache$: Observable<string[]> | null = null;\n\n  list(): Observable<string[]> {\n    this.cache$ ??= this.http.get<string[]>('/api/categories').pipe(\n      shareReplay(1)\n    );\n    return this.cache$;\n  }\n\n  invalidate(): void {\n    this.cache$ = null;\n  }\n}",
+    "explain": {
+     "id": "list() pertama membuat request, panggilan berikutnya memakai cache yang sama sampai invalidate() dipanggil setelah mutasi.",
+     "en": "The first list() call makes the request, later calls reuse the same cache until invalidate() is called after a mutation."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "shareReplay pada Observable yang dibuat ulang setiap panggilan method, cache tidak pernah kepakai",
+     "Cache error ikut ter-replay sehingga halaman gagal selamanya sampai refresh",
+     "Lupa invalidasi setelah POST sehingga daftar menampilkan data lama"
+    ],
+    "en": [
+     "shareReplay on an Observable recreated per method call, so the cache never applies",
+     "A cached error replaying so the page fails forever until refresh",
+     "Forgetting invalidation after POST so the list shows old data"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki ProfileService: simpan Observable profil di field cache$ dengan shareReplay(1), reset cache$ menjadi null saat error lewat catchError, dan sediakan refresh() yang mengosongkan cache.",
+    "en": "Fix ProfileService: store the profile Observable in a cache$ field with shareReplay(1), reset cache$ to null on error via catchError, and provide refresh() that clears the cache."
+   },
+   "starter": "import { HttpClient } from '@angular/common/http';\nimport { Injectable, inject } from '@angular/core';\nimport { Observable, catchError, shareReplay, throwError } from 'rxjs';\n\nexport interface Profile { id: number; name: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProfileService {\n  private readonly http = inject(HttpClient);\n\n  me(): Observable<Profile> {\n    return this.http.get<Profile>('/api/me').pipe(shareReplay(1));\n  }\n}\n",
+   "solution": "import { HttpClient } from '@angular/common/http';\nimport { Injectable, inject } from '@angular/core';\nimport { Observable, catchError, shareReplay, throwError } from 'rxjs';\n\nexport interface Profile { id: number; name: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProfileService {\n  private readonly http = inject(HttpClient);\n  private cache$: Observable<Profile> | null = null;\n\n  me(): Observable<Profile> {\n    this.cache$ ??= this.http.get<Profile>('/api/me').pipe(\n      catchError(error => {\n        this.cache$ = null;\n        return throwError(() => error);\n      }),\n      shareReplay(1)\n    );\n    return this.cache$;\n  }\n\n  refresh(): void {\n    this.cache$ = null;\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "field cache$ ada",
+      "en": "cache$ field exists"
+     },
+     "kind": "contains",
+     "pattern": "private cache$: Observable<Profile> | null = null"
+    },
+    {
+     "label": {
+      "id": "cache dibuat sekali",
+      "en": "cache created once"
+     },
+     "kind": "contains",
+     "pattern": "this.cache$ ??="
+    },
+    {
+     "label": {
+      "id": "cache GET shareReplay",
+      "en": "cached GET with shareReplay"
+     },
+     "kind": "regex",
+     "pattern": "this\\.cache\\$ \\?\\?= this\\.http\\.get<Profile>\\('/api/me'\\)[\\s\\S]*shareReplay\\(1\\)"
+    },
+    {
+     "label": {
+      "id": "error mereset cache",
+      "en": "error resets cache"
+     },
+     "kind": "regex",
+     "pattern": "catchError\\(error => \\{\\s*\\n\\s*this\\.cache\\$ = null;"
+    },
+    {
+     "label": {
+      "id": "refresh mengosongkan",
+      "en": "refresh clears it"
+     },
+     "kind": "regex",
+     "pattern": "refresh\\(\\): void \\{\\s*\\n\\s*this\\.cache\\$ = null;"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Observable harus disimpan di field, bukan dibuat ulang tiap panggilan.",
+     "catchError sebelum shareReplay agar error tidak ter-cache.",
+     "refresh() cukup mengeset cache$ = null; request berikutnya segar."
+    ],
+    "en": [
+     "The Observable must live in a field, not be recreated per call.",
+     "catchError before shareReplay so errors are not cached.",
+     "refresh() just sets cache$ = null; the next request is fresh."
+    ]
+   },
+   "versionNote": {
+    "id": "shareReplay tersedia di RxJS 6/7 untuk Angular 7-21; opsi refCount ada sejak RxJS 6.4.",
+    "en": "shareReplay is available in RxJS 6/7 for Angular 7-21; the refCount option exists since RxJS 6.4."
+   }
+  },
+  {
+   "id": 28,
+   "title": {
+    "id": "Environment dan konfigurasi runtime",
+    "en": "Environment and runtime configuration"
+   },
+   "minVersion": 15,
+   "type": "complete",
+   "xp": 120,
+   "minutes": 20,
+   "objectives": {
+    "id": [
+     "Membedakan konfigurasi build-time dan runtime",
+     "Menyediakan konfigurasi lewat InjectionToken dari environment",
+     "Tidak menaruh secret di konfigurasi frontend",
+     "Membedakan konfigurasi publik frontend dari secret backend"
+    ],
+    "en": [
+     "Distinguish build-time from runtime configuration",
+     "Provide configuration through an InjectionToken from the environment",
+     "Never put secrets in frontend configuration",
+     "Distinguish public frontend configuration from backend secrets"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Aplikasi yang sama harus berjalan di laptop pengembang, server staging, dan production, dengan alamat API yang berbeda di tiap tempat. Mengubah kode lalu membangun ulang untuk tiap lingkungan itu rapuh: artefak yang diuji di staging bukan artefak yang naik ke production, sehingga 'di staging bisa' tidak menjamin apa-apa. Konfigurasi adalah nilai yang berubah antarlingkungan tanpa mengubah logika — alamat API, flag fitur, kunci publik analytics. Stage ini membedakan konfigurasi build-time yang dibakar ke dalam bundle dan konfigurasi runtime yang dimuat saat aplikasi berjalan, serta garis merah yang tidak boleh dilanggar keduanya: rahasia tidak pernah tinggal di frontend.",
+     "Konfigurasi build-time adalah pola environment.ts klasik Angular: file berisi object seperti { production: true, apiUrl: 'https://api.example.com' }, dan proses build mengganti file itu sesuai target. Nilainya menjadi bagian dari bundle JavaScript yang dikirim ke browser. Kelebihannya sederhana dan bertipe; kekurangannya, tiap lingkungan butuh build sendiri dan nilainya tidak bisa diubah tanpa deploy ulang. Konfigurasi runtime membalik urutannya: aplikasi saat start mengambil file terpisah, misalnya /assets/config.json, lalu memakai isinya. Satu bundle yang sama bisa dipromosikan dari staging ke production, dan operator cukup mengganti file config di server. Contoh stage ini menunjukkan loadRuntimeConfig yang mengambil config.json dengan fetch dan mengembalikan Promise<RuntimeConfig>.",
+     "Apa pun sumbernya, konfigurasi sebaiknya masuk ke aplikasi lewat InjectionToken, bukan diimpor langsung dari file environment di puluhan tempat. Contohnya mendefinisikan interface RuntimeConfig dengan apiUrl dan featureNewCheckout, lalu token RUNTIME_CONFIG bertipe interface itu. Saat bootstrap, nilai hasil muatan didaftarkan sebagai provider useValue; service kemudian menginjeksi token dan membaca config.apiUrl. Keuntungannya sudah kamu kenal dari stage token: satu titik penggantian, mudah ditimpa di test, dan komponen tidak tahu apakah nilai berasal dari file build-time atau unduhan runtime. Untuk konfigurasi runtime, pemuatan harus selesai sebelum aplikasi bergantung padanya — pola umumnya memuat config dulu baru bootstrap, atau memakai APP_INITIALIZER agar Angular menunggu. Aplikasi yang mulai menggambar sebelum config tiba akan menembak alamat API kosong.",
+     "Garis merahnya: apa pun yang dikirim ke browser bisa dibaca pengguna. Bundle JavaScript, file config.json, dan environment production semuanya publik — buka DevTools, semua terlihat. Karena itu kunci rahasia API, kata sandi database, dan token server tidak boleh ada di konfigurasi frontend dalam bentuk apa pun, termasuk yang 'disembunyikan' dengan pengaburan atau dipecah-pecah. Yang boleh ada hanyalah nilai yang memang publik: alamat API, flag fitur, kunci publik yang dirancang untuk browser seperti site key captcha atau kunci analytics. Bila sebuah layanan menuntut kunci rahasia, panggilan harus lewat backend-mu sendiri yang menyimpan rahasia itu di server. Mengira environment.production menyembunyikan nilai adalah kesalahpahaman berbahaya; flag itu hanya mengubah perilaku aplikasi, bukan menyembunyikan isi bundle.",
+     "Memilih build-time atau runtime bergantung pada kebutuhan operasional. Build-time cocok bila lingkungan sedikit, deploy per lingkungan memang prosesnya, dan nilai jarang berubah. Runtime cocok bila satu artefak harus dipromosikan antarlingkungan, operator nonpengembang perlu mengubah alamat API atau mematikan flag fitur tanpa build, atau aplikasi yang sama dipasang di banyak pelanggan dengan konfigurasi berbeda. Harga runtime adalah kompleksitas start: ada permintaan tambahan sebelum aplikasi siap, dan kegagalan memuat config harus ditangani dengan pesan yang jelas, bukan layar putih. Apa pun pilihannya, validasi bentuk config saat dimuat — config.json yang salah ketik field-nya harus gagal keras di awal dengan pesan yang menunjuk masalahnya, bukan menghasilkan undefined yang meledak di tengah fitur.",
+     "Kesalahan umum stage ini berkisar pada tiga hal. Pertama, menaruh secret di environment.ts dengan alasan file itu tidak ikut ke repository; ia tetap ikut ke bundle. Kedua, membangun ulang bundle untuk tiap lingkungan padahal artefaknya seharusnya identik, sehingga yang teruji bukan yang terpasang. Ketiga, menyebar impor environment ke seluruh kode sehingga mengganti sumber konfigurasi berarti menyentuh puluhan file. Hubungannya dengan stage sebelumnya langsung: token menyediakan kuncinya, useValue menyediakan nilainya, dan service menginjeksinya — konfigurasi hanyalah pemakaian paling umum dari pola itu. Flag fitur pun sebaiknya dibaca lewat token atau service kecil, bukan dicek dari object global yang berubah diam-diam.",
+     "Semua nilai yang masuk bundle Angular dapat dibaca pengguna melalui browser, termasuk environment file, konstanta, dan hasil build yang sudah diminifikasi. Karena itu API key rahasia, password database, private key, dan kredensial layanan tidak boleh berada di frontend. Nilai seperti apiUrl publik, nama aplikasi, dan feature flag nonrahasia boleh menjadi konfigurasi. Bila browser perlu memakai layanan berbayar atau data sensitif, panggil backend sendiri; backend menyimpan secret, memeriksa autentikasi dan otorisasi, membatasi kuota, lalu meneruskan request. Kunci publik yang memang dirancang untuk browser tetap harus dibatasi origin, scope, dan kuotanya di penyedia layanan.",
+     "Oh ternyata, pertanyaan konfigurasi bukan 'di file mana aku menulis alamat API', melainkan 'kapan nilai ini ditentukan, siapa yang boleh mengubahnya, dan apakah nilai ini aman dibaca semua orang'. Build-time membakar nilai saat bundle dibuat; runtime memuatnya saat aplikasi start; keduanya publik dan keduanya sebaiknya diserahkan lewat token. Latihan stage ini memintamu melengkapi interface AppEnv { apiUrl, production }, token APP_ENV, provider useValue dari environment, dan ApiService yang menginjeksi APP_ENV untuk membangun usersEndpoint. Sambil mengerjakan, bayangkan nilai yang sama datang dari config.json runtime — kode ApiService tidak perlu berubah sama sekali, dan itulah bukti polanya benar."
+    ],
+    "en": [
+     "The same application must run on a developer laptop, a staging server, and production, with a different API address in each place. Editing code and rebuilding per environment is fragile: the artifact tested on staging is not the artifact promoted to production, so 'it worked on staging' guarantees nothing. Configuration means values that change between environments without changing logic — API address, feature flags, a public analytics key. This stage separates build-time configuration baked into the bundle from runtime configuration loaded as the app starts, plus the red line neither may cross: secrets never live in the frontend.",
+     "Build-time configuration is Angular's classic environment.ts pattern: a file holding an object such as { production: true, apiUrl: 'https://api.example.com' }, swapped by the build process per target. Its values become part of the JavaScript bundle shipped to the browser. It is simple and typed, but each environment needs its own build and values cannot change without redeploying. Runtime configuration reverses the order: at startup the app fetches a separate file, for example /assets/config.json, and uses its contents. One identical bundle can be promoted from staging to production, and an operator only replaces the config file on the server. This stage's example shows loadRuntimeConfig fetching config.json and returning a Promise<RuntimeConfig>.",
+     "Whatever the source, configuration should enter the app through an InjectionToken rather than being imported from an environment file in dozens of places. The example defines a RuntimeConfig interface with apiUrl and featureNewCheckout, plus a RUNTIME_CONFIG token typed with that interface. At bootstrap the loaded value is registered as a useValue provider; services then inject the token and read config.apiUrl. The benefits are familiar from the token stage: one replacement point, easy override in tests, and components unaware whether the value came from a build-time file or a runtime download. Runtime loading must finish before the app depends on it — the usual patterns load config before bootstrap or use APP_INITIALIZER so Angular waits. An app that starts rendering before config arrives will fire requests at an empty API address.",
+     "The red line: anything sent to the browser can be read by users. The JavaScript bundle, config.json, and the production environment are all public — open DevTools and everything is visible. Secret API keys, database passwords, and server tokens therefore never belong in frontend configuration in any form, including obfuscated or split-up disguises. Only genuinely public values may live there: the API address, feature flags, and keys designed for browsers such as a captcha site key or analytics key. If a service demands a secret key, calls must go through your own backend, which keeps the secret on the server. Believing environment.production hides values is a dangerous misunderstanding; that flag only changes app behavior, not bundle visibility.",
+     "Choosing build-time or runtime depends on operational needs. Build-time fits when environments are few, per-environment deploys are already the process, and values rarely change. Runtime fits when one artifact must be promoted across environments, non-developer operators need to change an API address or switch off a feature flag without a build, or the same app is installed for many customers with different configuration. Runtime's price is startup complexity: an extra request before the app is ready, and config load failure must produce a clear message rather than a white screen. Either way, validate the config shape on load — a config.json with a mistyped field should fail loudly at startup pointing at the problem, not yield undefined that explodes mid-feature.",
+     "This stage's common mistakes cluster around three things. First, placing a secret in environment.ts because that file stays out of the repository; it still ends up in the bundle. Second, rebuilding the bundle per environment when the artifact should stay identical, so what was tested is not what got deployed. Third, scattering environment imports across the codebase so changing the config source means touching dozens of files. The link to earlier stages is direct: the token provides the key, useValue provides the value, and services inject it — configuration is simply the most common use of that pattern. Feature flags, too, should be read through a token or a small service, not checked against a silently mutating global object.",
+     "Every value in an Angular bundle can be read by users in the browser, including environment files, constants, and minified build output. Secret API keys, database passwords, private keys, and service credentials therefore do not belong in the frontend. Values such as a public apiUrl, application name, and non-secret feature flags may be configuration. When the browser needs a paid service or sensitive data, call your own backend; the backend stores the secret, checks authentication and authorization, enforces quotas, and forwards the request. Browser keys designed to be public still need origin, scope, and quota restrictions at the provider.",
+     "So the configuration question is not 'which file holds the API address' but 'when is this value decided, who may change it, and is it safe for everyone to read'. Build-time bakes values in when the bundle is made; runtime loads them as the app starts; both are public and both should be delivered through a token. The exercise asks you to complete an AppEnv interface { apiUrl, production }, an APP_ENV token, a useValue provider from environment, and an ApiService injecting APP_ENV to build usersEndpoint. While working, imagine the same value arriving from a runtime config.json — ApiService would not change at all, and that is the proof the pattern is right."
+    ]
+   },
+   "example": {
+    "title": "Config runtime lewat token",
+    "code": "import { InjectionToken } from '@angular/core';\n\nexport interface RuntimeConfig {\n  apiUrl: string;\n  featureNewCheckout: boolean;\n}\n\nexport const RUNTIME_CONFIG = new InjectionToken<RuntimeConfig>('RUNTIME_CONFIG');\n\nexport async function loadRuntimeConfig(): Promise<RuntimeConfig> {\n  const response = await fetch('/assets/config.json');\n  return response.json() as Promise<RuntimeConfig>;\n}",
+    "explain": {
+     "id": "config.json bisa diganti per server tanpa build ulang; token membuat service tidak peduli asal nilainya.",
+     "en": "config.json can change per server without rebuilding; the token keeps services unaware of where values come from."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menaruh API key rahasia di environment.ts yang ikut terkirim ke browser",
+     "Menganggap environment production menyembunyikan nilai dari pengguna",
+     "Membangun ulang bundle untuk tiap environment padahal artefak harus sama"
+    ],
+    "en": [
+     "Putting a secret API key in environment.ts, which ships to the browser",
+     "Assuming the production environment hides values from users",
+     "Rebuilding the bundle per environment when the artifact should stay identical"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi kode: interface AppEnv { apiUrl: string; production: boolean }, token APP_ENV, provider useValue dari environment, dan ApiService yang menginjeksi APP_ENV untuk membangun usersEndpoint. Konfigurasi ini hanya untuk nilai publik; jangan tambahkan secret atau API key rahasia.",
+    "en": "Complete the code: an AppEnv interface { apiUrl: string; production: boolean }, an APP_ENV token, a useValue provider from environment, and an ApiService injecting APP_ENV to build usersEndpoint. This configuration is for public values only; do not add secrets or secret API keys."
+   },
+   "starter": "import { ApplicationConfig, Injectable, InjectionToken, inject } from '@angular/core';\nimport { environment } from '../environments/environment';\n\n// TODO: AppEnv interface and APP_ENV token\n\n@Injectable({ providedIn: 'root' })\nexport class ApiService {\n  // TODO: inject APP_ENV, expose usersEndpoint\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    // TODO: provide APP_ENV from environment\n  ]\n};\n",
+   "solution": "import { ApplicationConfig, Injectable, InjectionToken, inject } from '@angular/core';\nimport { environment } from '../environments/environment';\n\nexport interface AppEnv {\n  apiUrl: string;\n  production: boolean;\n}\n\nexport const APP_ENV = new InjectionToken<AppEnv>('APP_ENV');\n\n@Injectable({ providedIn: 'root' })\nexport class ApiService {\n  private readonly env = inject(APP_ENV);\n  readonly usersEndpoint = `${this.env.apiUrl}/users`;\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    { provide: APP_ENV, useValue: environment }\n  ]\n};\n",
+   "checks": [
+    {
+     "label": {
+      "id": "interface AppEnv",
+      "en": "AppEnv interface"
+     },
+     "kind": "regex",
+     "pattern": "interface AppEnv \\{\\s*\\n\\s*apiUrl: string;\\s*\\n\\s*production: boolean;"
+    },
+    {
+     "label": {
+      "id": "token APP_ENV",
+      "en": "APP_ENV token"
+     },
+     "kind": "contains",
+     "pattern": "new InjectionToken<AppEnv>('APP_ENV')"
+    },
+    {
+     "label": {
+      "id": "provider dari environment",
+      "en": "provider from environment"
+     },
+     "kind": "contains",
+     "pattern": "{ provide: APP_ENV, useValue: environment }"
+    },
+    {
+     "label": {
+      "id": "service menginjeksi APP_ENV",
+      "en": "service injects APP_ENV"
+     },
+     "kind": "contains",
+     "pattern": "inject(APP_ENV)"
+    },
+    {
+     "label": {
+      "id": "endpoint dari env",
+      "en": "endpoint from env"
+     },
+     "kind": "regex",
+     "pattern": "usersEndpoint = `\\$\\{this\\.env\\.apiUrl\\}/users`"
+    },
+    {
+     "label": {
+      "id": "tidak ada secret/API key di konfigurasi frontend",
+      "en": "no secret/API key in frontend configuration"
+     },
+     "kind": "regex",
+     "pattern": "^(?![\\s\\S]*\\b(api[_-]?key|secret|password|private[_-]?key)\\b)[\\s\\S]*$",
+     "flags": "i"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Token bertipe AppEnv menjaga injeksi tetap aman tipe.",
+     "useValue: environment menyerahkan object environment apa adanya.",
+     "Service membaca this.env.apiUrl, bukan import environment langsung."
+    ],
+    "en": [
+     "The AppEnv-typed token keeps injection type-safe.",
+     "useValue: environment hands over the environment object as-is.",
+     "The service reads this.env.apiUrl instead of importing environment directly."
+    ]
+   },
+   "versionNote": {
+    "id": "environment.ts dan fileReplacements berlaku Angular 7-21; APP_INITIALIZER untuk config runtime juga tersedia di semua versi itu.",
+    "en": "environment.ts and fileReplacements apply to Angular 7-21; APP_INITIALIZER for runtime config is also available across those versions."
+   }
+  },
+  {
+   "id": 29,
+   "title": {
+    "id": "Auth service dan alur refresh token",
+    "en": "Auth service and the token refresh flow"
+   },
+   "minVersion": 15,
+   "type": "write",
+   "xp": 160,
+   "minutes": 30,
+   "objectives": {
+    "id": [
+     "Menyimpan access token dan status login sebagai signal",
+     "Menangani 401 dengan satu refresh bersama untuk request paralel",
+     "Logout bersih saat refresh gagal"
+    ],
+    "en": [
+     "Store the access token and login state as signals",
+     "Handle 401 with a single shared refresh for parallel requests",
+     "Log out cleanly when refresh fails"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Pengguna login pagi hari, lalu membiarkan tab terbuka. Access token yang ia terima hanya berlaku lima belas menit — sengaja pendek agar token yang bocor cepat tidak berguna. Saat ia kembali dan membuka halaman pesanan, permintaan API ditolak 401 karena token sudah kedaluwarsa. Aplikasi yang baik tidak langsung melempar pengguna ke halaman login; ia diam-diam menukar refresh token yang berumur lebih panjang dengan access token baru, lalu mengulang permintaan yang gagal. Alur refresh inilah yang membuat sesi terasa mulus tanpa mengorbankan keamanan token pendek.",
+     "AuthService adalah pemilik keadaan sesi. Contoh stage ini menyimpan accessToken sebagai signal<string | null> yang awalnya null. Keadaan login tidak disimpan sebagai boolean terpisah yang bisa tidak sinkron, melainkan diturunkan dengan computed: isLoggedIn bernilai true bila accessToken tidak null. Komponen dan guard membaca signal itu, sehingga tombol Login berubah menjadi nama pengguna begitu token terisi, tanpa siapa pun perlu memberi tahu mereka. Method login mengirim email dan kata sandi ke /api/auth/login, lalu menyimpan access token dari respons ke signal. Method logout mengosongkan token dan membersihkan keadaan sesi lain. Satu service singleton memegang kebenaran sesi; interceptor stage 25 membaca token dari tempat yang sama untuk header Authorization.",
+     "Bagian tersulitnya adalah refresh yang bersamaan. Bayangkan halaman memuat lima permintaan sekaligus dan kelimanya menerima 401. Bila tiap permintaan memicu refresh sendiri, lima permintaan refresh berangkat bersamaan. Banyak server memutar (rotate) refresh token: setiap refresh menerbitkan refresh token baru dan membatalkan yang lama. Refresh pertama berhasil dan membatalkan token lama; empat refresh berikutnya memakai token lama yang sudah batal dan ditolak, bahkan bisa dianggap pencurian token sehingga sesi dimatikan. Obatnya adalah satu pintu refresh bersama: permintaan pertama membuat Observable refresh dan menyimpannya di field refreshing$, permintaan lain yang datang saat refresh berjalan memakai Observable yang sama. Contoh stage ini melakukannya dengan ??= dan shareReplay(1), persis pola cache stage 27, lalu tap menyimpan access token baru dan mengosongkan refreshing$ agar refresh berikutnya bisa membuat Observable segar.",
+     "Interceptor adalah tempat alur ini dirangkai. Saat respons 401 tiba untuk permintaan yang bukan login atau refresh itu sendiri, interceptor memanggil auth.refresh(), menunggu token baru, lalu mengulang permintaan asli dengan header Authorization yang diperbarui memakai clone. Pengulangan harus dibatasi satu kali: bila permintaan ulangan tetap 401, atau refresh sendiri gagal, sesi memang berakhir — kosongkan token, arahkan ke halaman login, dan teruskan error ke pemanggil. Tanpa batas itu, interceptor bisa berputar selamanya mengulang permintaan yang tidak akan pernah berhasil. Permintaan refresh juga harus dikecualikan dari penanganan 401 interceptor, kalau tidak ia akan mencoba me-refresh dirinya sendiri.",
+     "Keamanan penyimpanan token menentukan separuh kualitas alur ini. Access token di signal memori hilang saat halaman dimuat ulang, tetapi tidak bisa dibaca script lain; itu pilihan yang aman dan umum. Refresh token jauh lebih berharga karena berumur panjang, jadi tempat terbaiknya adalah cookie httpOnly yang dipasang server — JavaScript di halaman tidak bisa membacanya, sehingga serangan XSS tidak bisa mencurinya. Menyimpan refresh token di localStorage adalah kesalahan klasik: script apa pun yang berhasil menyusup ke halaman bisa membacanya dan mengambil alih sesi dari mana saja. Dengan cookie httpOnly, permintaan refresh cukup dikirim dan browser menyertakan cookie-nya; kode frontend bahkan tidak pernah melihat refresh token. Konsekuensinya, saat aplikasi pertama dimuat, frontend perlu bertanya ke server apakah sesi masih ada, biasanya dengan mencoba refresh diam-diam atau memanggil endpoint profil.",
+     "Kesalahan umum lainnya: menyimpan keadaan login sebagai boolean yang lupa diperbarui saat token dibersihkan, membiarkan banyak refresh berjalan bersamaan, mengulang permintaan tanpa batas, dan logout yang hanya menghapus token di frontend tetapi tidak memberi tahu server untuk membatalkan refresh token. Logout yang benar memanggil endpoint logout agar server membatalkan sesi, lalu membersihkan keadaan lokal apa pun hasil panggilan itu. Hubungan antarstage di sini sangat rapat: singleton menyimpan sesi, interceptor menempelkan token dan menangani 401, shareReplay membuat refresh satu pintu, dan guard pada world berikutnya membaca isLoggedIn untuk melindungi route. Oh ternyata, refresh token bukan sekadar 'login ulang otomatis', melainkan koordinasi: satu refresh untuk banyak permintaan, satu kali ulangan, dan jalan keluar yang bersih bila gagal.",
+     "Latihan stage ini memintamu menulis AuthService dengan signal accessToken dan computed isLoggedIn, login(email, password) yang POST ke /api/auth/login dan menyimpan token, refresh() yang berbagi satu Observable dengan shareReplay(1), serta logout() yang mengosongkan token. Perhatikan dua detail contoh: refreshing$ dikosongkan di dalam tap setelah token baru tersimpan, dan shareReplay memastikan penunggu yang datang belakangan tetap menerima hasil refresh yang sama. Bila dua detail itu benar, lima permintaan 401 bersamaan akan menghasilkan tepat satu permintaan refresh — perilaku yang membedakan aplikasi mainan dari aplikasi produksi."
+    ],
+    "en": [
+     "A user logs in during the morning and leaves the tab open. The access token they received lasts only fifteen minutes — deliberately short so a leaked token quickly becomes useless. When they return and open the orders page, the API request is rejected with 401 because the token expired. A good app does not immediately throw the user to the login page; it quietly exchanges the longer-lived refresh token for a new access token, then repeats the failed request. This refresh flow is what makes a session feel seamless without giving up short-token security.",
+     "AuthService owns session state. This stage's example stores accessToken as a signal<string | null> starting at null. Login state is not kept as a separate boolean that can drift out of sync; it is derived with computed: isLoggedIn is true when accessToken is not null. Components and guards read that signal, so a Login button turns into the user's name the moment the token is set, without anyone notifying them. The login method posts email and password to /api/auth/login and stores the returned access token in the signal. Logout clears the token and the rest of the session state. One singleton holds the session truth; the stage 25 interceptor reads the token from the same place for the Authorization header.",
+     "The hard part is concurrent refresh. Imagine a page firing five requests at once and all five receiving 401. If each triggers its own refresh, five refresh requests leave together. Many servers rotate refresh tokens: each refresh issues a new refresh token and revokes the old one. The first refresh succeeds and revokes the old token; the other four present the now-revoked token and are rejected, possibly even treated as token theft that kills the session. The cure is a single shared refresh door: the first request creates the refresh Observable and stores it in a refreshing$ field, and others arriving while it runs reuse that same Observable. The example does this with ??= and shareReplay(1), exactly the caching pattern from stage 27, then tap stores the new access token and clears refreshing$ so the next refresh can build a fresh Observable.",
+     "The interceptor is where this flow is assembled. When a 401 arrives for a request that is not login or refresh itself, the interceptor calls auth.refresh(), waits for the new token, then repeats the original request with an updated Authorization header via clone. The repeat must be limited to once: if the retried request still returns 401, or refresh itself fails, the session is genuinely over — clear the token, route to the login page, and pass the error to the caller. Without that limit the interceptor can loop forever repeating a request that will never succeed. The refresh request must also be exempt from the interceptor's 401 handling, or it will try to refresh itself.",
+     "Token storage security decides half this flow's quality. An access token in an in-memory signal disappears on page reload but cannot be read by other scripts; that is a safe, common choice. The refresh token is far more valuable because it lives longer, so its best home is an httpOnly cookie set by the server — page JavaScript cannot read it, so an XSS attack cannot steal it. Storing the refresh token in localStorage is the classic mistake: any script that slips into the page can read it and hijack the session from anywhere. With an httpOnly cookie, the refresh request is simply sent and the browser attaches the cookie; frontend code never even sees the refresh token. The consequence: on first load the frontend must ask the server whether a session exists, usually by attempting a silent refresh or calling a profile endpoint.",
+     "Other common mistakes: keeping login state as a boolean that forgets to update when the token is cleared, letting many refreshes run concurrently, repeating requests without limit, and a logout that only deletes the frontend token without telling the server to revoke the refresh token. A correct logout calls the logout endpoint so the server ends the session, then clears local state whatever that call returns. The cross-stage links are tight here: the singleton holds the session, the interceptor attaches the token and handles 401, shareReplay makes refresh single-door, and next world's guard reads isLoggedIn to protect routes. So token refresh is not merely 'automatic re-login' but coordination: one refresh for many requests, one retry, and a clean exit on failure.",
+     "The exercise asks you to write AuthService with an accessToken signal and computed isLoggedIn, login(email, password) POSTing to /api/auth/login and storing the token, refresh() sharing one Observable with shareReplay(1), and logout() clearing the token. Watch two details from the example: refreshing$ is cleared inside tap after the new token is stored, and shareReplay ensures late waiters still receive the same refresh result. With those two details right, five simultaneous 401s produce exactly one refresh request — the behavior that separates a toy app from a production one."
+    ]
+   },
+   "example": {
+    "title": "Refresh bersama satu pintu",
+    "code": "import { HttpClient } from '@angular/common/http';\nimport { Injectable, inject, signal } from '@angular/core';\nimport { Observable, shareReplay, tap } from 'rxjs';\n\n@Injectable({ providedIn: 'root' })\nexport class AuthService {\n  private readonly http = inject(HttpClient);\n  readonly accessToken = signal<string | null>(null);\n  private refreshing$: Observable<{ accessToken: string }> | null = null;\n\n  refresh(): Observable<{ accessToken: string }> {\n    this.refreshing$ ??= this.http\n      .post<{ accessToken: string }>('/api/auth/refresh', {})\n      .pipe(\n        tap(result => {\n          this.accessToken.set(result.accessToken);\n          this.refreshing$ = null;\n        }),\n        shareReplay(1)\n      );\n    return this.refreshing$;\n  }\n}",
+    "explain": {
+     "id": "Request paralel yang kena 401 berbagi satu refresh$ yang sama; setelah sukses token signal diperbarui dan penanda dikosongkan.",
+     "en": "Parallel requests hitting 401 share the same refresh$; after success the token signal updates and the marker clears."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Setiap request 401 memicu refresh sendiri sehingga rotasi token menolak yang lain",
+     "Menyimpan refresh token di localStorage yang bisa dibaca script XSS",
+     "Interceptor mengulang request tanpa batas saat refresh terus gagal"
+    ],
+    "en": [
+     "Every 401 request triggering its own refresh so token rotation rejects the rest",
+     "Storing the refresh token in localStorage readable by XSS scripts",
+     "The interceptor replaying requests endlessly while refresh keeps failing"
+    ]
+   },
+   "task": {
+    "id": "Tulis AuthService: signal accessToken dan isLoggedIn computed, login(email, password) POST /api/auth/login menyimpan token, refresh() berbagi satu Observable dengan shareReplay(1), dan logout() mengosongkan token.",
+    "en": "Write AuthService: accessToken signal and computed isLoggedIn, login(email, password) POSTing /api/auth/login and storing the token, refresh() sharing one Observable with shareReplay(1), and logout() clearing the token."
+   },
+   "starter": "import { HttpClient } from '@angular/common/http';\nimport { Injectable, computed, inject, signal } from '@angular/core';\nimport { Observable, shareReplay, tap } from 'rxjs';\n\ninterface AuthResult { accessToken: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class AuthService {\n  private readonly http = inject(HttpClient);\n  // TODO: accessToken signal, isLoggedIn, login, refresh, logout\n}\n",
+   "solution": "import { HttpClient } from '@angular/common/http';\nimport { Injectable, computed, inject, signal } from '@angular/core';\nimport { Observable, shareReplay, tap } from 'rxjs';\n\ninterface AuthResult { accessToken: string; }\n\n@Injectable({ providedIn: 'root' })\nexport class AuthService {\n  private readonly http = inject(HttpClient);\n  readonly accessToken = signal<string | null>(null);\n  readonly isLoggedIn = computed(() => this.accessToken() !== null);\n  private refreshing$: Observable<AuthResult> | null = null;\n\n  login(email: string, password: string): Observable<AuthResult> {\n    return this.http\n      .post<AuthResult>('/api/auth/login', { email, password })\n      .pipe(tap(result => this.accessToken.set(result.accessToken)));\n  }\n\n  refresh(): Observable<AuthResult> {\n    this.refreshing$ ??= this.http\n      .post<AuthResult>('/api/auth/refresh', {})\n      .pipe(\n        tap({\n          next: result => {\n            this.accessToken.set(result.accessToken);\n            this.refreshing$ = null;\n          },\n          error: () => {\n            this.refreshing$ = null;\n            this.logout();\n          }\n        }),\n        shareReplay(1)\n      );\n    return this.refreshing$;\n  }\n\n  logout(): void {\n    this.accessToken.set(null);\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "signal accessToken",
+      "en": "accessToken signal"
+     },
+     "kind": "contains",
+     "pattern": "signal<string | null>(null)"
+    },
+    {
+     "label": {
+      "id": "isLoggedIn computed",
+      "en": "computed isLoggedIn"
+     },
+     "kind": "contains",
+     "pattern": "computed(() => this.accessToken() !== null)"
+    },
+    {
+     "label": {
+      "id": "login POST menyimpan token",
+      "en": "login POST stores token"
+     },
+     "kind": "contains",
+     "pattern": ".post<AuthResult>('/api/auth/login', { email, password })"
+    },
+    {
+     "label": {
+      "id": "refresh berbagi satu Observable",
+      "en": "refresh shares one Observable"
+     },
+     "kind": "contains",
+     "pattern": "this.refreshing$ ??="
+    },
+    {
+     "label": {
+      "id": "shareReplay(1) pada refresh",
+      "en": "shareReplay(1) on refresh"
+     },
+     "kind": "contains",
+     "pattern": "shareReplay(1)"
+    },
+    {
+     "label": {
+      "id": "logout mengosongkan token",
+      "en": "logout clears token"
+     },
+     "kind": "regex",
+     "pattern": "logout\\(\\): void \\{\\s*\\n\\s*this\\.accessToken\\.set\\(null\\);"
+    }
+   ],
+   "hints": {
+    "id": [
+     "isLoggedIn adalah computed dari accessToken, bukan signal terpisah.",
+     "refreshing$ disimpan di field agar pemanggil paralel berbagi.",
+     "tap error pada refresh memanggil logout agar sesi bersih."
+    ],
+    "en": [
+     "isLoggedIn is a computed from accessToken, not a separate signal.",
+     "refreshing$ lives in a field so parallel callers share it.",
+     "The refresh tap error handler calls logout so the session ends cleanly."
+    ]
+   },
+   "versionNote": {
+    "id": "Signal dan computed sejak Angular 16; pola refresh bersama dengan RxJS berlaku juga di Angular 7-15 dengan BehaviorSubject.",
+    "en": "Signals and computed since Angular 16; the shared-refresh RxJS pattern also works in Angular 7-15 with a BehaviorSubject."
+   }
+  },
+  {
+   "id": 30,
+   "title": {
+    "id": "BOSS: data layer service lengkap",
+    "en": "BOSS: complete data layer service"
+   },
+   "minVersion": 15,
+   "type": "boss",
+   "xp": 250,
+   "minutes": 45,
+   "objectives": {
+    "id": [
+     "Menggabungkan HttpClient bertipe, cache, retry, dan invalidasi",
+     "Menangani error menjadi pesan ramah tanpa menelan kegagalan",
+     "Menjaga state loading dan data sebagai signal"
+    ],
+    "en": [
+     "Combine typed HttpClient, cache, retry, and invalidation",
+     "Handle errors into friendly messages without swallowing failures",
+     "Keep loading and data state as signals"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Boss stage ini merangkai seluruh world menjadi satu data layer yang layak produksi. Skenarionya nyata: halaman produk harus menampilkan daftar, menunjukkan indikator loading, bertahan dari gangguan jaringan sesaat, tidak menembak server berulang-ulang, menampilkan pesan error yang manusiawi, dan segera menampilkan produk baru setelah pengguna menambahkannya. Setiap kebutuhan itu sudah kamu pelajari terpisah — HttpClient bertipe, retry selektif, caching shareReplay, invalidasi, signal untuk state. Tantangan boss bukan mempelajari hal baru, melainkan menyusun urutan operator dan kepemilikan state dengan benar, karena di data layer urutan adalah logika.",
+     "Rancangan ProductStore dimulai dari kepemilikan. Service singleton providedIn root memegang tiga signal: products untuk daftar, loading untuk keadaan memuat, dan error untuk pesan kegagalan. Komponen hanya membaca signal dan memanggil method; mereka tidak tahu alamat endpoint, tidak mengurus retry, dan tidak menyimpan salinan daftar sendiri. Field cache$ menyimpan Observable permintaan daftar yang sedang berjalan atau sudah selesai, persis pola CategoryService. Pemisahan ini membuat halaman mana pun yang membutuhkan produk membaca kebenaran yang sama, dan badge jumlah produk di header tidak akan berbeda dari isi halaman daftar.",
+     "Method load() adalah jantungnya, dan urutan pipanya harus dibaca seperti kalimat. Pertama loading diset true sebelum request berangkat. Lalu GET bertipe get<Product[]> mengambil daftar. Operator retry mencoba lagi hanya untuk error transient — status 0 atau 5xx — paling banyak dua kali dengan jeda backoff 300 milidetik yang membesar, memakai pola stage 26. Setelah retry menyerah, catchError mengubah kegagalan menjadi pesan ramah 'Could not load products' di signal error dan mengembalikan nilai aman agar pemanggil tidak meledak, tetapi tanpa berpura-pura data kosong adalah keberhasilan. tap menyimpan daftar yang berhasil ke signal products. finalize mematikan loading apa pun yang terjadi — sukses, gagal, atau berhenti di tengah — karena finalize berjalan di semua jalan keluar. Terakhir shareReplay(1) membagikan satu request dan hasilnya ke semua pemanggil. Tukar urutan retry dan catchError, dan error berubah menjadi pesan sebelum sempat diulang; lupa finalize, dan spinner berputar selamanya saat gagal.",
+     "Contoh kerangka pada stage ini memperlihatkan tulang punggungnya: signal products dan loading, cache$ dengan ??=, tap mengisi signal, finalize mematikan loading, shareReplay(1) di ujung. Tugasmu menambahkan retry selektif, penanganan error, dan method create. Perhatikan bahwa contoh menaruh finalize sebelum shareReplay; yang penting loading mati tepat sekali saat request bersama selesai, bukan berkali-kali untuk tiap subscriber. Detail kecil seperti ini adalah perbedaan antara kode yang 'kelihatannya jalan' dan kode yang perilakunya bisa dijelaskan baris demi baris saat ditanya dalam code review.",
+     "Method create(name, price) menutup lingkaran mutasi. Ia POST produk baru ke server, dan setelah berhasil menginvalidasi cache — mengosongkan cache$ — supaya load() berikutnya mengambil daftar segar yang memuat produk baru. Tanpa invalidasi, daftar lama yang ter-cache akan menyembunyikan produk yang baru saja dibuat dan pengguna mengira simpanannya gagal. Alternatif yang lebih halus adalah menambahkan produk hasil respons langsung ke signal products tanpa request baru; itu lebih cepat, tetapi harus hati-hati menjaga konsistensi bila server mengubah data, misalnya memberi id atau membulatkan harga. Invalidasi lalu ambil ulang adalah pilihan aman dan sederhana; optimasi tambahkan-ke-signal layak bila daftar besar dan server mengembalikan object final. Apa pun pilihannya, mutasi dan invalidasi tinggal di service yang sama, bukan diserahkan ke ingatan komponen.",
+     "Keadaan antarmuka juga bagian dari kontrak data layer. loading, error, dan products adalah tiga keadaan yang harus bisa tampil bersamaan secara masuk akal: daftar lama tetap terlihat selagi memuat ulang, pesan error muncul tanpa menghapus data yang sudah ada, dan keadaan kosong yang sah berbeda tampilannya dari kegagalan. Karena ketiganya signal, template tinggal membaca dan Angular memperbarui tampilan; tidak ada variabel boolean yang lupa disetel ulang di cabang error. Kesalahan boss yang paling sering: catchError sebelum retry, loading hanya dimatikan di jalur sukses, create tanpa invalidasi, dan menelan error menjadi daftar kosong. Keempatnya adalah kesalahan urutan dan kepemilikan, bukan kesalahan sintaks — dan keempatnya sudah diperingatkan stage-stage sebelumnya.",
+     "Hubungan ke world berikutnya juga disiapkan di sini. Route produk akan memakai resolver atau guard yang membaca keadaan dari service seperti ini; form tambah produk akan memanggil create dan mengandalkan invalidasi agar daftar segar. Oh ternyata, data layer profesional bukan tumpukan operator RxJS yang mengesankan, melainkan keputusan yang bisa dipertanggungjawabkan: siapa memegang state, error mana yang diulang, kapan cache dibuang, dan bagaimana kegagalan ditampilkan. Latihan boss memintamu membangun ProductStore lengkap: signal products, loading, dan error; load() dengan GET bertipe, cache shareReplay(1), retry dua kali hanya untuk status 0/5xx dengan backoff 300 milidetik, catchError mengisi error 'Could not load products', finalize mematikan loading, dan create(name, price) yang POST lalu menginvalidasi cache. Kerjakan dengan membaca pipamu keras-keras dari kiri ke kanan; bila kalimatnya masuk akal, kodenya benar."
+    ],
+    "en": [
+     "This boss stage assembles the whole world into one production-worthy data layer. The scenario is real: a products page must show the list, display a loading indicator, survive momentary network trouble, avoid hammering the server, present a human error message, and immediately show a new product after the user adds one. Each need was learned separately — typed HttpClient, selective retry, shareReplay caching, invalidation, signals for state. The boss challenge is not new material but arranging operator order and state ownership correctly, because in a data layer, order is logic.",
+     "ProductStore's design starts with ownership. The providedIn root singleton holds three signals: products for the list, loading for the fetching state, and error for the failure message. Components only read signals and call methods; they do not know the endpoint address, do not manage retries, and do not keep their own copy of the list. A cache$ field stores the list-request Observable, in flight or completed, exactly the CategoryService pattern. This separation means every page needing products reads the same truth, and a product-count badge in the header can never disagree with the list page.",
+     "The load() method is the heart, and its pipe order must read like a sentence. First loading is set true before the request leaves. Then a typed get<Product[]> fetches the list. The retry operator tries again only for transient errors — status 0 or 5xx — at most twice with a growing 300-millisecond backoff, using the stage 26 pattern. After retry gives up, catchError turns the failure into the friendly message 'Could not load products' in the error signal and returns a safe value so callers do not explode, without pretending empty data means success. tap stores a successful list into the products signal. finalize switches loading off whatever happens — success, failure, or cancellation — because finalize runs on every exit path. Finally shareReplay(1) shares one request and its result among all callers. Swap retry and catchError and the error becomes a message before it can be retried; forget finalize and the spinner turns forever on failure.",
+     "This stage's skeleton example shows the backbone: products and loading signals, cache$ with ??=, tap filling the signal, finalize switching loading off, shareReplay(1) at the end. Your job adds selective retry, error handling, and the create method. Note the example places finalize before shareReplay; what matters is loading switching off exactly once when the shared request settles, not repeatedly per subscriber. Small details like this separate code that 'seems to work' from code whose behavior you can explain line by line in a code review.",
+     "The create(name, price) method closes the mutation loop. It POSTs the new product to the server and, on success, invalidates the cache — clearing cache$ — so the next load() fetches a fresh list containing the new product. Without invalidation, the cached old list hides the just-created product and the user thinks the save failed. A subtler alternative appends the response product directly to the products signal with no new request; that is faster but must keep consistency if the server adjusts data, such as assigning an id or rounding the price. Invalidate-and-refetch is the safe, simple choice; append-to-signal earns its place when lists are large and the server returns the final object. Either way, mutation and invalidation live in the same service, not in a component's memory.",
+     "Interface state is part of the data layer contract too. loading, error, and products are three states that must combine sensibly: the old list stays visible during a reload, an error message appears without erasing existing data, and a legitimately empty state looks different from failure. Because all three are signals, the template just reads them and Angular updates the view; no boolean variable is forgotten in the error branch. The most frequent boss mistakes: catchError before retry, loading switched off only on the success path, create without invalidation, and swallowing errors into an empty list. All four are order and ownership errors, not syntax errors — and all four were warned about in earlier stages.",
+     "The bridge to the next world is also laid here. Product routes will use resolvers or guards reading state from a service like this; an add-product form will call create and rely on invalidation for a fresh list. So a professional data layer is not an impressive pile of RxJS operators but a set of accountable decisions: who holds state, which errors retry, when the cache is discarded, and how failure is displayed. The boss exercise asks you to build the complete ProductStore: products, loading, and error signals; load() with typed GET, shareReplay(1) cache, two retries only for status 0/5xx with 300-millisecond backoff, catchError filling error with 'Could not load products', finalize switching loading off, and create(name, price) POSTing then invalidating the cache. Read your pipe aloud left to right; if the sentence makes sense, the code is right."
+    ]
+   },
+   "example": {
+    "title": "Kerangka data layer",
+    "code": "import { HttpClient } from '@angular/common/http';\nimport { Injectable, inject, signal } from '@angular/core';\nimport { Observable, finalize, shareReplay, tap } from 'rxjs';\n\nexport interface Product { id: number; name: string; price: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductStore {\n  private readonly http = inject(HttpClient);\n  readonly products = signal<Product[]>([]);\n  readonly loading = signal(false);\n  private cache$: Observable<Product[]> | null = null;\n\n  load(): Observable<Product[]> {\n    this.loading.set(true);\n    this.cache$ ??= this.http.get<Product[]>('/api/products').pipe(\n      tap(list => this.products.set(list)),\n      finalize(() => this.loading.set(false)),\n      shareReplay(1)\n    );\n    return this.cache$;\n  }\n}",
+    "explain": {
+     "id": "Signal products dan loading dibaca template; cache$ memastikan load berulang tidak menembak jaringan lagi.",
+     "en": "The products and loading signals are read by templates; cache$ ensures repeated load calls do not hit the network again."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengurutkan catchError sebelum retry sehingga error langsung jadi pesan dan tidak pernah diulang",
+     "Lupa mematikan loading saat error karena hanya ditangani di jalur sukses",
+     "Membuat produk baru tanpa invalidasi sehingga daftar tidak menampilkan item baru"
+    ],
+    "en": [
+     "Placing catchError before retry so errors become messages and never retry",
+     "Forgetting to switch loading off on error because only success is handled",
+     "Creating a product without invalidation so the list misses the new item"
+    ]
+   },
+   "task": {
+    "id": "Bangun ProductStore lengkap: signal products/loading/error, load() GET bertipe dengan cache shareReplay(1), retry 2 kali hanya status 0/5xx dengan backoff 300ms, catchError mengisi error 'Could not load products', finalize mematikan loading, dan create(name, price) POST lalu menginvalidasi cache.",
+    "en": "Build a complete ProductStore: products/loading/error signals, load() typed GET with shareReplay(1) cache, retry twice only for status 0/5xx with 300ms backoff, catchError filling error 'Could not load products', finalize switching loading off, and create(name, price) POSTing then invalidating the cache."
+   },
+   "starter": "import { HttpClient, HttpErrorResponse } from '@angular/common/http';\nimport { Injectable, inject, signal } from '@angular/core';\nimport {\n  Observable, catchError, finalize, retry, shareReplay, tap, throwError, timer\n} from 'rxjs';\n\nexport interface Product { id: number; name: string; price: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductStore {\n  private readonly http = inject(HttpClient);\n  // TODO: signals, cache, load(), create()\n}\n",
+   "solution": "import { HttpClient, HttpErrorResponse } from '@angular/common/http';\nimport { Injectable, inject, signal } from '@angular/core';\nimport {\n  Observable, catchError, finalize, retry, shareReplay, tap, throwError, timer\n} from 'rxjs';\n\nexport interface Product { id: number; name: string; price: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class ProductStore {\n  private readonly http = inject(HttpClient);\n  readonly products = signal<Product[]>([]);\n  readonly loading = signal(false);\n  readonly error = signal<string | null>(null);\n  private cache$: Observable<Product[]> | null = null;\n\n  load(): Observable<Product[]> {\n    this.loading.set(true);\n    this.error.set(null);\n    this.cache$ ??= this.http.get<Product[]>('/api/products').pipe(\n      retry({\n        count: 2,\n        delay: (error: HttpErrorResponse, attempt: number) =>\n          error.status === 0 || error.status >= 500\n            ? timer(300 * 2 ** (attempt - 1))\n            : throwError(() => error)\n      }),\n      tap(list => this.products.set(list)),\n      catchError(error => {\n        this.cache$ = null;\n        this.error.set('Could not load products');\n        return throwError(() => error);\n      }),\n      finalize(() => this.loading.set(false)),\n      shareReplay(1)\n    );\n    return this.cache$;\n  }\n\n  create(name: string, price: number): Observable<Product> {\n    return this.http.post<Product>('/api/products', { name, price }).pipe(\n      tap(() => {\n        this.cache$ = null;\n      })\n    );\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "signal products loading error",
+      "en": "products loading error signals"
+     },
+     "kind": "regex",
+     "pattern": "readonly products = signal<Product\\[\\]>\\(\\[\\]\\);\\s*\\n\\s*readonly loading = signal\\(false\\);\\s*\\n\\s*readonly error = signal<string \\| null>\\(null\\);"
+    },
+    {
+     "label": {
+      "id": "GET bertipe dengan cache",
+      "en": "typed GET with cache"
+     },
+     "kind": "contains",
+     "pattern": "this.cache$ ??= this.http.get<Product[]>('/api/products')"
+    },
+    {
+     "label": {
+      "id": "retry selektif 2 kali",
+      "en": "selective retry twice"
+     },
+     "kind": "contains",
+     "pattern": "count: 2"
+    },
+    {
+     "label": {
+      "id": "error ramah terisi",
+      "en": "friendly error filled"
+     },
+     "kind": "contains",
+     "pattern": "this.error.set('Could not load products')"
+    },
+    {
+     "label": {
+      "id": "finalize mematikan loading",
+      "en": "finalize switches loading off"
+     },
+     "kind": "contains",
+     "pattern": "finalize(() => this.loading.set(false))"
+    },
+    {
+     "label": {
+      "id": "create POST dan invalidasi",
+      "en": "create POSTs and invalidates"
+     },
+     "kind": "regex",
+     "pattern": "post<Product>\\('/api/products', \\{ name, price \\}\\)\\.pipe\\(\\s*\\n\\s*tap\\(\\(\\) => \\{\\s*\\n\\s*this\\.cache\\$ = null;"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Urutkan pipe: retry, tap, catchError, finalize, shareReplay.",
+     "catchError mereset cache$ agar percobaan berikutnya segar.",
+     "create() cukup POST lalu cache$ = null di dalam tap."
+    ],
+    "en": [
+     "Order the pipe: retry, tap, catchError, finalize, shareReplay.",
+     "catchError resets cache$ so the next attempt is fresh.",
+     "create() just POSTs then sets cache$ = null inside tap."
+    ]
+   },
+   "versionNote": {
+    "id": "Signal sejak Angular 16; pola cache/retry/finalize RxJS berlaku Angular 7-21, provideHttpClient sejak 15.",
+    "en": "Signals since Angular 16; the RxJS cache/retry/finalize pattern applies to Angular 7-21, provideHttpClient since 15."
+   }
+  }
+ ]
+}

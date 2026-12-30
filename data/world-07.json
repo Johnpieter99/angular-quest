@@ -1,0 +1,1301 @@
+{
+ "world": {
+  "id": 7,
+  "title": {
+   "id": "Signals: State Reaktif Modern",
+   "en": "Signals: Modern Reactive State"
+  },
+  "description": {
+   "id": "Kuasai signal, computed, effect, input/model/output, linkedSignal, resource, interop RxJS, dan store siap zoneless.",
+   "en": "Master signal, computed, effect, input/model/output, linkedSignal, resource, RxJS interop, and a zoneless-ready store."
+  }
+ },
+ "stages": [
+  {
+   "id": 61,
+   "title": {
+    "id": "Signal Writable: set() dan update()",
+    "en": "Writable Signals: set() and update()"
+   },
+   "minVersion": "16",
+   "type": "fix",
+   "xp": 120,
+   "minutes": 25,
+   "objectives": {
+    "id": [
+     "Membuat WritableSignal dan membacanya dengan memanggilnya",
+     "Memilih set() untuk penggantian dan update() untuk perubahan dari nilai sebelumnya",
+     "Mengekspos state dengan aman memakai asReadonly()"
+    ],
+    "en": [
+     "Create a WritableSignal and read it by calling it",
+     "Choose set() for replacement and update() for value-from-previous changes",
+     "Expose state safely with asReadonly()"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Bayangkan tombol tambah pada keranjang belanja. Jumlah awalnya satu, lalu pengguna menekan tombol itu tiga kali dan angka di layar harus ikut naik. Di Angular modern, angka tersebut bisa disimpan sebagai quantity = signal(1). Template membacanya dengan quantity(), bukan quantity saja, karena signal pada dasarnya adalah fungsi pembaca. Setiap klik memanggil quantity.update(v => v + 1): nilai baru dihitung dari nilai lama. Sebaliknya, tombol reset tidak peduli angka sebelumnya, jadi cukup quantity.set(1). Dua cara menulis ini sengaja dibedakan supaya maksud kode terbaca jelas.",
+     "Signal writable cocok untuk state yang memang dimiliki dan diubah oleh satu tempat, misalnya jumlah barang, tab yang sedang aktif, atau panel yang terbuka. Supaya komponen lain tidak ikut mengubahnya sembarangan, simpan signal aslinya sebagai private lalu bagikan quantityState.asReadonly(). Pihak luar tetap bisa membaca dan bereaksi saat nilainya berubah, tetapi perubahan hanya lewat method seperti increase() dan decrease(). Di method itulah aturan bisnis dijaga, contohnya decrease() memakai Math.max(0, v - 1) agar jumlah tidak pernah negatif. Template atau computed yang membaca signal akan dicatat Angular, sehingga tampilannya diperbarui ketika nilainya berganti.",
+     "Jebakan paling sering adalah mengubah isi array atau objek secara diam-diam, misalnya items().push(barang). Referensinya tetap sama, jadi Angular bisa menganggap tidak ada perubahan. Buat salinan baru, contohnya items.update(list => [...list, barang]). Kesalahan lain: menulis quantity++ seperti variabel biasa, membaca .value, atau mengekspos signal writable ke publik sehingga siapa pun bisa set() melewati aturanmu. Ingat pola sederhananya: panggil untuk membaca, set() untuk mengganti total, update() bila hasil berikutnya bergantung pada nilai sekarang.",
+     "Cara kerjanya langkah demi langkah begini. Pertama, signal(1) membuat sebuah kotak nilai yang tahu siapa saja yang sedang membacanya; kotak ini bertipe WritableSignal<number>, artinya pemiliknya boleh menulis. Kedua, saat template atau computed membaca quantity(), Angular mencatat pembaca itu sebagai consumer, yaitu pihak yang bergantung pada nilai tersebut. Ketiga, saat increase() memanggil update(q => q + 1), Angular membandingkan nilai baru dengan nilai lama memakai kesetaraan bawaan Object.is; karena 2 tidak sama dengan 1, semua consumer ditandai kotor dan dijadwalkan untuk diperiksa ulang. Keempat, pada giliran change detection berikutnya hanya bagian tampilan yang bergantung pada quantity yang diperbarui, bukan seluruh halaman. Inilah beda mendasar dengan field biasa: field tidak tahu siapa pembacanya, signal tahu.",
+     "Contoh profesionalnya memisahkan kepemilikan dari pembacaan. Di dalam class CartQuantity, tulis private readonly quantityState = signal(1); lalu readonly quantity = this.quantityState.asReadonly(); Method increase memakai this.quantityState.update(q => Math.min(q + 1, 99)); decrease memakai Math.max(q - 1, 0) supaya tidak pernah negatif; reset memakai this.quantityState.set(1). Perhatikan polanya: update dipilih bila nilai baru lahir dari nilai lama, set dipilih bila nilai baru sudah diketahui utuh tanpa peduli nilai lama. asReadonly() mengembalikan Signal<number> biasa tanpa set dan update, sehingga komponen lain boleh membaca tetapi tidak bisa mengutak-atik dari luar; satu-satunya pintu perubahan adalah method yang kamu sediakan, dan di sanalah aturan bisnis seperti batas 0 sampai 99 dijaga.",
+     "Kapan signal writable cocok, dan kapan tidak? Cocok untuk state lokal yang berubah karena aksi pengguna atau kejadian jelas: jumlah barang, tab aktif, panel terbuka, kata kunci yang diketik. Tidak cocok untuk nilai yang sebenarnya turunan dari nilai lain, misalnya total harga dari daftar barang; itu wilayah computed pada stage berikutnya, karena menyimpan turunan di signal writable berarti kamu harus mengingat menyinkronkannya di setiap tempat. Juga tidak cocok sebagai pengganti semua field: konstanta konfigurasi yang tidak pernah berubah cukup field readonly biasa, dan data yang mengalir sebagai stream kejadian terus-menerus, misalnya posisi mouse, sering lebih alami sebagai Observable. Signal menjawab pertanyaan nilai sekarang apa, bukan kejadian apa saja yang lewat.",
+     "Kesalahan lanjutan yang sering lolos review: memanggil update dengan fungsi yang punya efek samping, misalnya update(q => { this.analytics.track(q); return q + 1; }) — fungsi update harus murni karena Angular berhak menjalankannya dalam konteks yang tidak kamu duga. Kesalahan lain adalah membaca signal sekali lalu menyimpan hasilnya di variabel dan berharap variabel itu ikut berubah; const q = quantity() hanya memotret angka saat itu. Hubungannya dengan stage lain: signal writable adalah sumber kebenaran, computed menurunkan darinya, effect bereaksi terhadapnya, dan input/model adalah signal yang kepemilikannya dibagi dengan komponen induk. Oh ternyata signal bukan sekadar variabel yang bisa berubah, melainkan variabel yang mengumumkan perubahannya ke pembacanya. Latihan stage ini memintamu membuktikan pola itu pada CartQuantity: privat di dalam, read-only di luar, update untuk naik-turun, set untuk reset."
+    ],
+    "en": [
+     "Picture the plus button in a shopping cart. The quantity starts at one, the shopper taps three times, and the number on screen must climb with each tap. In modern Angular that number can live in quantity = signal(1). The template reads it as quantity(), with parentheses, because a signal is really a reader function. Each click calls quantity.update(v => v + 1), deriving the next value from the current one. A reset button, by contrast, does not care what came before, so quantity.set(1) is enough. Keeping those two writes distinct makes the intent obvious at a glance.",
+     "A writable signal fits state that one place owns and changes: a cart quantity, the active tab, whether a panel is open. To stop other components from poking it directly, keep the original signal private and hand out quantityState.asReadonly(). Outsiders can still read it and react when it changes, but writes must go through methods such as increase() and decrease(). Those methods are where business rules live; decrease() can use Math.max(0, v - 1) so the quantity never drops below zero. Any template or computed that reads the signal is tracked by Angular and refreshed when the value changes.",
+     "The classic trap is quietly mutating an array or object, for example items().push(item). The reference stays identical, so Angular may conclude nothing changed. Create a fresh copy instead: items.update(list => [...list, item]). Other frequent slips are writing quantity++ as if it were a plain field, reading .value, or exposing the writable signal publicly so anyone can set() past your rules. The pattern to remember is short: call it to read, set() to replace outright, update() when the next value depends on the current one.",
+     "Step by step: signal(1) creates a value box that knows its readers, typed WritableSignal<number>. When a template or computed reads quantity(), Angular records that reader as a consumer. When increase() calls update(q => q + 1), Angular compares old and new with Object.is by default; since 2 differs from 1, consumers are marked dirty and scheduled for re-checking, and only the dependent view parts refresh. A plain field cannot do this because it never learns who read it.",
+     "Professionally, separate ownership from reading: private readonly quantityState = signal(1); readonly quantity = this.quantityState.asReadonly(); increase uses update(q => Math.min(q + 1, 99)), decrease uses Math.max(q - 1, 0), reset uses set(1). Choose update when the new value derives from the old, set when it is known outright. asReadonly() exposes a plain Signal<number> with no set or update, so outside code can read but only your methods — where rules like the 0-to-99 clamp live — may write.",
+     "A writable signal fits local state changed by clear actions: quantity, active tab, open panel, typed keyword. It does not fit derived values such as a cart total; that is computed territory, because a stored copy must be re-synchronised everywhere. Constants need no signal at all, and continuous event streams often stay Observables. Two review-level mistakes: side effects inside the update function, which must stay pure, and snapshotting const q = quantity() then expecting q to stay live. Oh, it turns out a signal is not just a changing variable — it announces changes to its readers. The exercise proves the pattern on CartQuantity: private inside, read-only outside, update for steps, set for reset."
+    ]
+   },
+   "example": {
+    "title": "Counter with guarded decrement",
+    "code": "import { signal } from '@angular/core';\n\nexport class Counter {\n  private readonly countState = signal(0);\n  readonly count = this.countState.asReadonly();\n\n  increment(): void {\n    this.countState.update(value => value + 1);\n  }\n\n  reset(): void {\n    this.countState.set(0);\n  }\n}",
+    "explain": {
+     "id": "Signal writable privat memiliki mutasi; konsumen hanya menerima tampilan read-only, increment menurunkan dari nilai sebelumnya, dan reset menggantinya secara langsung.",
+     "en": "The private writable signal owns mutation; consumers only receive the read-only view, increment derives from the previous value, and reset replaces it outright."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memutasi array/objek di tempat alih-alih membuat referensi baru",
+     "Mengekspos WritableSignal secara publik sehingga siapa pun bisa set()",
+     "Membaca dengan .value atau assignment alih-alih memanggil signal"
+    ],
+    "en": [
+     "Mutating arrays/objects in place instead of creating a new reference",
+     "Exposing the WritableSignal publicly so anyone can set() it",
+     "Reading with .value or assignment instead of calling the signal"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki CartQuantity: simpan quantity dalam signal privat mulai dari 1, ekspos sebagai read-only, implementasikan increase() dengan update(), decrease() dibatasi minimal 0, dan reset() dengan set(1).",
+    "en": "Fix CartQuantity: store quantity in a private signal starting at 1, expose it read-only, implement increase() with update(), decrease() clamped at 0, and reset() with set(1)."
+   },
+   "starter": "export class CartQuantity {\n  quantity = 1;\n\n  increase(): void {\n    this.quantity++;\n  }\n\n  decrease(): void {\n    this.quantity--;\n  }\n\n  reset(): void {\n    this.quantity = 1;\n  }\n}",
+   "solution": "import { signal } from '@angular/core';\n\nexport class CartQuantity {\n  private readonly quantityState = signal(1);\n  readonly quantity = this.quantityState.asReadonly();\n\n  increase(): void {\n    this.quantityState.update(value => value + 1);\n  }\n\n  decrease(): void {\n    this.quantityState.update(value => Math.max(0, value - 1));\n  }\n\n  reset(): void {\n    this.quantityState.set(1);\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Memakai signal()",
+      "en": "Uses signal()"
+     },
+     "kind": "contains",
+     "pattern": "signal(1)"
+    },
+    {
+     "label": {
+      "id": "Ekspos read-only",
+      "en": "Exposes read-only view"
+     },
+     "kind": "contains",
+     "pattern": "asReadonly()"
+    },
+    {
+     "label": {
+      "id": "update dari nilai sebelumnya",
+      "en": "update() from previous value"
+     },
+     "kind": "contains",
+     "pattern": ".update(value => value + 1)"
+    },
+    {
+     "label": {
+      "id": "decrease dibatasi 0",
+      "en": "decrease clamped at 0"
+     },
+     "kind": "contains",
+     "pattern": "Math.max(0"
+    },
+    {
+     "label": {
+      "id": "reset memakai set()",
+      "en": "reset uses set()"
+     },
+     "kind": "contains",
+     "pattern": ".set(1)"
+    },
+    {
+     "label": {
+      "id": "Tidak ada mutasi ++",
+      "en": "No ++ mutation"
+     },
+     "kind": "notContains",
+     "pattern": "quantity++"
+    }
+   ],
+   "hints": {
+    "id": [
+     "signal(1) membuat state writable; simpan sebagai privat.",
+     "update menerima nilai sebelumnya sebagai argumen.",
+     "Math.max(0, value - 1) menegakkan batas bawah."
+    ],
+    "en": [
+     "signal(1) creates the writable state; keep it private.",
+     "update receives the previous value as its argument.",
+     "Math.max(0, value - 1) enforces the floor."
+    ]
+   },
+   "versionNote": {
+    "id": "signal() hadir di Angular 16 sebagai developer preview dan stabil di Angular 17; semantik set/update/asReadonly stabil sejak saat itu.",
+    "en": "signal() arrived in Angular 16 as developer preview and stabilised in Angular 17; set/update/asReadonly semantics have been stable since."
+   }
+  },
+  {
+   "id": 62,
+   "title": {
+    "id": "computed(): Turunan Lazy dan Termemoisasi",
+    "en": "computed(): Lazy, Memoized Derivations"
+   },
+   "minVersion": "16",
+   "type": "complete",
+   "xp": 130,
+   "minutes": 30,
+   "objectives": {
+    "id": [
+     "Menurunkan state dengan computed() alih-alih menduplikasinya",
+     "Menjelaskan laziness, memoization, dan pelacakan dependensi",
+     "Merangkai signal computed tanpa efek samping"
+    ],
+    "en": [
+     "Derive state with computed() instead of duplicating it",
+     "Explain laziness, memoization, and dependency tracking",
+     "Chain computed signals without side effects"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Harga akhir di kasir jarang disimpan apa adanya. Yang ada biasanya daftar barang, persen diskon, dan tarif pajak; totalnya hasil hitungan. computed() dibuat persis untuk nilai turunan semacam itu: const total = computed(() => subtotal() - diskon() + pajak()). Fungsi di dalamnya membaca signal lain, dan Angular mencatat signal mana saja yang disentuh. Selama tidak ada yang membaca total(), hitungannya bahkan belum dijalankan. Sifat malas ini disebut lazy, dan hasil pertamanya disimpan agar pembacaan berikutnya tidak menghitung ulang tanpa alasan.",
+     "Begitu salah satu bahan berubah, misalnya pengguna mengetik kata pencarian sehingga query() berganti, daftar produk terfilter dihitung ulang pada pembacaan berikutnya. Computed juga bisa berantai: visibleProducts memfilter items berdasarkan query, lalu totalPrice menjumlahkan visibleProducts(). Masing-masing tetap murni, hanya membaca dan mengembalikan hasil. Pakailah computed kapan pun sebuah nilai selalu bisa diturunkan dari nilai lain. Menyimpan salinannya di signal writable kedua hanya menambah pekerjaan menyinkronkan manual, dan cepat atau lambat salinan itu basi karena ada jalur update yang terlewat.",
+     "Jangan menaruh efek samping di dalam computed: tidak ada set() ke signal lain, tidak ada panggilan HTTP, tidak ada menulis localStorage. Angular boleh menjalankan fungsi itu kapan pun ia perlu, atau tidak sama sekali bila hasilnya masih tersimpan, jadi efek samping di dalamnya berperilaku tidak menentu. Jebakan lain adalah mengira computed berjalan saat dibuat, padahal ia menunggu pembaca pertama. Perhatikan juga kesetaraan hasil: bila fungsi selalu mengembalikan array baru, konsumen di hilir ikut bekerja lagi. Rumus praktisnya, satu sumber kebenaran disimpan, sisanya diturunkan.",
+     "Cara kerja computed bisa diikuti seperti resep masakan yang hanya dimasak saat ada yang memesan. Pertama, computed(() => ...) hanya mendaftarkan resepnya; fungsi di dalamnya belum berjalan, inilah yang disebut lazy atau malas. Kedua, saat template pertama kali membaca visibleProducts(), resep dijalankan dan setiap signal yang dibaca di dalamnya, misalnya items() dan query(), dicatat sebagai dependency atau bahan. Ketiga, hasil masakan disimpan; pembacaan berikutnya mengembalikan simpanan itu tanpa memasak ulang, inilah memoization. Keempat, bila salah satu bahan berubah, computed tidak langsung memasak ulang, melainkan menandai dirinya kotor; masakan baru hanya dibuat saat ada yang membaca lagi. Jadi computed yang tidak pernah ditampilkan tidak pernah membebani CPU, dan computed mahal yang dibaca sepuluh tempat tetap dihitung sekali per perubahan bahan.",
+     "Contoh profesionalnya merangkai turunan bertingkat tanpa duplikasi. visibleProducts = computed(() => { const q = this.query().trim().toLowerCase(); return this.items().filter(p => p.name.toLowerCase().includes(q)); }); lalu totalPrice = computed(() => this.visibleProducts().reduce((sum, p) => sum + p.price, 0)); Perhatikan totalPrice membaca computed lain, bukan signal mentah; rantai seperti ini sah dan justru dianjurkan, karena setiap tingkat punya satu tanggung jawab dan Angular melacak seluruh rantainya. Bila query berubah, visibleProducts kotor, totalPrice ikut kotor, tetapi keduanya baru dihitung ulang saat template membaca, dan masing-masing hanya sekali. Bandingkan dengan menyimpan total di signal writable lalu memperbaruinya di method tambah, hapus, dan ubah diskon: tiga tempat harus ingat, dan satu yang lupa berarti angka bohong di layar.",
+     "Kapan computed cocok dan kapan tidak? Cocok untuk semua nilai yang bisa dihitung murni dari state lain: daftar terfilter, total, nama lengkap, status tombol nonaktif, label ringkasan. Tidak cocok bila perhitungan butuh data async dari server, karena computed harus sinkron dan murni; untuk itu ada resource di stage 68. Tidak cocok pula bila pengguna harus bisa menimpa hasilnya secara manual, misalnya pilihan pengiriman yang mengikuti kota tetapi boleh diganti; itu wilayah linkedSignal di stage 67. Dan bila kamu hanya butuh nilai sekali di dalam method, hitung langsung di method itu, jangan membuat computed yang tidak pernah dibaca template.",
+     "Kesalahan lanjutan: membaca signal di luar computed lalu memakai hasilnya di dalam, misalnya const q = this.query(); di constructor, kemudian computed memakai q yang sudah basi; dependency hanya tercatat untuk pembacaan di dalam fungsi computed. Kesalahan lain adalah mengembalikan array baru setiap pembacaan dari method biasa di template, {{ filtered() }} dengan method, yang berjalan setiap change detection; computed menyelesaikan itu dengan memoization. Hubungannya: signal writable adalah bahan mentah, computed adalah resepnya, effect adalah pelayan yang bereaksi setelah hidangan berubah. Oh ternyata kamu hampir tidak pernah perlu menyimpan nilai turunan; cukup simpan bahannya dan biarkan computed memasak saat diminta. Latihan stage ini memintamu menulis visibleProducts dan totalPrice sebagai rantai computed yang bersih."
+    ],
+    "en": [
+     "A checkout total is rarely stored as a raw fact. What you actually have is a list of items, a discount percentage, and a tax rate; the total is arithmetic. computed() exists for exactly that kind of derived value: const total = computed(() => subtotal() - discount() + tax()). The function inside reads other signals, and Angular records precisely which ones it touched. Until somebody reads total(), the calculation does not even run. That laziness is deliberate, and the first result is cached so later reads skip redundant work.",
+     "When one ingredient changes, say the user types and query() gets a new string, the filtered product list is recalculated on its next read. Computed signals also chain nicely: visibleProducts filters items by the query, then totalPrice sums visibleProducts(). Each step stays pure, only reading inputs and returning a result. Reach for computed whenever a value can always be derived from other values. Storing a copy in a second writable signal merely creates manual synchronisation work, and sooner or later that copy goes stale because some update path was forgotten.",
+     "Never hide side effects inside a computed: no set() calls on other signals, no HTTP requests, no localStorage writes. Angular may run that function whenever it needs the value, or not at all while a cached result is valid, so side effects inside behave unpredictably. Another trap is assuming computed runs eagerly at creation; it waits for its first reader. Watch result identity too, since returning a brand-new array every time forces downstream consumers to redo their work. A useful rule of thumb: store one source of truth, derive everything else.",
+     "A computed is a recipe cooked only when ordered. Creating it registers the function without running it — that is laziness. On first read, the function runs and every signal read inside, such as items() and query(), is recorded as a dependency. The result is cached, so later reads return the cache: memoization. When an ingredient changes, the computed merely marks itself dirty and recooks on the next read. A computed nobody displays never costs CPU, and an expensive one read in ten places still computes once per ingredient change.",
+     "Professionally, chain derivations instead of duplicating them: visibleProducts filters items by the trimmed, lower-cased query, and totalPrice reduces visibleProducts to a sum. Reading another computed is not only legal, it is encouraged — each level has one job and Angular tracks the whole chain. Contrast storing the total in a writable signal updated from add, remove, and discount methods: three places must remember, and one forgotten update means a lying number on screen.",
+     "Use computed for anything purely derivable: filtered lists, totals, full names, disabled states. Not for async server data, which belongs to resource in stage 68; not for values the user must override by hand, which is linkedSignal in stage 67; and not for one-off calculations inside a method. A subtle bug is reading a signal outside the computed and closing over the stale snapshot — dependencies register only for reads inside the function. Oh, it turns out derived values rarely need storing at all; store the ingredients and let computed cook on demand. The exercise builds exactly that chain: visibleProducts feeding totalPrice."
+    ]
+   },
+   "example": {
+    "title": "Full name derivation",
+    "code": "import { computed, signal } from '@angular/core';\n\nconst firstName = signal('Ada');\nconst lastName = signal('Lovelace');\nconst fullName = computed(() => `${firstName()} ${lastName()}`);\n\nconsole.log(fullName()); // Ada Lovelace",
+    "explain": {
+     "id": "fullName melacak kedua signal nama, menghitung saat pertama dibaca, dan menghitung ulang hanya ketika salah satunya berubah.",
+     "en": "fullName tracks both name signals, computes on first read, and recomputes only when one of them changes."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menulis ke signal atau memanggil service di dalam computed()",
+     "Menyimpan salinan turunan di signal writable kedua yang disinkronkan manual",
+     "Menganggap computed berjalan eager saat dibuat"
+    ],
+    "en": [
+     "Writing to signals or calling services inside computed()",
+     "Storing derived copies in a second writable signal kept in sync manually",
+     "Assuming computed runs eagerly at creation time"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi ProductSearch: tambahkan visibleProducts computed yang memfilter items berdasarkan query (tidak peka huruf) dan totalPrice computed yang menjumlahkan harga yang terlihat.",
+    "en": "Complete ProductSearch: add visibleProducts computed filtering items by query (case-insensitive) and totalPrice computed summing visible prices."
+   },
+   "starter": "import { signal } from '@angular/core';\n\ninterface Product { name: string; price: number; }\n\nexport class ProductSearch {\n  readonly items = signal<Product[]>([]);\n  readonly query = signal('');\n  // TODO: visibleProducts and totalPrice\n}",
+   "solution": "import { computed, signal } from '@angular/core';\n\ninterface Product { name: string; price: number; }\n\nexport class ProductSearch {\n  readonly items = signal<Product[]>([]);\n  readonly query = signal('');\n\n  readonly visibleProducts = computed(() => {\n    const term = this.query().trim().toLowerCase();\n    return this.items().filter(p => p.name.toLowerCase().includes(term));\n  });\n\n  readonly totalPrice = computed(() =>\n    this.visibleProducts().reduce((sum, p) => sum + p.price, 0),\n  );\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Import computed",
+      "en": "Imports computed"
+     },
+     "kind": "contains",
+     "pattern": "computed, signal"
+    },
+    {
+     "label": {
+      "id": "visibleProducts computed",
+      "en": "visibleProducts is computed"
+     },
+     "kind": "contains",
+     "pattern": "visibleProducts = computed"
+    },
+    {
+     "label": {
+      "id": "Filter tidak peka huruf",
+      "en": "Case-insensitive filter"
+     },
+     "kind": "contains",
+     "pattern": "toLowerCase().includes(term)"
+    },
+    {
+     "label": {
+      "id": "totalPrice dari visibleProducts",
+      "en": "totalPrice derives from visibleProducts"
+     },
+     "kind": "contains",
+     "pattern": "this.visibleProducts().reduce"
+    },
+    {
+     "label": {
+      "id": "Tidak ada TODO",
+      "en": "No TODO left"
+     },
+     "kind": "notContains",
+     "pattern": "TODO"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Baca query() dan items() di dalam fungsi computed agar keduanya terlacak.",
+     "totalPrice dapat membaca visibleProducts() — signal computed bisa dirangkai.",
+     "reduce dengan nilai awal 0 menangani daftar kosong."
+    ],
+    "en": [
+     "Read query() and items() inside the computed function so both are tracked.",
+     "totalPrice can read visibleProducts() — computed signals compose.",
+     "reduce with an initial 0 handles the empty list."
+    ]
+   },
+   "versionNote": {
+    "id": "computed() hadir bersama signals di Angular 16 (developer preview) dan stabil di Angular 17.",
+    "en": "computed() shipped with signals in Angular 16 (developer preview) and stabilised in Angular 17."
+   }
+  },
+  {
+   "id": 63,
+   "title": {
+    "id": "effect(): Efek Samping dan Jebakannya",
+    "en": "effect(): Side Effects and Their Pitfalls"
+   },
+   "minVersion": "16",
+   "type": "fix",
+   "xp": 140,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Memakai effect() hanya untuk efek samping yang sesungguhnya",
+     "Mendaftarkan teardown dengan onCleanup",
+     "Memakai untracked() untuk membaca tanpa bergantung"
+    ],
+    "en": [
+     "Use effect() only for genuine side effects",
+     "Register teardown with onCleanup",
+     "Use untracked() to read without depending"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Pengguna memilih tema gelap, lalu pilihan itu harus tersimpan di localStorage supaya kunjungan berikutnya tetap gelap. localStorage bukan bagian dari Angular, jadi menyalin nilai theme() ke sana adalah pekerjaan effect(): effect(() => localStorage.setItem('theme', theme())). Effect dijadwalkan berjalan sekali di awal, kemudian berjalan lagi setiap kali signal yang dibacanya berubah. Contoh lain yang sejenis: mengganti document.title mengikuti judul halaman, mengirim analitik, atau menyambungkan pustaka grafik pihak ketiga yang hanya paham perintah imperatif.",
+     "Karena effect menyentuh dunia luar, ia sering butuh beres-beres. Parameter onCleanup mendaftarkan fungsi pembersih yang berjalan sebelum effect dieksekusi ulang dan saat komponen dihancurkan. Timer yang belum selesai dibatalkan dengan clearTimeout, listener dilepas, langganan ditutup. Ada pula untracked(), untuk membaca signal tanpa menjadikannya pemicu: judul halaman boleh memicu effect, tetapi analyticsId cukup dibaca sesekali tanpa membuat effect berjalan lagi saat ID itu berubah. Effect harus dibuat di injection context, misalnya constructor atau field initializer, kecuali kamu memberikan injector secara eksplisit.",
+     "Jebakan terbesar adalah memakai effect untuk menurunkan state, misalnya menyalin firstName() dan lastName() menjadi fullName lewat set(). Itu tugas computed(), dan memaksakannya lewat effect membuka peluang loop serta tampilan sesaat yang tidak konsisten. Effect juga jangan membaca terlalu banyak signal, karena setiap bacaan menambah pemicu jalan ulang. Lupa onCleanup berarti timer dan listener menumpuk diam-diam. Tes sederhananya: bila hasil pekerjaanmu adalah nilai untuk ditampilkan, pakai computed; bila hasilnya adalah tindakan ke sistem di luar Angular, barulah effect masuk akal.",
+     "Cara kerja effect berbeda dari computed pada satu hal penting: effect berjalan karena perubahan, bukan karena dibaca. Langkahnya begini. Pertama, effect(() => ...) yang didaftarkan di constructor atau injection context lain akan dijadwalkan berjalan sekali setelah pembuatan, bukan seketika di tengah constructor. Kedua, saat berjalan, setiap signal yang dibaca di dalamnya dicatat sebagai dependency, sama seperti computed. Ketiga, bila salah satu dependency berubah, effect dijadwalkan ulang; beberapa perubahan beruntun dalam satu giliran biasanya digabung menjadi satu kali jalan dengan nilai terbaru. Keempat, sebelum jalan ulang dan saat komponen dihancurkan, fungsi pembersih yang didaftarkan lewat onCleanup dijalankan lebih dulu. Jadi effect adalah jembatan satu arah dari dunia signal ke dunia luar: DOM manual, localStorage, analytics, library pihak ketiga, atau timer.",
+     "Contoh profesionalnya adalah sinkronisasi judul tab pada latihan ini. Di constructor TitleSync: effect((onCleanup) => { const t = this.title(); document.title = t; const id = untracked(() => this.analyticsId()); const timer = setTimeout(() => this.analytics.pageView(t, id), 300); onCleanup(() => clearTimeout(timer)); }); Perhatikan tiga keputusan di dalamnya. title() dibaca biasa karena perubahan judul memang harus memicu effect. analyticsId dibaca lewat untracked() karena ia hanya bumbu, bukan pemicu; tanpa untracked, mengganti analyticsId akan menulis ulang judul dan mengirim pageView palsu. Timer dibersihkan lewat onCleanup supaya ketikan judul yang cepat tidak mengirim banyak pageView, hanya yang terakhir bertahan 300 milidetik. Inilah pola effect yang sehat: baca pemicu, sentuh dunia luar, bersihkan sisa jalan sebelumnya.",
+     "Kapan effect cocok dan kapan tidak? Cocok untuk efek samping yang benar-benar keluar dari Angular: menyimpan preferensi, menggambar canvas, memberi tahu library chart, mencatat analytics. Tidak cocok untuk menurunkan state, karena computed melakukannya tanpa risiko lingkaran; effect yang menulis signal yang juga dibacanya bisa berputar tanpa henti, dan Angular modern memang mempersulit penulisan signal di dalam effect. Tidak cocok pula untuk logika yang sebenarnya reaksi terhadap kejadian pengguna; klik tombol lebih jelas ditangani method handler daripada effect yang menebak-nebak. Aturan praktisnya: bila hasil akhirnya adalah nilai yang ditampilkan, pakai computed; bila hasil akhirnya adalah tindakan di dunia luar, barulah effect.",
+     "Kesalahan lanjutan: membuat effect di luar injection context, misalnya di dalam method klik, tanpa menyediakan injector, sehingga Angular melempar error; effect butuh konteks agar tahu kapan harus dimatikan. Kesalahan lain adalah membaca terlalu banyak signal di dalam effect sehingga ia jalan untuk perubahan yang tidak relevan, lalu menambalnya dengan flag boolean rumit, padahal untracked() menyelesaikan akar masalahnya. Hubungannya dengan stage lain: signal dan computed adalah dunia nilai yang murni, effect adalah pintu keluarnya, dan resource di stage 68 pada dasarnya membungkus pola effect-plus-async menjadi API yang aman. Oh ternyata effect bukan alat serbaguna, melainkan alat khusus yang jarang dipakai tetapi tak tergantikan di perbatasan. Latihan ini melatih ketiganya sekaligus: pemicu, untracked, dan cleanup."
+    ],
+    "en": [
+     "A user picks the dark theme, and that choice must land in localStorage so the next visit stays dark. localStorage lives outside Angular, so copying theme() into it is a job for effect(): effect(() => localStorage.setItem('theme', theme())). The effect is scheduled to run once initially, then again whenever a signal it read changes. Similar cases include setting document.title from a page-title signal, sending analytics events, or driving a third-party charting library that only understands imperative commands.",
+     "Because effects touch the outside world, they often need tidying up. The onCleanup parameter registers a teardown function that runs before the effect executes again and when the component is destroyed. Pending timers get cancelled with clearTimeout, listeners are removed, subscriptions closed. There is also untracked(), which reads a signal without making it a trigger: the page title may rerun the effect, while analyticsId is merely peeked at and its changes should not. Effects must be created in an injection context, such as a constructor or field initializer, unless you pass an injector explicitly.",
+     "The biggest trap is using an effect to derive state, for instance copying firstName() and lastName() into a fullName signal with set(). That is computed()'s job, and forcing it through an effect invites loops and momentarily inconsistent views. Reading too many signals inside one effect is another hazard, because every read adds another rerun trigger. Skipping onCleanup lets timers and listeners pile up silently. A simple test: if the outcome is a value to display, use computed; if the outcome is an action on a system outside Angular, an effect finally makes sense.",
+     "An effect runs because something changed, not because it was read. Registered in a constructor or another injection context, it is scheduled once after creation; signals read inside become dependencies; when one changes, the effect is rescheduled, with bursts of changes usually coalesced into one run carrying the latest values. Before each re-run and on destruction, any onCleanup teardown runs first. An effect is a one-way bridge from the signal world to the outside: manual DOM, localStorage, analytics, third-party libraries, timers.",
+     "The professional example is this stage's tab-title sync: effect((onCleanup) => { const t = this.title(); document.title = t; const id = untracked(() => this.analyticsId()); const timer = setTimeout(() => this.analytics.pageView(t, id), 300); onCleanup(() => clearTimeout(timer)); }); Three decisions matter. title() is tracked because it should trigger the effect. analyticsId is read via untracked() because it is seasoning, not a trigger — otherwise changing it would rewrite the title and fire a fake pageView. The timer is cleaned up so rapid title changes send only the last pageView. Read triggers, touch the outside world, clean up the previous run: that is a healthy effect.",
+     "Use effects for genuine outward side effects: persisting preferences, drawing canvas, feeding a chart library, logging analytics. Never for deriving state — computed does that without loop risk, and modern Angular deliberately makes writing signals inside effects awkward. Clicks belong in handlers, not effects guessing at intent. If the end result is a displayed value, computed; if it is an action in the outside world, effect. Creating an effect outside an injection context without an injector throws, because Angular must know when to destroy it. Oh, it turns out effect is a specialist tool: rarely used, irreplaceable at the boundary. The exercise drills trigger, untracked, and cleanup together."
+    ]
+   },
+   "example": {
+    "title": "Persisting a preference",
+    "code": "import { effect, signal } from '@angular/core';\n\nexport class ThemeService {\n  readonly theme = signal<'light' | 'dark'>('light');\n\n  constructor() {\n    effect(() => {\n      localStorage.setItem('theme', this.theme());\n    });\n  }\n}",
+    "explain": {
+     "id": "Effect adalah alat yang tepat di sini karena localStorage berada di luar Angular; ia berjalan ulang hanya ketika theme berubah.",
+     "en": "The effect is the right tool here because localStorage is outside Angular; it reruns only when theme changes."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menurunkan state di effect alih-alih computed (risiko loop/glitch)",
+     "Tidak ada onCleanup untuk timer, listener, atau subscription",
+     "Membuat effect di luar injection context tanpa injector"
+    ],
+    "en": [
+     "Deriving state in effect instead of computed (loop/glitch risk)",
+     "No onCleanup for timers, listeners, or subscriptions",
+     "Creating effects outside an injection context without an injector"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki TitleSync: ganti method sync manual dengan effect di constructor yang mengatur document.title dari title(), membaca analyticsId via untracked(), dan mendaftarkan onCleanup untuk membersihkan timeout yang tertunda.",
+    "en": "Fix TitleSync: replace the manual sync method with an effect in the constructor that sets document.title from title(), reads analyticsId via untracked(), and registers onCleanup to clear a pending timeout."
+   },
+   "starter": "import { signal } from '@angular/core';\n\nexport class TitleSync {\n  readonly title = signal('Home');\n  readonly analyticsId = signal('anon');\n\n  syncManually(): void {\n    const current = this.title();\n    document.title = current;\n    console.log(this.analyticsId());\n  }\n}",
+   "solution": "import { effect, signal, untracked } from '@angular/core';\n\nexport class TitleSync {\n  readonly title = signal('Home');\n  readonly analyticsId = signal('anon');\n\n  constructor() {\n    effect(onCleanup => {\n      document.title = this.title();\n      const id = untracked(() => this.analyticsId());\n      const timer = setTimeout(() => console.log('view', id), 300);\n      onCleanup(() => clearTimeout(timer));\n    });\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Effect di constructor",
+      "en": "Effect in constructor"
+     },
+     "kind": "contains",
+     "pattern": "effect(onCleanup =>"
+    },
+    {
+     "label": {
+      "id": "document.title dari title()",
+      "en": "document.title from title()"
+     },
+     "kind": "contains",
+     "pattern": "document.title = this.title()"
+    },
+    {
+     "label": {
+      "id": "untracked untuk analyticsId",
+      "en": "untracked for analyticsId"
+     },
+     "kind": "contains",
+     "pattern": "untracked(() => this.analyticsId())"
+    },
+    {
+     "label": {
+      "id": "Cleanup timeout",
+      "en": "Timeout cleanup"
+     },
+     "kind": "contains",
+     "pattern": "onCleanup(() => clearTimeout(timer))"
+    },
+    {
+     "label": {
+      "id": "syncManually dihapus",
+      "en": "syncManually removed"
+     },
+     "kind": "notContains",
+     "pattern": "syncManually"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Effect butuh injection context — constructor memenuhi syarat.",
+     "untracked(() => ...) membaca tanpa berlangganan.",
+     "onCleanup berjalan sebelum rerun dan saat destroy."
+    ],
+    "en": [
+     "Effects need an injection context — the constructor qualifies.",
+     "untracked(() => ...) reads without subscribing.",
+     "onCleanup runs before rerun and on destroy."
+    ]
+   },
+   "versionNote": {
+    "id": "effect() hadir di Angular 16 tetapi lama berstatus developer preview, stabil di Angular 20; opsi lama allowSignalWrites dihapus karena menulis di dalam effect tidak dianjurkan.",
+    "en": "effect() arrived in Angular 16 but stayed developer preview for a long time, stabilising in Angular 20; the older allowSignalWrites option was removed as writing in effects is discouraged."
+   }
+  },
+  {
+   "id": 64,
+   "title": {
+    "id": "Input Signal dengan input()",
+    "en": "Signal Inputs with input()"
+   },
+   "minVersion": "17.1",
+   "type": "fix",
+   "xp": 130,
+   "minutes": 30,
+   "objectives": {
+    "id": [
+     "Mendeklarasikan input signal opsional dan wajib",
+     "Memakai transform untuk tipe yang ramah atribut",
+     "Menurunkan state tampilan dari input dengan computed()"
+    ],
+    "en": [
+     "Declare optional and required signal inputs",
+     "Use transform for attribute-friendly types",
+     "Derive view state from inputs with computed()"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Kartu profil di halaman tim menerima nama dari komponen induknya. Dengan API baru, deklarasinya berbunyi readonly name = input.required<string>(). Kata required berarti induk wajib mengikatnya; tanpa binding itu Angular melempar error, dan tipenya bersih dari undefined. Input yang boleh kosong diberi nilai awal, misalnya role = input('member'). Di template maupun di class, nilainya dibaca dengan name() dan role(). Karena input ini pada dasarnya signal read-only, computed bisa menurunkannya menjadi inisial, label, atau kelas CSS tanpa perlu ngOnChanges.",
+     "Atribut HTML selalu berupa string, jadi level = input(1, { transform: numberAttribute }) mengubah level=\"3\" menjadi angka 3 sebelum masuk. Pasangannya booleanAttribute berguna untuk atribut seperti disabled. Opsi alias tersedia bila nama binding di luar ingin berbeda dari nama field di dalam. Pakai input() untuk data yang mengalir turun dari induk ke anak: konfigurasi, data tampilan, status yang dimiliki induk. Anak cukup menampilkan dan menurunkannya; kepemilikan nilai tetap di induk, sehingga alur data satu arah mudah ditelusuri saat ada bug.",
+     "Jebakan yang muncul dari kebiasaan lama adalah mencoba mengubah input dari dalam anak, seolah-olah ia signal writable. Tidak bisa, dan memang tidak boleh: bila anak perlu mengusulkan perubahan, ia mengirim output, atau memakai model() untuk binding dua arah. Kesalahan sepele lain adalah lupa tanda kurung di template sehingga yang tampil adalah fungsi, bukan nilainya. Membaca required input sebelum induk mengisinya juga melempar error, jadi jangan membacanya di constructor. Terakhir, jangan menyalin input ke signal lokal lalu menyinkronkannya manual; turunkan saja dengan computed.",
+     "Cara kerja input signal bisa diikuti dari sisi induk ke anak. Pertama, induk menulis <app-user-card [name]=\"user.name\" [level]=\"3\" /> di template-nya. Kedua, Angular mengevaluasi ekspresi di kanan tanda sama dengan setiap change detection dan menuliskan hasilnya ke signal input milik anak, tetapi hanya bila nilainya benar-benar berubah. Ketiga, di dalam anak, name() membaca nilai terakhir itu, dan karena ia signal, computed seperti initials yang membaca name() otomatis tahu kapan harus menghitung ulang. Keempat, bila induk mengganti user, name() berubah dan semua turunan anak ikut segar tanpa anak menulis kode sinkronisasi apa pun. Bandingkan dengan @Input() lama: nilainya field biasa, sehingga turunan harus dihitung ulang manual di ngOnChanges, dan lupa satu cabang berarti tampilan basi.",
+     "Contoh profesionalnya membedakan tiga rasa input. readonly name = input.required<string>(); berarti induk wajib mengisinya dan Angular memberi error bila lupa, jadi di dalam anak name() selalu string, tidak pernah undefined. readonly role = input('member'); berarti opsional dengan nilai bawaan, dan tipenya disimpulkan sebagai Signal<string>. readonly level = input(1, { transform: numberAttribute }); menerima level=\"3\" dari atribut HTML yang selalu string lalu mengubahnya menjadi angka 3, dan juga menerima [level]=\"3\" yang sudah angka. initials = computed(() => this.name().split(' ').map(w => w[0]).join('').toUpperCase()); menunjukkan keuntungan utamanya: input yang berupa signal bisa langsung menjadi bahan computed. Ada pula booleanAttribute untuk atribut seperti disabled yang kehadirannya saja berarti true.",
+     "Kapan input() cocok dan kapan tidak? Cocok untuk hampir semua data yang mengalir turun dari induk ke anak: teks, objek konfigurasi, daftar item, status. Tidak cocok bila anak harus mengubah nilai itu dan induk harus tahu; itu model() pada stage berikutnya. Tidak cocok pula untuk kejadian sesaat seperti klik hapus; itu output(). Satu hal yang perlu dipahami: input bersifat read-only dari sudut pandang anak, dan itu disengaja. Bila anak butuh versi lokal yang bisa diubah, misalnya draf nama yang sedang diedit, buat signal writable lokal yang diinisialisasi dari input, atau linkedSignal bila draf harus mengikuti input baru. Memaksa menulis ke input adalah melawan arah aliran data.",
+     "Kesalahan lanjutan: memberi nama input yang bertabrakan dengan atribut HTML bawaan tanpa alias, misalnya title, sehingga membingungkan pembaca template; gunakan alias bila nama publik harus berbeda dari nama field. Kesalahan lain adalah menganggap input.required pasti sudah terisi di constructor; nilai input baru tersedia setelah Angular mengikatnya, jadi baca di computed, effect, atau template, bukan di constructor. Hubungannya: input adalah signal yang dimiliki induk, model adalah signal yang dimiliki bersama, output adalah kejadian yang naik ke atas; ketiganya membentuk kontrak komponen modern. Oh ternyata input signal mengubah komponen anak dari penerima pasif menjadi bagian dari graf reaktif yang sama dengan induknya. Latihan UserCard memintamu mengonversi tiga @Input lama menjadi tiga rasa input ini plus initials computed."
+    ],
+    "en": [
+     "A profile card on a team page receives its name from the parent component. With the newer API the declaration reads readonly name = input.required<string>(). The required part means the parent must bind it; without that binding Angular throws, and the type stays free of undefined. Inputs that may be omitted take a starting value, such as role = input('member'). In the template and in the class alike, values are read with name() and role(). Since such an input is essentially a read-only signal, a computed can turn it into initials, a label, or a CSS class without any ngOnChanges.",
+     "HTML attributes are always strings, so level = input(1, { transform: numberAttribute }) converts level=\"3\" into the number 3 before it arrives. Its sibling booleanAttribute handles attributes like disabled. An alias option exists when the external binding name should differ from the field name inside. Use input() for data flowing down from parent to child: configuration, display data, state the parent owns. The child merely renders and derives from it, while ownership stays with the parent, which keeps one-way data flow easy to trace when a bug appears.",
+     "A trap carried over from older habits is trying to change an input from inside the child, as if it were a writable signal. That is impossible by design: when the child needs to propose a change, it emits an output, or the pair switches to model() for two-way binding. A smaller slip is forgetting the parentheses in the template, which renders the function instead of its value. Reading a required input before the parent supplies it also throws, so keep such reads out of the constructor. Finally, never copy an input into a local signal and sync it by hand; derive with computed instead.",
+     "Follow the flow from parent to child. The parent writes <app-user-card [name]=\"user.name\" [level]=\"3\" />; Angular evaluates those expressions and writes results into the child's input signals when they change. Inside the child, name() reads the latest value, and because it is a signal, a computed like initials that reads name() knows exactly when to recalculate. Swap the user in the parent and every derivation in the child refreshes with zero synchronisation code. With legacy @Input() fields, derivations had to be recomputed by hand in ngOnChanges, and one forgotten branch meant a stale view.",
+     "The professional example uses three flavours. input.required<string>() forces the parent to supply it, so name() is always a string, never undefined. input('member') is optional with a default. input(1, { transform: numberAttribute }) accepts level=\"3\" as an HTML attribute string and converts it to the number 3, while also accepting a bound number; booleanAttribute does the same for presence-means-true attributes. Because inputs are signals, initials = computed(...) can derive straight from name().",
+     "Use input() for data flowing down: text, config objects, lists, status. Not when the child must change the value and the parent must know — that is model() next stage. Not for momentary events like delete clicks — that is output(). Inputs are read-only from the child's side on purpose; for an editable local draft, seed a writable signal from the input, or use linkedSignal if the draft must follow new inputs. Also note required inputs are not readable in the constructor; read them in computed, effect, or template. Oh, it turns out signal inputs pull the child into the same reactive graph as its parent. The UserCard exercise converts three legacy inputs into these three flavours plus an initials computed."
+    ]
+   },
+   "example": {
+    "title": "Required and defaulted inputs",
+    "code": "import { Component, input } from '@angular/core';\n\n@Component({ selector: 'app-badge', template: '{{ label() }}' })\nexport class Badge {\n  readonly label = input.required<string>();\n  readonly tone = input<'info' | 'warn'>('info');\n}",
+    "explain": {
+     "id": "label wajib diikat oleh parent; tone kembali ke 'info'. Keduanya dibaca dengan memanggilnya.",
+     "en": "label must be bound by the parent; tone falls back to 'info'. Both are read by calling them."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mencoba set() input dari dalam child",
+     "Memakai kebiasaan decorator @Input() seperti ngOnChanges untuk nilai turunan",
+     "Lupa () saat membaca input di template"
+    ],
+    "en": [
+     "Trying to set() an input from inside the child",
+     "Using @Input() decorator habits like ngOnChanges for derived values",
+     "Forgetting () when reading the input in templates"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki UserCard: ubah field @Input menjadi name = input.required<string>(), role = input('member'), level = input(1, { transform: numberAttribute }), dan tambahkan initials computed dari name.",
+    "en": "Fix UserCard: convert @Input fields to name = input.required<string>(), role = input('member'), level = input(1, { transform: numberAttribute }), and add initials computed from name."
+   },
+   "starter": "import { Component, Input } from '@angular/core';\n\n@Component({ selector: 'app-user-card', template: '{{ name }}' })\nexport class UserCard {\n  @Input() name = '';\n  @Input() role = 'member';\n  @Input() level = 1;\n}",
+   "solution": "import { Component, computed, input, numberAttribute } from '@angular/core';\n\n@Component({\n  selector: 'app-user-card',\n  template: '{{ initials() }} {{ name() }} ({{ role() }}, Lv {{ level() }})',\n})\nexport class UserCard {\n  readonly name = input.required<string>();\n  readonly role = input('member');\n  readonly level = input(1, { transform: numberAttribute });\n\n  readonly initials = computed(() =>\n    this.name().split(' ').map(part => part[0]).join('').toUpperCase(),\n  );\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "name required",
+      "en": "name is required"
+     },
+     "kind": "contains",
+     "pattern": "input.required<string>()"
+    },
+    {
+     "label": {
+      "id": "role default member",
+      "en": "role defaults to member"
+     },
+     "kind": "contains",
+     "pattern": "input('member')"
+    },
+    {
+     "label": {
+      "id": "transform numberAttribute",
+      "en": "numberAttribute transform"
+     },
+     "kind": "contains",
+     "pattern": "transform: numberAttribute"
+    },
+    {
+     "label": {
+      "id": "initials computed",
+      "en": "initials computed"
+     },
+     "kind": "contains",
+     "pattern": "initials = computed"
+    },
+    {
+     "label": {
+      "id": "Tidak ada decorator @Input",
+      "en": "No @Input decorator"
+     },
+     "kind": "notContains",
+     "pattern": "@Input()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "input.required<string>() menghilangkan undefined dari tipe.",
+     "numberAttribute mengubah '3' menjadi 3 untuk binding atribut.",
+     "computed dapat membaca input signal seperti signal lain."
+    ],
+    "en": [
+     "input.required<string>() removes undefined from the type.",
+     "numberAttribute converts '3' to 3 for attribute bindings.",
+     "computed can read input signals like any other signal."
+    ]
+   },
+   "versionNote": {
+    "id": "Input signal hadir di Angular 17.1 sebagai developer preview dan stabil di Angular 18; @Input() tetap didukung untuk kompatibilitas.",
+    "en": "Signal inputs landed in Angular 17.1 as developer preview and stabilised in Angular 18; @Input() remains supported for compatibility."
+   }
+  },
+  {
+   "id": 65,
+   "title": {
+    "id": "Binding Dua Arah dengan model()",
+    "en": "Two-Way Binding with model()"
+   },
+   "minVersion": "17.2",
+   "type": "complete",
+   "xp": 140,
+   "minutes": 30,
+   "objectives": {
+    "id": [
+     "Mendeklarasikan model() dan mengikatnya dengan sintaks [(...)]",
+     "Membatasi update model memakai input biasa",
+     "Membedakan model() dari pasangan input() dan output()"
+    ],
+    "en": [
+     "Declare a model() and bind it with [(...)] syntax",
+     "Clamp model updates using regular inputs",
+     "Distinguish model() from input() and output() pairs"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Stepper jumlah barang punya tombol minus dan plus, tetapi angka resminya disimpan komponen induk karena induk juga menghitung total harga. model() menjembatani kebutuhan itu: di anak tertulis quantity = model(1), dan induk mengikatnya dengan [(quantity)]=\"jumlah\". Sintaks kurung siku plus kurung biasa itu singkatan dari binding masuk sekaligus mendengarkan event quantityChange. Saat anak memanggil quantity.update(v => v + 1), Angular otomatis memberi tahu induk, dan nilai di induk ikut berubah. Anak bisa membaca sekaligus menulis, sesuatu yang tidak bisa dilakukan input() biasa.",
+     "Batas minimum dan maksimum sebaiknya tetap input() biasa, karena anak tidak berhak mengubah aturan mainnya. Method increment membatasi hasil dengan Math.min(max(), quantity() + 1), decrement memakai Math.max(min(), quantity() - 1). Pola ini pas untuk kontrol formulir kustom, toggle, pemilih tanggal, atau slider: induk memegang nilai, anak menawarkan cara mengubahnya. Ada juga model.required() bila induk wajib mengikatnya. Di balik layar, model adalah pasangan input dan output yang dibuatkan Angular, lengkap dengan nama event berakhiran Change.",
+     "Jangan jadikan semua input sebagai model hanya karena terasa fleksibel. Bila anak sebenarnya hanya melaporkan kejadian, misalnya tombol simpan ditekan, output() jauh lebih jujur. Model yang dipakai sembarangan membuat siapa pun bisa mengubah state induk dari jauh dan alur data jadi kabur. Jebakan teknisnya: mengubah objek di tempat, seperti quantity().harga = 5, tidak memancarkan event apa pun ke induk. Gantilah dengan objek baru lewat set() atau update(). Dan ingat nama event implisitnya quantityChange, bukan quantityChanged, bila suatu hari kamu mengikatnya manual.",
+     "Cara kerja model() adalah gabungan input dan output yang disatukan Angular untukmu. Saat anak mendeklarasikan readonly quantity = model(1);, Angular sebenarnya membuat signal writable di anak plus output pendamping bernama quantityChange. Saat induk menulis <app-stepper [(quantity)]=\"cartQty\" />, tanda kurung di dalam kurung siku itu singkatan dari dua ikatan sekaligus: [quantity]=\"cartQty\" mengalirkan nilai turun, dan (quantityChange)=\"cartQty = $event\" mengalirkan perubahan naik. Langkahnya: pengguna menekan plus di anak, anak memanggil quantity.update(q => q + 1), Angular memancarkan quantityChange dengan nilai baru, induk menyimpan nilai itu ke cartQty, lalu mengalirkannya kembali turun sebagai konfirmasi. Bila induk memakai signal, [(quantity)]=\"cartQty\" bekerja langsung; bila induk memakai field biasa, ia juga bekerja karena ikatan dua arah pada dasarnya adalah pasangan ikatan satu arah.",
+     "Contoh profesionalnya menjaga aturan di anak tetapi kepemilikan di induk. readonly quantity = model(1); readonly min = input(0); readonly max = input(99); increment(): void { this.quantity.update(q => Math.min(q + 1, this.max())); } decrement(): void { this.quantity.update(q => Math.max(q - 1, this.min())); } Perhatikan min dan max tetap input() biasa karena anak tidak berhak mengubah aturan main, sedangkan quantity adalah model karena anak memang berhak mengusulkan nilai baru. Ada pula model.required<number>() bila induk wajib mengikatnya. Dan karena quantity signal, anak bisa membuat computed seperti isAtMax = computed(() => this.quantity() >= this.max()) untuk menonaktifkan tombol plus secara reaktif.",
+     "Kapan model cocok dan kapan tidak? Cocok untuk kontrol formulir dan widget yang nilainya memang diedit di anak tetapi disimpan di induk: stepper, toggle, slider, pemilih tanggal, kotak centang kustom. Tidak cocok bila anak hanya melaporkan kejadian tanpa nilai yang bertahan, misalnya tombol simpan; itu output(). Tidak cocok pula bila induk sebenarnya tidak peduli nilai itu berubah dan anak bisa menyimpannya sendiri; signal writable lokal lebih sederhana. Uji praktisnya: tanyakan siapa pemilik kebenaran. Bila jawabannya induk tetapi anak yang mengedit, model. Bila induk pemilik dan anak hanya menampilkan, input. Bila anak pemilik penuh, signal lokal. Memakai model untuk semua hal membuat kontrak komponen kabur dan induk dipaksa peduli pada detail yang bukan urusannya.",
+     "Kesalahan lanjutan: mengubah model di dalam effect atau computed untuk menyinkronkan sesuatu, yang menciptakan lingkaran perubahan; ubahlah model hanya sebagai respons kejadian pengguna atau method yang jelas. Kesalahan lain adalah lupa bahwa nama output pendampingnya otomatis quantityChange, sehingga mendeklarasikan output bernama sama akan bertabrakan. Hubungannya dengan stage sekitar: input mengalir turun, output naik sebagai kejadian, model adalah jalan dua arah resmi untuk nilai yang diedit bersama, dan semuanya signal sehingga computed di kedua sisi tetap segar. Oh ternyata binding dua arah bukan sihir, melainkan input dan output yang dipasangkan dengan nama yang disepakati. Latihan QuantityStepper memintamu membuktikan pasangan itu lengkap dengan batas min dan max serta komentar pemakaian [(quantity)] di induk."
+    ],
+    "en": [
+     "A quantity stepper has minus and plus buttons, yet the official number lives in the parent because the parent also computes the total price. model() bridges that arrangement: the child declares quantity = model(1), and the parent binds it with [(quantity)]=\"amount\". That banana-in-a-box syntax is shorthand for an input binding plus listening to a quantityChange event. When the child calls quantity.update(v => v + 1), Angular notifies the parent automatically and the parent's value moves too. The child can both read and write, which a plain input() never allows.",
+     "Minimum and maximum limits should stay ordinary input()s, because the child has no business rewriting the rules. Increment clamps with Math.min(max(), quantity() + 1), decrement with Math.max(min(), quantity() - 1). This pattern suits custom form controls, toggles, date pickers, and sliders: the parent holds the value, the child offers ways to change it. A model.required() variant exists when the parent must bind it. Under the hood a model is an input-output pair Angular wires up for you, complete with the Change-suffixed event name.",
+     "Do not promote every input to a model just because it feels flexible. When the child is really only reporting an event, such as a save button being pressed, output() is far more honest. Indiscriminate models let distant code rewrite parent state and blur the data flow. The technical trap is mutating an object in place, like quantity().price = 5, which emits nothing to the parent. Replace it with a fresh object through set() or update() instead. And remember the implicit event is quantityChange, not quantityChanged, if you ever bind it manually.",
+     "model() is an input and an output fused by Angular. Declaring readonly quantity = model(1); creates a writable signal in the child plus a companion output named quantityChange. The parent's [(quantity)]=\"cartQty\" is shorthand for two bindings: [quantity] flows down, (quantityChange) flows up. The user taps plus, the child calls quantity.update(q => q + 1), Angular emits quantityChange, the parent stores it, and the value flows back down as confirmation. It works whether the parent holds a signal or a plain field, because two-way binding is really a pair of one-way bindings.",
+     "Professionally, rules stay in the child while ownership stays in the parent: quantity = model(1), but min = input(0) and max = input(99) remain plain inputs because the child must not rewrite the rules. increment clamps with Math.min(q + 1, this.max()), decrement with Math.max(q - 1, this.min()). model.required<number>() exists when the parent must bind it, and since quantity is a signal, isAtMax = computed(() => this.quantity() >= this.max()) can disable the plus button reactively.",
+     "Use model for form controls and widgets edited in the child but stored in the parent: steppers, toggles, sliders, date pickers. Not for momentary events like a save click — that is output(). Not when the parent does not care — a local writable signal is simpler. Ask who owns the truth: parent owns and child edits, model; parent owns and child displays, input; child owns outright, local signal. Changing a model inside an effect invites loops; change it from user events and clear methods. Oh, it turns out two-way binding is not magic, just an input and output paired by naming convention. The QuantityStepper exercise proves the pair with min/max clamps and the parent's [(quantity)] usage."
+    ]
+   },
+   "example": {
+    "title": "Toggle with model",
+    "code": "import { Component, model } from '@angular/core';\n\n@Component({\n  selector: 'app-toggle',\n  template: '<button (click)=\"toggle()\">{{ checked() ? \\'On\\' : \\'Off\\' }}</button>',\n})\nexport class Toggle {\n  readonly checked = model(false);\n  toggle(): void { this.checked.update(v => !v); }\n}\n// Parent: <app-toggle [(checked)]=\"isOn\" />",
+    "explain": {
+     "id": "Parent mengikat [(checked)]; update() di dalam child memancarkan checkedChange secara otomatis.",
+     "en": "The parent binds [(checked)]; update() inside the child emits checkedChange automatically."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memakai model() padahal maksud input()+output() lebih jelas",
+     "Lupa nama output implisit <nama>Change",
+     "Memutasi objek nilai model di tempat sehingga parent tidak melihat perubahan"
+    ],
+    "en": [
+     "Using model() when input()+output() intent would be clearer",
+     "Forgetting the implicit <name>Change output name",
+     "Mutating the model value object in place so the parent never sees a change"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi QuantityStepper: quantity = model(1), min = input(0), max = input(99); increment/decrement mengupdate quantity dibatasi [min, max]. Tampilkan komentar pemakaian parent dengan [(quantity)].",
+    "en": "Complete QuantityStepper: quantity = model(1), min = input(0), max = input(99); increment/decrement update quantity clamped to [min, max]. Show parent usage comment with [(quantity)]."
+   },
+   "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-stepper', template: '' })\nexport class QuantityStepper {\n  // TODO: quantity model, min/max inputs, increment/decrement\n}",
+   "solution": "import { Component, input, model } from '@angular/core';\n\n@Component({\n  selector: 'app-stepper',\n  template: '<button (click)=\"decrement()\">-</button>{{ quantity() }}<button (click)=\"increment()\">+</button>',\n})\nexport class QuantityStepper {\n  readonly quantity = model(1);\n  readonly min = input(0);\n  readonly max = input(99);\n\n  increment(): void {\n    this.quantity.update(v => Math.min(this.max(), v + 1));\n  }\n\n  decrement(): void {\n    this.quantity.update(v => Math.max(this.min(), v - 1));\n  }\n}\nexport const parentUsage = `<app-stepper [(quantity)]=\"cartCount\" [max]=\"10\" />`;",
+   "checks": [
+    {
+     "label": {
+      "id": "quantity model",
+      "en": "quantity is a model"
+     },
+     "kind": "contains",
+     "pattern": "model(1)"
+    },
+    {
+     "label": {
+      "id": "min/max input",
+      "en": "min/max inputs"
+     },
+     "kind": "regex",
+     "pattern": "min = input\\(0\\)[\\s\\S]*max = input\\(99\\)"
+    },
+    {
+     "label": {
+      "id": "increment dibatasi max",
+      "en": "increment clamped to max"
+     },
+     "kind": "contains",
+     "pattern": "Math.min(this.max()"
+    },
+    {
+     "label": {
+      "id": "decrement dibatasi min",
+      "en": "decrement clamped to min"
+     },
+     "kind": "contains",
+     "pattern": "Math.max(this.min()"
+    },
+    {
+     "label": {
+      "id": "Contoh [(quantity)]",
+      "en": "[(quantity)] usage shown"
+     },
+     "kind": "contains",
+     "pattern": "[(quantity)]"
+    }
+   ],
+   "hints": {
+    "id": [
+     "model(1) writable di dalam dan bisa diikat dua arah di luar.",
+     "Batasi dengan Math.min/Math.max terhadap min()/max().",
+     "Sintaks parent adalah [(quantity)] — banana in a box."
+    ],
+    "en": [
+     "model(1) is writable inside and bindable two-way outside.",
+     "Clamp with Math.min/Math.max against min()/max().",
+     "Parent syntax is [(quantity)] — banana in a box."
+    ]
+   },
+   "versionNote": {
+    "id": "model() hadir di Angular 17.2 sebagai developer preview dan stabil bersama input signal di Angular 18 (sebagian dokumen menandai stabilisasi final di 19).",
+    "en": "model() arrived in Angular 17.2 as developer preview and stabilised with signal inputs in Angular 18 (some docs mark final stabilisation in 19)."
+   }
+  },
+  {
+   "id": 66,
+   "title": {
+    "id": "Output Fungsi dengan output()",
+    "en": "Function Outputs with output()"
+   },
+   "minVersion": "17.3",
+   "type": "fix",
+   "xp": 120,
+   "minutes": 25,
+   "objectives": {
+    "id": [
+     "Mendeklarasikan output bertipe dengan output<T>()",
+     "Memancarkan payload dan event void dengan benar",
+     "Menghindari tabrakan nama dengan event native"
+    ],
+    "en": [
+     "Declare typed outputs with output<T>()",
+     "Emit payloads and void events correctly",
+     "Avoid native-event name collisions"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Setiap baris daftar tugas punya tombol hapus kecil. Baris itu sendiri tidak boleh menghapus data, karena daftarnya dimiliki induk. Maka baris cukup berteriak: readonly deleted = output<string>(), lalu tombol memanggil deleted.emit(this.id()). Induk mendengarkan lewat (deleted)=\"hapus($event)\" dan memutuskan apa yang terjadi, mungkin membuka dialog konfirmasi dulu. Payload-nya bertipe jelas, jadi meng-emit angka padahal yang dijanjikan string akan ditolak TypeScript. Untuk kejadian tanpa data, seperti tombol batal, pakai output<void>() dan emit() tanpa argumen.",
+     "output() menggantikan pola lama @Output() dengan EventEmitter, dengan sintaks lebih ringkas dan tanpa perlu membuat instance emitter sendiri. Ia cocok untuk kejadian sesaat: disimpan, ditutup, dipilih, diminta refresh. Payload sebaiknya berisi fakta yang dibutuhkan induk, misalnya { id, at: Date.now() } untuk event saved, bukan seluruh objek internal anak. Opsi alias tersedia bila nama event di template ingin berbeda dari nama field. Karena ini kejadian, bukan state, induk bebas mengabaikannya, mencatatnya, atau mengubahnya menjadi perintah lain.",
+     "Jebakan pertama adalah memberi nama output seperti click atau change, yang bertabrakan dengan event bawaan DOM dan membingungkan pembaca template. Kedua, meng-emit terlalu dini, misalnya di constructor, sebelum induk sempat berlangganan, sehingga event hilang begitu saja. Ketiga, memakai output untuk menyinkronkan nilai dua arah secara manual; itu wilayah model(). Terakhir, jangan meng-emit pada setiap perubahan kecil bila induk hanya butuh hasil akhir, karena induk akan kebanjiran pekerjaan. Pikirkan output sebagai bel pintu: anak membunyikannya, induk yang membuka pintu dan memutuskan.",
+     "Cara kerja output() sederhana karena ia memang dirancang sesederhana itu. Pertama, anak mendeklarasikan readonly deleted = output<string>(); yang membuat saluran kejadian bertipe. Kedua, induk berlangganan di template dengan (deleted)=\"remove($event)\", dan $event otomatis bertipe string. Ketiga, saat pengguna menekan tombol hapus, anak memanggil this.deleted.emit(this.id()); dan handler induk berjalan sinkron saat itu juga dengan payload tersebut. Tidak ada Observable yang harus di-unsubscribe, tidak ada subjek yang harus dibuat, dan tipe payload diperiksa compiler di kedua sisi: emit angka ke output<string> adalah error kompilasi, bukan kejutan runtime. Untuk kejadian tanpa payload, output<void>() dan emit() tanpa argumen menyatakan dengan jujur bahwa tidak ada data yang dibawa, hanya fakta bahwa sesuatu terjadi.",
+     "Contoh profesionalnya pada Editor latihan ini: readonly saved = output<{ id: string; at: number }>(); readonly cancelled = output<void>(); save(id: string): void { this.saved.emit({ id, at: Date.now() }); } cancel(): void { this.cancelled.emit(); } Payload saved adalah objek kecil yang menamai isinya, jauh lebih mudah dibaca daripada emit string dan berharap induk tahu formatnya. Bandingkan pola lama @Output() readonly saved = new EventEmitter<...>(); yang mengharuskanmu membuat instance, mengimpor EventEmitter, dan membuka peluang menyalahgunakannya sebagai Observable penuh. output() juga punya jembatan RxJS: outputFromObservable mengubah Observable menjadi output, dan outputToObservable mengubah output menjadi Observable bila induk butuh operator seperti debounce.",
+     "Kapan output cocok dan kapan tidak? Cocok untuk kejadian diskret yang naik ke induk: disimpan, dibatalkan, dipilih, dihapus, diminta muat ulang. Tidak cocok untuk nilai yang bertahan dan diedit anak, karena itu model(); memancarkan output setiap ketikan lalu induk mengalirkannya kembali turun adalah model yang ditulis manual dengan lebih banyak peluang salah. Tidak cocok pula untuk komunikasi antar saudara yang jauh; kejadian yang harus melewati banyak lapisan komponen biasanya pertanda state bersama di service signal lebih tepat. Dan output bukan pengganti callback input untuk pertanyaan yang butuh jawaban sinkron; bila anak butuh keputusan induk sebelum melanjutkan, desain ulang alurnya, jangan memaksa output menjadi fungsi tanya-jawab.",
+     "Kesalahan lanjutan: memberi nama output dengan awalan on, misalnya onSaved, padahal template sudah menulis (saved), sehingga terbaca onOnSaved; konvensi Angular adalah nama kejadian polos dalam bentuk lampau atau kata benda kejadian. Kesalahan lain adalah memancarkan output dari constructor atau terlalu dini sebelum induk berlangganan, sehingga kejadian hilang tanpa jejak; pancarkan sebagai respons aksi atau setelah inisialisasi selesai. Hubungannya: input dan model membawa nilai, output membawa kejadian, dan ketiganya bersama membentuk kontrak komponen yang bisa dibaca dari deklarasinya saja. Oh ternyata output yang baik adalah kalimat pendek dari anak ke induk: ini yang terjadi, ini datanya, silakan putuskan. Latihan Editor memintamu mengganti EventEmitter lama menjadi saved dan cancelled yang bertipe jujur.",
+     "Ingat juga bahwa output yang jelas namanya membuat template induk terbaca seperti daftar kejadian yang mungkin terjadi pada komponen anak, dan itu dokumentasi hidup yang tidak perlu ditulis terpisah."
+    ],
+    "en": [
+     "Every row in a task list carries a small delete button. The row itself must not delete anything, because the list belongs to its parent. So the row simply calls out: readonly deleted = output<string>(), and the button invokes deleted.emit(this.id()). The parent listens with (deleted)=\"remove($event)\" and decides what happens next, perhaps opening a confirmation dialog first. The payload is typed, so emitting a number where a string was promised fails in TypeScript. For events carrying no data, like a cancel button, declare output<void>() and call emit() with no argument.",
+     "output() replaces the older @Output() plus EventEmitter pattern with terser syntax and no emitter instance to construct. It suits momentary happenings: saved, closed, selected, refresh requested. A payload should carry the facts the parent needs, for example { id, at: Date.now() } for a saved event, rather than the child's entire internal object. An alias option exists when the template-facing event name should differ from the field name. Because this is an event rather than state, the parent may ignore it, log it, or translate it into some other command.",
+     "The first trap is naming an output click or change, colliding with native DOM events and confusing anyone reading the template. Second, emitting too early, say in the constructor before the parent has subscribed, loses the event entirely. Third, using outputs to hand-sync a two-way value is model()'s territory, not this one. Finally, avoid emitting on every tiny change when the parent only needs the final result, or the parent drowns in work. Think of an output as a doorbell: the child rings it, the parent opens the door and decides.",
+     "output() is deliberately simple. The child declares readonly deleted = output<string>();, creating a typed event channel. The parent subscribes with (deleted)=\"remove($event)\" and $event is automatically a string. When the user clicks delete, this.deleted.emit(this.id()) runs the parent handler synchronously with that payload. No Observable to unsubscribe, no subject to construct, and the compiler checks both sides: emitting a number into output<string> is a compile error, not a runtime surprise. output<void>() with a bare emit() honestly says no data, just the fact that something happened.",
+     "The professional example is this stage's Editor: saved = output<{ id: string; at: number }>() and cancelled = output<void>(), with save(id) emitting { id, at: Date.now() }. A small named payload object beats emitting a string and hoping the parent knows its format. Compare the legacy @Output() EventEmitter pattern, which forced you to construct an instance and invited misuse as a full Observable. Bridges exist too: outputFromObservable and outputToObservable for when RxJS operators like debounce are genuinely needed.",
+     "Use output for discrete events rising to the parent: saved, cancelled, selected, deleted. Not for a persistent edited value — that is model(), and emitting on every keystroke for the parent to flow back down is a hand-rolled model with more ways to err. Not for distant sibling communication either; events crossing many layers usually signal shared state in a signal service. Avoid on-prefixed names like onSaved, which read as onOnSaved in templates, and never emit from the constructor before the parent subscribes. Oh, it turns out a good output is a short sentence from child to parent: this happened, here is the data, you decide. The Editor exercise replaces legacy EventEmitters with honestly typed saved and cancelled outputs."
+    ]
+   },
+   "example": {
+    "title": "Typed delete output",
+    "code": "import { Component, input, output } from '@angular/core';\n\n@Component({ selector: 'app-row', template: '<button (click)=\"remove()\">Delete</button>' })\nexport class Row {\n  readonly id = input.required<string>();\n  readonly deleted = output<string>();\n  remove(): void { this.deleted.emit(this.id()); }\n}",
+    "explain": {
+     "id": "deleted bertipe ketat string; parent mendengarkan dengan (deleted)=\"onDeleted($event)\".",
+     "en": "deleted is strictly typed as string; the parent listens with (deleted)=\"onDeleted($event)\"."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menamai output 'click' atau 'change' seperti event native",
+     "Memancarkan di constructor sebelum parent berlangganan",
+     "Memakai output() untuk sinkronisasi state alih-alih model()"
+    ],
+    "en": [
+     "Naming an output 'click' or 'change' like a native event",
+     "Emitting in the constructor before the parent subscribes",
+     "Using output() for state synchronisation instead of model()"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki Editor: ganti output EventEmitter dengan saved = output<{ id: string; at: number }>() dan cancelled = output<void>(); save(id) memancarkan payload dengan Date.now(), cancel() memancarkan void.",
+    "en": "Fix Editor: replace EventEmitter outputs with saved = output<{ id: string; at: number }>() and cancelled = output<void>(); save(id) emits the payload with Date.now(), cancel() emits void."
+   },
+   "starter": "import { Component, EventEmitter, Output } from '@angular/core';\n\n@Component({ selector: 'app-editor', template: '' })\nexport class Editor {\n  @Output() saved = new EventEmitter<any>();\n  @Output() cancelled = new EventEmitter<void>();\n\n  save(id: string): void { this.saved.emit(id); }\n  cancel(): void { this.cancelled.emit(); }\n}",
+   "solution": "import { Component, output } from '@angular/core';\n\n@Component({ selector: 'app-editor', template: '' })\nexport class Editor {\n  readonly saved = output<{ id: string; at: number }>();\n  readonly cancelled = output<void>();\n\n  save(id: string): void {\n    this.saved.emit({ id, at: Date.now() });\n  }\n\n  cancel(): void {\n    this.cancelled.emit();\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "saved bertipe payload",
+      "en": "saved typed payload"
+     },
+     "kind": "contains",
+     "pattern": "output<{ id: string; at: number }>()"
+    },
+    {
+     "label": {
+      "id": "cancelled void",
+      "en": "cancelled is void"
+     },
+     "kind": "contains",
+     "pattern": "output<void>()"
+    },
+    {
+     "label": {
+      "id": "emit payload lengkap",
+      "en": "emits full payload"
+     },
+     "kind": "contains",
+     "pattern": "this.saved.emit({ id, at: Date.now() })"
+    },
+    {
+     "label": {
+      "id": "Tidak ada EventEmitter",
+      "en": "No EventEmitter"
+     },
+     "kind": "notContains",
+     "pattern": "EventEmitter"
+    },
+    {
+     "label": {
+      "id": "Tidak ada any",
+      "en": "No any"
+     },
+     "kind": "notContains",
+     "pattern": "any"
+    }
+   ],
+   "hints": {
+    "id": [
+     "output<T>() tidak butuh decorator dan tidak butuh new.",
+     "Tipe payload membuat emit() memeriksa argumennya.",
+     "output<void>() memancarkan tanpa argumen."
+    ],
+    "en": [
+     "output<T>() needs no decorator and no new keyword.",
+     "The payload type makes emit() check its argument.",
+     "output<void>() emits with no argument."
+    ]
+   },
+   "versionNote": {
+    "id": "output() hadir di Angular 17.3 sebagai developer preview dan stabil di Angular 18; outputFromObservable/outputToObservable menjembatani ke RxJS.",
+    "en": "output() arrived in Angular 17.3 as developer preview and stabilised in Angular 18; outputFromObservable/outputToObservable bridge to RxJS."
+   }
+  },
+  {
+   "id": 67,
+   "title": {
+    "id": "linkedSignal(): State Turunan yang Writable",
+    "en": "linkedSignal(): Writable Derived State"
+   },
+   "minVersion": "19",
+   "type": "write",
+   "xp": 160,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Membuat state turunan writable dengan linkedSignal()",
+     "Memakai source/computation dengan nilai sebelumnya",
+     "Memilih linkedSignal dibanding reset berbasis effect"
+    ],
+    "en": [
+     "Create writable derived state with linkedSignal()",
+     "Use source/computation with the previous value",
+     "Choose linkedSignal over effect-based resetting"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Daftar pilihan pengiriman berubah mengikuti kota tujuan: kadang ada reguler dan ekspres, kadang hanya reguler. Pilihan pengguna sebaiknya tetap ekspres selama pilihan itu masih tersedia, tetapi harus pindah bila ekspres hilang dari daftar. linkedSignal() menangani pola canggung ini. Ia writable seperti signal biasa, jadi pengguna bebas memilih lewat selectedId.set('express'), namun nilainya juga diturunkan ulang setiap kali sumbernya berubah. Bentuk lengkapnya memakai source untuk signal pemicu dan computation untuk menghitung nilai baru, dengan akses ke nilai sebelumnya.",
+     "Di dalam computation, previous memberi tahu pilihan lama beserta sumber lamanya. Logikanya sederhana: bila previous.value masih ada di daftar opsi baru, pertahankan; bila tidak, ambil opsi pertama, atau null bila daftar kosong. Pola yang sama muncul pada tab yang mengikuti kategori, halaman tabel yang reset saat filter berubah, dan pilihan bahasa yang mengikuti negara. Sebelum ada linkedSignal, orang biasanya memakai effect untuk mereset pilihan, yang memicu render ekstra dan mudah berputar jadi loop. linkedSignal menyelesaikan reset itu sebagai bagian dari penurunan nilai, bukan efek samping.",
+     "Jangan memakai linkedSignal untuk nilai yang murni turunan dan tidak pernah diubah pengguna; itu pekerjaan computed() yang lebih sederhana. Sebaliknya, signal writable biasa tidak cukup karena ia tidak tahu kapan harus menyesuaikan diri dengan sumber baru. Jebakan lainnya adalah mengabaikan previous dan selalu reset ke item pertama, sehingga pilihan pengguna hilang setiap daftar dimuat ulang. Perhatikan juga bahwa computation berjalan saat sumber berubah dan nilai dibaca, jadi jaga ia tetap murni tanpa panggilan jaringan. Aturannya: bisa diubah tangan pengguna, tetapi ikut berubah saat sumbernya berganti.",
+     "Cara kerja linkedSignal menggabungkan dua sifat yang sebelumnya harus dipilih salah satu. Ia punya source, yaitu signal sumber yang diawasi, dan computation, yaitu fungsi yang menghitung nilai awal setiap kali source berubah. Langkahnya: pertama, computation berjalan dengan nilai source pertama dan previous bernilai undefined, menghasilkan pilihan awal. Kedua, pengguna boleh menimpa hasilnya dengan set() atau update() seperti signal writable biasa, dan timpaan itu bertahan selama source tidak berubah. Ketiga, saat source berubah, computation berjalan lagi, kali ini previous berisi nilai dan source sebelumnya, sehingga kamu bisa memutuskan: pertahankan pilihan pengguna bila masih sah, atau reset ke bawaan baru. Keempat, hasil computation menjadi nilai baru, dan siklus berulang. Jadi linkedSignal adalah state turunan yang memberi pengguna hak veto sampai bahan dasarnya berganti.",
+     "Contoh profesionalnya persis ShippingPicker pada latihan. readonly options = signal<{ id: string; label: string }[]>([]); readonly selectedId = linkedSignal<{ id: string; label: string }[], string | null>({ source: this.options, computation: (opts, previous) => previous && opts.some(o => o.id === previous.value) ? previous.value : (opts[0]?.id ?? null) }); select(id: string): void { this.selectedId.set(id); } Bacalah computation sebagai aturan keadilan: pilihan lama dihormati selama masih ada di daftar baru; bila kota tujuan berubah dan ekspres hilang dari daftar, pilihan jatuh ke opsi pertama; bila daftar kosong, null menyatakan jujur tidak ada yang dipilih. Tanpa linkedSignal, pola ini biasanya ditulis sebagai effect yang menulis signal lain, lengkap dengan risiko lingkaran dan urutan jalan yang membingungkan.",
+     "Kapan linkedSignal cocok dan kapan tidak? Cocok untuk nilai yang diinisialisasi dari data lain tetapi boleh diubah pengguna: pilihan dari daftar yang berganti, draf formulir yang mengikuti data terpilih, tab aktif yang mengikuti konteks. Tidak cocok bila nilai murni turunan dan tidak pernah ditimpa, karena computed lebih sederhana dan tidak bisa disalahgunakan. Tidak cocok pula bila perubahan source harus selalu menimpa tanpa kecuali dan pengguna tidak pernah mengedit; itu juga computed. Uji praktisnya dua pertanyaan: apakah nilai ini lahir dari nilai lain, dan apakah manusia boleh menimpanya? Dua jawaban ya berarti linkedSignal; salah satu tidak berarti alat lain. Perhatikan juga bentuk singkatnya, linkedSignal(() => this.options()[0]?.id ?? null), untuk kasus tanpa previous.",
+     "Kesalahan lanjutan: membaca signal lain di dalam computation tanpa menyadari bahwa pembacaan itu juga menjadi pemicu, sehingga linkedSignal reset karena alasan yang tidak kamu rencanakan; jadikan source satu-satunya pemicu resmi dan baca hal lain lewat untracked bila perlu. Kesalahan lain adalah computation yang punya efek samping, padahal ia harus murni seperti computed. Hubungannya dengan stage sekitar: computed menurunkan tanpa hak timpa, signal writable menimpa tanpa asal-usul, linkedSignal adalah jalan tengah resminya, dan effect tidak lagi perlu disalahgunakan untuk menyinkronkan pilihan. Oh ternyata masalah klasik reset pilihan saat daftar berubah punya jawaban deklaratif, bukan tambalan effect. Latihan ShippingPicker memintamu menulis aturan pertahankan-atau-reset itu persis seperti di atas."
+    ],
+    "en": [
+     "Shipping options change with the destination city: sometimes regular and express both appear, sometimes only regular. The user's pick should stay on express while that option exists, yet move elsewhere the moment express vanishes from the list. linkedSignal() handles this awkward pattern. It is writable like an ordinary signal, so the user can choose freely via selectedId.set('express'), but its value is also recomputed whenever its source changes. The full form takes a source signal as the trigger and a computation function that produces the new value with access to the previous one.",
+     "Inside that computation, previous reveals the old selection together with the old source. The logic stays simple: if previous.value still exists in the new options, keep it; otherwise take the first option, or null when the list is empty. The same shape shows up in tabs that follow a category, table pages that reset when filters change, and language choices tied to a country. Before linkedSignal, people typically reset selections inside an effect, which costs extra renders and easily spins into loops. linkedSignal performs the reset as part of deriving the value, not as a side effect.",
+     "Do not reach for linkedSignal when a value is purely derived and never edited by hand; computed() is simpler there. A plain writable signal is equally insufficient, since it has no idea when to adapt to a new source. Another trap is ignoring previous and always resetting to the first item, wiping the user's choice on every reload of the list. Note that the computation runs when the source changes and the value is read, so keep it pure and free of network calls. The rule: editable by the user, yet responsive when its source moves.",
+     "linkedSignal merges two traits you previously had to choose between. It has a source signal it watches and a computation that produces the value whenever the source changes. First run: previous is undefined and the computation yields the initial choice. The user may then override with set() or update() like any writable signal, and that override survives while the source stays put. When the source changes, the computation runs again with previous holding the old value and old source, so you decide: keep the user's choice if still valid, or reset to a new default. It is derived state that grants the user a veto until the underlying data changes.",
+     "The professional example is this stage's ShippingPicker: options is a signal of { id, label }[], and selectedId is a linkedSignal whose computation returns previous.value when that id still exists in the new options, otherwise the first option's id, otherwise null. select(id) simply sets it. Read the computation as a fairness rule: yesterday's choice is honoured while it remains available; when the destination city changes and express disappears, selection falls back to the first option; an empty list honestly yields null. Without linkedSignal this pattern was usually an effect writing another signal, with loop risks and confusing run order.",
+     "Use linkedSignal when a value is born from other data but a human may override it: selections from changing lists, form drafts following the chosen record, context-driven active tabs. Not when the value is purely derived — computed is simpler — and not when source changes must always win. Two questions decide: is it derived, and may a human override? Yes to both means linkedSignal. Keep the computation pure, and beware reading extra signals inside it, which silently become extra reset triggers; use untracked for seasoning. Oh, it turns out the classic reset-the-selection problem has a declarative answer instead of an effect-shaped patch. The ShippingPicker exercise writes that keep-or-reset rule exactly."
+    ]
+   },
+   "example": {
+    "title": "Selection that survives refresh",
+    "code": "import { linkedSignal, signal } from '@angular/core';\n\nconst options = signal(['standard', 'express']);\nconst selected = linkedSignal<string[], string>({\n  source: options,\n  computation: (opts, previous) =>\n    previous && opts.includes(previous.value) ? previous.value : opts[0],\n});\nselected.set('express'); // user choice, writable",
+    "explain": {
+     "id": "Pilihan bersifat writable, namun dihitung ulang ketika opsi berubah, mempertahankan pilihan jika masih ada.",
+     "en": "The selection is writable, yet recomputes when options change, preserving the choice if it still exists."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mereset pilihan di dalam effect (render ekstra, risiko loop)",
+     "Mengabaikan previous.value dan selalu reset ke item pertama",
+     "Memakai linkedSignal untuk nilai turunan read-only murni"
+    ],
+    "en": [
+     "Resetting selection inside effect (extra renders, loop risk)",
+     "Ignoring previous.value and always resetting to the first item",
+     "Using linkedSignal for purely derived read-only values"
+    ]
+   },
+   "task": {
+    "id": "Tulis ShippingPicker: signal options berisi {id,label}[], selectedId linkedSignal dengan source/computation yang mempertahankan id sebelumnya yang masih valid atau id opsi pertama (atau null), dan method select(id) memakai set().",
+    "en": "Write ShippingPicker: options signal of {id,label}[], selectedId linkedSignal with source/computation preserving a still-valid previous id else first option id (or null), and a select(id) method using set()."
+   },
+   "starter": "import { signal } from '@angular/core';\n\ninterface Option { id: string; label: string; }\n\nexport class ShippingPicker {\n  readonly options = signal<Option[]>([]);\n  // TODO: selectedId linkedSignal + select(id)\n}",
+   "solution": "import { linkedSignal, signal } from '@angular/core';\n\ninterface Option { id: string; label: string; }\n\nexport class ShippingPicker {\n  readonly options = signal<Option[]>([]);\n\n  readonly selectedId = linkedSignal<Option[], string | null>({\n    source: this.options,\n    computation: (options, previous) => {\n      if (previous?.value && options.some(o => o.id === previous.value)) {\n        return previous.value;\n      }\n      return options[0]?.id ?? null;\n    },\n  });\n\n  select(id: string): void {\n    this.selectedId.set(id);\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "linkedSignal dengan source",
+      "en": "linkedSignal with source"
+     },
+     "kind": "contains",
+     "pattern": "source: this.options"
+    },
+    {
+     "label": {
+      "id": "computation memakai previous",
+      "en": "computation uses previous"
+     },
+     "kind": "contains",
+     "pattern": "previous?.value"
+    },
+    {
+     "label": {
+      "id": "Fallback opsi pertama/null",
+      "en": "First-option/null fallback"
+     },
+     "kind": "contains",
+     "pattern": "options[0]?.id ?? null"
+    },
+    {
+     "label": {
+      "id": "select memakai set()",
+      "en": "select uses set()"
+     },
+     "kind": "contains",
+     "pattern": "this.selectedId.set(id)"
+    },
+    {
+     "label": {
+      "id": "linkedSignal bertipe",
+      "en": "Typed linkedSignal"
+     },
+     "kind": "contains",
+     "pattern": "linkedSignal<Option[], string | null>"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Bentuk objek memberi computation (source, previous).",
+     "previous.value adalah nilai linked terakhir, jika ada.",
+     "linkedSignal writable, jadi select() bisa set()."
+    ],
+    "en": [
+     "The object form gives computation (source, previous).",
+     "previous.value is the last linked value, if any.",
+     "linkedSignal is writable, so select() can set() it."
+    ]
+   },
+   "versionNote": {
+    "id": "linkedSignal hadir di Angular 19 sebagai developer preview/eksperimental dan stabil di Angular 20.",
+    "en": "linkedSignal arrived in Angular 19 as developer preview/experimental and stabilised in Angular 20."
+   }
+  },
+  {
+   "id": 68,
+   "title": {
+    "id": "resource() dan rxResource(): State Async sebagai Signal",
+    "en": "resource() and rxResource(): Async State as Signals"
+   },
+   "minVersion": "20",
+   "type": "complete",
+   "xp": 170,
+   "minutes": 45,
+   "objectives": {
+    "id": [
+     "Memuat data Promise dengan resource() params/loader",
+     "Memuat data Observable dengan rxResource() params/stream",
+     "Menjaga value() dengan hasValue() dan menangani status/error"
+    ],
+    "en": [
+     "Load Promise data with resource() params/loader",
+     "Load Observable data with rxResource() params/stream",
+     "Guard value() with hasValue() and handle status/error"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Panel profil harus mengambil data pengguna dari server, dan selama menunggu ia menampilkan spinner, lalu nama, atau pesan error bila jaringan gagal. resource() membungkus pekerjaan async itu menjadi signal-signal yang siap dibaca template. Kamu memberi params, fungsi yang membaca signal seperti userId() dan mengembalikan parameter permintaan, serta loader, fungsi async yang benar-benar mengambil data memakai fetch. Hasilnya dibaca lewat profile.value(), keadaan sibuk lewat profile.isLoading(), kegagalan lewat profile.error(), dan status keseluruhan lewat profile.status(). Begitu userId berubah, params berubah dan loader berjalan lagi.",
+     "Untuk data yang datang sebagai Observable, misalnya dari HttpClient, pasangannya adalah rxResource() dengan params dan stream. Keduanya menerima abortSignal di dalam loader atau stream, yang dibatalkan Angular saat parameter berganti atau komponen dihancurkan, sehingga respons lama tidak menimpa yang baru. Di template, jaga pembacaan dengan profile.hasValue() sebelum menampilkan isi, dan sediakan cabang khusus untuk loading serta error. Tombol coba lagi bisa memanggil profile.reload(). Bila params mengembalikan undefined, permintaan dianggap belum siap dan loader tidak dijalankan, berguna saat ID belum dipilih.",
+     "Jebakan paling menyakitkan adalah membaca value() tanpa penjagaan saat resource sedang error, karena pembacaan itu melempar error-nya. Contoh lama dari Angular 19 memakai nama opsi request, sedangkan nama modernnya params; menyalin contoh lama mentah-mentah akan gagal. resource() juga dirancang untuk membaca data, bukan untuk mutasi seperti POST simpan formulir, yang tetap lebih cocok ditangani method biasa dengan penanganan hasil eksplisit. Terakhir, jangan menelan error diam-diam: status error yang tidak ditampilkan membuat pengguna menatap panel kosong tanpa tahu harus berbuat apa.",
+     "Cara kerja resource bisa diikuti sebagai mesin keadaan kecil. Pertama, params adalah fungsi yang membaca signal, misalnya userId(), dan menghasilkan parameter permintaan; setiap kali signal itu berubah, params menghasilkan nilai baru dan resource tahu ia harus memuat ulang. Kedua, loader menerima params dan abortSignal, lalu mengembalikan Promise; abortSignal adalah sinyal pembatalan bawaan browser yang menyala bila permintaan lama sudah tidak relevan, sehingga fetch bisa dihentikan dan hasilnya tidak menimpa data baru. Ketiga, selama menunggu, status() bernilai loading dan isLoading() true, tetapi value() masih memegang data lama bila ada, sehingga tampilan tidak berkedip kosong. Keempat, bila berhasil status menjadi resolved dan value berisi data baru; bila gagal status menjadi error dan error() memegang penyebabnya. reload() memaksa muat ulang dengan params yang sama, misalnya setelah tombol coba lagi ditekan.",
+     "Contoh profesionalnya memadukan dua rasa. profile = resource({ params: () => ({ id: this.userId() }), loader: ({ params, abortSignal }) => fetch('/api/users/' + params.id, { signal: abortSignal }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }) }); orders = rxResource({ params: () => ({ id: this.userId() }), stream: ({ params }) => this.http.get<Order[]>('/api/users/' + params.id + '/orders') }); isBusy = computed(() => this.profile.isLoading() || this.orders.isLoading()); Perhatikan rxResource menerima Observable dari HttpClient dan mengurus langganannya, termasuk membatalkan permintaan lama saat params berubah, persis seperti switchMap yang ditulis manual. Di template, periksa hasValue() sebelum membaca value(), tampilkan spinner dari isLoading(), dan pesan dari error(), sehingga tiga keadaan itu tidak pernah tertukar.",
+     "Kapan resource cocok dan kapan tidak? Cocok untuk data async yang bergantung pada parameter reaktif: profil berdasarkan id terpilih, daftar berdasarkan filter, detail berdasarkan rute. Tidak cocok untuk aksi sekali jalan seperti mengirim formulir, karena itu perintah, bukan keadaan yang dimuat; gunakan method biasa. Tidak cocok pula bila datanya sudah tersedia sinkron, karena membungkusnya dalam resource hanya menambah keadaan loading palsu. Dan ingat batas versinya dengan hati-hati: resource lahir eksperimental dengan nama request/loader, berganti menjadi params/loader dan params/stream pada generasi berikutnya, dan status stabilnya berubah antar versi, jadi periksa versionNote stage ini dan dokumentasi versi Angular proyekmu sebelum memakai di produksi.",
+     "Kesalahan lanjutan: membaca value() saat status error, yang melempar ulang error tersebut ke pembaca dan bisa merobohkan template; selalu jaga dengan hasValue() atau periksa status dulu. Kesalahan lain adalah params yang mengembalikan objek baru terus-menerus dari signal yang tidak relevan, sehingga resource memuat ulang tanpa henti; params harus hanya membaca signal yang benar-benar menentukan permintaan. Hubungannya: computed menurunkan nilai sinkron, resource menurunkan nilai async menjadi signal yang sama bentuknya, dan toSignal pada stage berikutnya menjembatani Observable lama ke dunia yang sama. Oh ternyata keadaan loading, error, dan data bukan tiga field terpisah yang harus disinkronkan, melainkan satu mesin keadaan yang jujur. Latihan UserPanel memintamu merangkai profile, orders, dan isBusy persis dengan pola itu."
+    ],
+    "en": [
+     "A profile panel must fetch a user from the server, showing a spinner while it waits, then a name, or an error message when the network fails. resource() wraps that async work into signals a template can read directly. You supply params, a function that reads signals such as userId() and returns the request parameters, plus loader, the async function that actually fetches with fetch. Results come from profile.value(), busyness from profile.isLoading(), failure from profile.error(), and overall state from profile.status(). When userId changes, params change with it and the loader runs again.",
+     "For data arriving as an Observable, typically from HttpClient, the counterpart is rxResource() with params and stream. Both hand you an abortSignal inside the loader or stream, which Angular cancels when parameters change or the component is destroyed, so a stale response cannot overwrite a fresher one. In the template, guard reads with profile.hasValue() before rendering content, and give loading and error their own branches. A retry button can call profile.reload(). Returning undefined from params means the request is not ready yet and the loader stays idle, handy while no ID has been chosen.",
+     "The most painful trap is reading value() unguarded while the resource sits in its error state, because that read rethrows the error. Older Angular 19 examples use a request option name, whereas the modern name is params; copying old snippets verbatim will break. resource() is also built for reading data, not for mutations like a form-saving POST, which still belong in ordinary methods with explicit result handling. Finally, never swallow errors silently: an error state nobody renders leaves the user staring at an empty panel with no idea what to do next.",
+     "Think of resource as a small state machine. params reads signals such as userId() and produces request parameters; when those signals change, new params tell the resource to reload. loader receives the params plus an abortSignal — the browser's cancellation signal — and returns a Promise, so stale fetches can be aborted instead of overwriting fresh data. While waiting, status() is loading and isLoading() is true, yet value() still holds previous data so the view does not flash empty. Success lands in resolved, failure in error with error() holding the cause, and reload() forces a refetch with the same params, for a retry button.",
+     "The professional example mixes both flavours: profile uses resource with fetch and abortSignal, checking r.ok before parsing; orders uses rxResource with stream returning an HttpClient Observable, whose subscription and cancellation are managed for you, like a hand-written switchMap. isBusy = computed(() => this.profile.isLoading() || this.orders.isLoading()) shows resources compose with computed like any signal. In templates, guard value() behind hasValue(), show spinners from isLoading(), and messages from error().",
+     "Use resource for async data driven by reactive parameters: a profile by selected id, a list by filter, a detail by route. Not for one-shot commands like submitting a form, and not for data already available synchronously. Mind the version boundary carefully: resource began experimental with request/loader names, moved to params/loader and params/stream, and its stability status shifted across releases, so check this stage's version note and your project's Angular version before production use. Reading value() in the error state rethrows — always guard. Oh, it turns out loading, error, and data are not three fields to synchronise but one honest state machine. The UserPanel exercise wires profile, orders, and isBusy exactly that way."
+    ]
+   },
+   "example": {
+    "title": "Profile resource",
+    "code": "import { resource, signal } from '@angular/core';\n\nconst userId = signal('u-1');\nconst profile = resource({\n  params: () => ({ id: userId() }),\n  loader: ({ params, abortSignal }) =>\n    fetch(`/api/users/${params.id}`, { signal: abortSignal }).then(r => r.json()),\n});\n// template: @if (profile.hasValue()) { {{ profile.value().name }} }",
+    "explain": {
+     "id": "Mengubah userId memuat ulang; abortSignal membatalkan fetch basi; hasValue menjaga pembacaan.",
+     "en": "Changing userId reloads; abortSignal cancels the stale fetch; hasValue guards the read."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Membaca value() tanpa penjagaan di state error (akan throw)",
+     "Memakai nama opsi lama request/loader dari contoh Angular 19",
+     "Memakai resource() untuk mutasi POST alih-alih pembacaan"
+    ],
+    "en": [
+     "Reading value() unguarded in the error state (it throws)",
+     "Using old request/loader option names from Angular 19 examples",
+     "Using resource() for POST mutations instead of reads"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi UserPanel: signal userId; profile = resource dengan params/loader memakai fetch + abortSignal; orders = rxResource dengan params/stream memakai HttpClient get yang di-inject; ekspos isBusy computed dari kedua signal isLoading.",
+    "en": "Complete UserPanel: userId signal; profile = resource with params/loader using fetch + abortSignal; orders = rxResource with params/stream using injected HttpClient get; expose isBusy computed from both isLoading signals."
+   },
+   "starter": "import { signal } from '@angular/core';\n\nexport class UserPanel {\n  readonly userId = signal('u-1');\n  // TODO: profile resource, orders rxResource, isBusy computed\n}",
+   "solution": "import { computed, inject, resource, signal } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\nimport { rxResource } from '@angular/core/rxjs-interop';\n\ninterface Profile { name: string; }\ninterface Order { id: string; total: number; }\n\nexport class UserPanel {\n  private readonly http = inject(HttpClient);\n  readonly userId = signal('u-1');\n\n  readonly profile = resource<Profile, { id: string }>({\n    params: () => ({ id: this.userId() }),\n    loader: async ({ params, abortSignal }) => {\n      const res = await fetch(`/api/users/${params.id}`, { signal: abortSignal });\n      if (!res.ok) throw new Error(`Profile failed: ${res.status}`);\n      return res.json() as Promise<Profile>;\n    },\n  });\n\n  readonly orders = rxResource<Order[], { id: string }>({\n    params: () => ({ id: this.userId() }),\n    stream: ({ params }) => this.http.get<Order[]>(`/api/users/${params.id}/orders`),\n  });\n\n  readonly isBusy = computed(() => this.profile.isLoading() || this.orders.isLoading());\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "resource params/loader",
+      "en": "resource params/loader"
+     },
+     "kind": "regex",
+     "pattern": "resource<Profile[\\s\\S]*params:[\\s\\S]*loader:"
+    },
+    {
+     "label": {
+      "id": "abortSignal diteruskan",
+      "en": "abortSignal forwarded"
+     },
+     "kind": "contains",
+     "pattern": "signal: abortSignal"
+    },
+    {
+     "label": {
+      "id": "rxResource params/stream",
+      "en": "rxResource params/stream"
+     },
+     "kind": "regex",
+     "pattern": "rxResource<Order\\[\\][\\s\\S]*stream:"
+    },
+    {
+     "label": {
+      "id": "HttpClient get orders",
+      "en": "HttpClient orders get"
+     },
+     "kind": "contains",
+     "pattern": "this.http.get<Order[]>("
+    },
+    {
+     "label": {
+      "id": "isBusy computed",
+      "en": "isBusy computed"
+     },
+     "kind": "contains",
+     "pattern": "profile.isLoading() || this.orders.isLoading()"
+    },
+    {
+     "label": {
+      "id": "isBusy dideklarasikan",
+      "en": "isBusy declared"
+     },
+     "kind": "contains",
+     "pattern": "readonly isBusy = computed"
+    }
+   ],
+   "hints": {
+    "id": [
+     "params adalah fungsi yang membaca signal; mengubahnya memuat ulang.",
+     "rxResource ada di @angular/core/rxjs-interop dan menerima stream.",
+     "isLoading() adalah signal, jadi computed dapat menggabungkan keduanya."
+    ],
+    "en": [
+     "params is a function reading signals; changing them reloads.",
+     "rxResource lives in @angular/core/rxjs-interop and takes stream.",
+     "isLoading() is itself a signal, so computed can combine both."
+    ]
+   },
+   "versionNote": {
+    "id": "resource/rxResource hadir eksperimental di Angular 19 dengan nama request/loader, diganti menjadi params/loader dan params/stream di Angular 20, tetap eksperimental sampai 21, dan stabil di Angular 22 — stage ini menargetkan nama modern, karena itu minVersion 20.",
+    "en": "resource/rxResource arrived experimental in Angular 19 with request/loader names, renamed to params/loader and params/stream in Angular 20, stayed experimental through 21, and stabilised in Angular 22 — this stage targets the modern names, hence minVersion 20."
+   }
+  },
+  {
+   "id": 69,
+   "title": {
+    "id": "Interop RxJS: toSignal() dan toObservable()",
+    "en": "RxJS Interop: toSignal() and toObservable()"
+   },
+   "minVersion": "16",
+   "type": "write",
+   "xp": 150,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Mengubah Observable menjadi signal dengan initialValue",
+     "Mengubah signal menjadi Observable untuk operator RxJS",
+     "Menghormati aturan injection context dan cleanup"
+    ],
+    "en": [
+     "Convert an Observable to a signal with initialValue",
+     "Convert a signal to an Observable for RxJS operators",
+     "Respect injection-context and cleanup rules"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Kotak pencarian mengetik satu huruf demi satu huruf, tetapi server tidak perlu ditanya pada setiap ketikan. Di sinilah RxJS masih unggul: debounceTime(300) menunggu pengguna berhenti mengetik, distinctUntilChanged membuang kata yang sama, dan switchMap membatalkan permintaan lama saat kata baru datang. Masalahnya, query yang diketik hidup sebagai signal, sedangkan hasil pencarian ingin ditampilkan template sebagai signal juga. toObservable(query) mengubah signal menjadi aliran untuk diproses operator-operator tadi, lalu toSignal(...) mengubah aliran hasil kembali menjadi signal yang bisa dibaca dengan results().",
+     "toSignal menerima opsi initialValue, misalnya array kosong, supaya pembacaan pertama tidak menghasilkan undefined dan template tidak perlu penjagaan ekstra. Tanpa nilai awal itu, tipenya menjadi T | undefined. Sebaliknya, toObservable berguna saat signal perlu masuk ke pipa RxJS yang sudah ada, atau saat pustaka luar meminta Observable. Keduanya harus dibuat di injection context, misalnya field initializer atau constructor, karena Angular perlu tahu kapan membersihkan langganannya saat komponen dihancurkan. Di luar konteks itu, kamu wajib menyerahkan injector atau DestroyRef secara eksplisit.",
+     "Jebakan klasiknya adalah membuat lingkaran signal menjadi Observable menjadi signal lagi tanpa alasan, sehingga langganan berlipat dan nilai berputar-putar. Pakai jembatan ini hanya di perbatasan: signal di wilayah tampilan dan state lokal, RxJS di wilayah aliran waktu seperti debounce, retry, dan pembatalan. Kesalahan lain adalah lupa initialValue lalu heran kenapa template harus menangani undefined, atau memanggil toSignal di method biasa di luar injection context sehingga error. Ingat juga toObservable menyalurkan nilai lewat effect internal, jadi emisinya mengikuti penjadwalan Angular, bukan seketika saat set() dipanggil.",
+     "Cara kerja jembatan ini dua arah tetapi masing-masing arah punya watak berbeda. toObservable(query) mengubah signal menjadi Observable yang memancarkan nilai sekarang lalu setiap perubahan berikutnya; di belakang layar ia memakai effect, sehingga ia hanya hidup di dalam injection context dan berhenti saat komponen atau service dihancurkan. toSignal(observable$) sebaliknya berlangganan Observable itu dan menyimpan emisi terakhirnya sebagai signal yang bisa dibaca template dan computed; langganannya juga dibersihkan otomatis mengikuti umur pemiliknya. Langkah pada kotak pencarian: query berubah tiap ketikan, toObservable memancarkannya, debounceTime(300) menunggu jeda, distinctUntilChanged membuang kata yang sama, switchMap membatalkan permintaan lama dan memulai yang baru, lalu toSignal menyimpan hasilnya sebagai results yang dibaca template tanpa async pipe.",
+     "Contoh profesionalnya persis SearchBox latihan ini. readonly query = signal(''); private readonly search = inject(SearchService); readonly results = toSignal(toObservable(this.query).pipe(debounceTime(300), distinctUntilChanged(), switchMap(term => term.trim() ? this.search.search(term) : of([]))), { initialValue: [] as string[] }); Perhatikan initialValue membuat results selalu array, tidak pernah undefined, sehingga template bisa langsung mengulanginya. Perhatikan juga cabang kata kosong mengembalikan of([]) tanpa menelepon server. Tanpa initialValue, tipe results menjadi string[] | undefined dan setiap pembaca harus berjaga-jaga; itu kadang jujur untuk data yang memang belum ada, tetapi untuk daftar hasil pencarian, array kosong adalah jawaban yang lebih ramah.",
+     "Kapan interop cocok dan kapan tidak? Cocok di perbatasan: service lama berbasis Observable yang ingin dikonsumsi template signal, atau signal yang butuh operator RxJS seperti debounce, throttle, retry, dan switchMap sebelum menjadi nilai. Tidak cocok sebagai gaya hidup permanen bolak-balik; bila seluruh fitur sudah signal, resource biasanya lebih langsung daripada toObservable lalu switchMap lalu toSignal. Juga hati-hati dengan Observable yang tidak pernah memancarkan nilai awal, misalnya dari event klik; toSignal atasnya akan undefined sampai klik pertama, dan itu harus disengaja. Ada pula opsi requireSync untuk Observable yang dijamin memancarkan seketika, misalnya BehaviorSubject, sehingga tipenya bebas undefined tanpa initialValue.",
+     "Kesalahan lanjutan: membuat toSignal di luar injection context, misalnya di dalam method, sehingga langganannya tidak punya pemilik dan bocor; buatlah di field atau constructor. Kesalahan lain adalah mengira toObservable memancarkan setiap penulisan signal, padahal perubahan beruntun dalam satu giliran bisa digabung dan hanya nilai terakhir yang terlihat, karena effect di belakangnya berjalan terjadwal, bukan seketika. Hubungannya dengan stage lain: signal dan computed mengurus nilai, RxJS mengurus aliran kejadian dan waktu, resource mengurus async berparameter, dan interop adalah jembatan resmi di antara ketiganya. Oh ternyata kamu tidak harus memilih kubu; pakai signal untuk keadaan dan RxJS untuk waktu, lalu jembatani di satu titik yang jelas. Latihan SearchBox adalah titik jembatan itu.",
+     "Ingat, jembatan yang baik dilewati di satu titik yang jelas namanya, bukan tersebar diam-diam di seluruh fitur tanpa ada yang tahu di mana signal berubah menjadi aliran kejadian."
+    ],
+    "en": [
+     "A search box receives one keystroke after another, yet the server need not be asked about every single letter. This is where RxJS still shines: debounceTime(300) waits for typing to pause, distinctUntilChanged drops repeated terms, and switchMap cancels the previous request when a new term arrives. The catch is that the typed query lives in a signal, while the template wants results as a signal too. toObservable(query) turns the signal into a stream for those operators, and toSignal(...) converts the resulting stream back into a signal readable as results().",
+     "toSignal accepts an initialValue option, an empty array for instance, so the first read never yields undefined and the template needs no extra guarding. Without that starting value the type becomes T | undefined. In the other direction, toObservable helps when a signal must enter an existing RxJS pipeline, or when an outside library demands an Observable. Both helpers belong in an injection context, such as a field initializer or constructor, because Angular needs to know when to clean up subscriptions as the component dies. Outside such a context you must hand over an injector or DestroyRef explicitly.",
+     "The classic trap is building a signal-to-Observable-to-signal loop for no reason, multiplying subscriptions while values chase their own tail. Use these bridges only at the border: signals for view state and local state, RxJS for time-based streams involving debounce, retry, and cancellation. Other slips include forgetting initialValue and then wondering why the template must handle undefined, or calling toSignal inside an ordinary method outside an injection context and hitting an error. Remember too that toObservable forwards values through an internal effect, so emissions follow Angular's scheduling rather than firing the instant set() is called.",
+     "The bridge runs both ways with different temperaments. toObservable(query) turns a signal into an Observable emitting the current value then each change; underneath it uses an effect, so it lives in an injection context and stops when its owner is destroyed. toSignal(observable$) subscribes and stores the latest emission as a signal templates and computed can read, with cleanup tied to the owner's lifetime. In the search box: query changes per keystroke, toObservable emits, debounceTime(300) waits for a pause, distinctUntilChanged drops repeats, switchMap cancels the stale request, and toSignal stores results for the template with no async pipe.",
+     "The professional example is this stage's SearchBox: query is a signal, results is toSignal over toObservable(query) piped through debounce, distinct, and switchMap into SearchService.search, with an empty-term branch returning of([]) instead of calling the server. initialValue: [] keeps results always an array, never undefined, so the template iterates directly. Without it the type is string[] | undefined and every reader must guard — sometimes honest, but for search results an empty array is friendlier. requireSync exists for Observables guaranteed to emit immediately, like BehaviorSubject.",
+     "Use interop at borders: legacy Observable services consumed by signal templates, or signals needing RxJS time operators before becoming values. Not as a permanent back-and-forth lifestyle; an all-signal feature usually prefers resource. Beware Observables with no initial emission, such as click events — toSignal over them stays undefined until the first click, which must be intentional. Creating toSignal outside an injection context leaks its subscription, and toObservable may coalesce rapid writes because its effect is scheduled. Oh, it turns out you need not pick a camp: signals for state, RxJS for time, bridged at one clear point. The SearchBox exercise is that bridge."
+    ]
+   },
+   "example": {
+    "title": "Clock as a signal",
+    "code": "import { toSignal } from '@angular/core/rxjs-interop';\nimport { interval, map } from 'rxjs';\n\nexport class Clock {\n  readonly seconds = toSignal(interval(1000).pipe(map(n => n + 1)), { initialValue: 0 });\n}",
+    "explain": {
+     "id": "Subscription interval dimiliki injection context dan dibersihkan otomatis.",
+     "en": "The interval subscription is owned by the injection context and cleaned up automatically."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Tanpa initialValue, setiap pembacaan harus menangani undefined",
+     "Memanggil toSignal di luar injection context tanpa DestroyRef/injector",
+     "Loop signal -> Observable -> signal menggandakan subscription"
+    ],
+    "en": [
+     "No initialValue, so every read must handle undefined",
+     "Calling toSignal outside an injection context without a DestroyRef/injector",
+     "Signal -> Observable -> signal loops duplicating subscriptions"
+    ]
+   },
+   "task": {
+    "id": "Tulis SearchBox: signal query; results via toSignal dari toObservable(query) yang dialirkan melalui debounceTime(300), distinctUntilChanged, switchMap ke SearchService.search(term) yang di-inject, initialValue [].",
+    "en": "Write SearchBox: query signal; results via toSignal of toObservable(query) piped through debounceTime(300), distinctUntilChanged, switchMap to injected SearchService.search(term), initialValue []."
+   },
+   "starter": "import { signal } from '@angular/core';\n\nexport class SearchBox {\n  readonly query = signal('');\n  // TODO: results signal via toObservable + RxJS + toSignal\n}",
+   "solution": "import { inject, signal } from '@angular/core';\nimport { toObservable, toSignal } from '@angular/core/rxjs-interop';\nimport { debounceTime, distinctUntilChanged, switchMap } from 'rxjs';\n\ninterface SearchService { search(term: string): import('rxjs').Observable<string[]>; }\ndeclare const SEARCH_SERVICE: import('@angular/core').InjectionToken<SearchService>;\n\nexport class SearchBox {\n  private readonly searchService = inject(SEARCH_SERVICE);\n  readonly query = signal('');\n\n  readonly results = toSignal(\n    toObservable(this.query).pipe(\n      debounceTime(300),\n      distinctUntilChanged(),\n      switchMap(term => this.searchService.search(term)),\n    ),\n    { initialValue: [] as string[] },\n  );\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "toObservable(query)",
+      "en": "toObservable(query)"
+     },
+     "kind": "contains",
+     "pattern": "toObservable(this.query)"
+    },
+    {
+     "label": {
+      "id": "debounce 300",
+      "en": "debounceTime 300"
+     },
+     "kind": "contains",
+     "pattern": "debounceTime(300)"
+    },
+    {
+     "label": {
+      "id": "distinctUntilChanged",
+      "en": "distinctUntilChanged"
+     },
+     "kind": "contains",
+     "pattern": "distinctUntilChanged()"
+    },
+    {
+     "label": {
+      "id": "switchMap ke service",
+      "en": "switchMap to service"
+     },
+     "kind": "contains",
+     "pattern": "switchMap(term => this.searchService.search(term))"
+    },
+    {
+     "label": {
+      "id": "toSignal initialValue",
+      "en": "toSignal initialValue"
+     },
+     "kind": "contains",
+     "pattern": "initialValue: [] as string[]"
+    }
+   ],
+   "hints": {
+    "id": [
+     "toObservable mengubah setiap perubahan query menjadi emisi.",
+     "switchMap membatalkan pencarian sebelumnya saat istilah baru tiba.",
+     "initialValue: [] menjaga results bertipe string[], tidak pernah undefined."
+    ],
+    "en": [
+     "toObservable turns each query change into an emission.",
+     "switchMap cancels the previous search when a new term arrives.",
+     "initialValue: [] keeps results typed as string[], never undefined."
+    ]
+   },
+   "versionNote": {
+    "id": "toSignal/toObservable hadir di Angular 16 (developer preview, @angular/core/rxjs-interop) dan stabil di Angular 20 bersama effect/linkedSignal.",
+    "en": "toSignal/toObservable arrived in Angular 16 (developer preview, @angular/core/rxjs-interop) and stabilised in Angular 20 alongside effect/linkedSignal."
+   }
+  },
+  {
+   "id": 70,
+   "title": {
+    "id": "BOSS: Signal Store Siap Zoneless",
+    "en": "BOSS: Zoneless-Ready Signal Store"
+   },
+   "minVersion": "20",
+   "type": "boss",
+   "xp": 300,
+   "minutes": 90,
+   "objectives": {
+    "id": [
+     "Merancang store: state privat, selector computed, method",
+     "Mengonfigurasi provideZonelessChangeDetection() dan OnPush",
+     "Mengaudit kode yang diam-diam bergantung pada Zone.js"
+    ],
+    "en": [
+     "Design a store: private state, computed selectors, methods",
+     "Configure provideZonelessChangeDetection() and OnPush",
+     "Audit code that secretly depends on Zone.js"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Boss terakhirnya adalah toko kecil tanpa Zone.js. Keranjang belanja disimpan di CartStore: signal items bersifat private, dunia luar hanya menerima tampilan read-only, dan count serta total adalah computed yang diturunkan dari items. Method add, remove, dan clear adalah satu-satunya pintu perubahan, dan semuanya membuat array baru alih-alih mengubah array lama. Di sisi aplikasi, provideZonelessChangeDetection() didaftarkan sebagai provider, polyfill zone.js dikeluarkan dari angular.json, dan komponen memakai OnPush. Tanpa Zone yang mengawasi setiap timer dan event, Angular hanya memperbarui tampilan saat diberi tahu lewat signal, event template, atau async pipe.",
+     "Auditnya dimulai dari mencari kode yang diam-diam bergantung pada Zone: mengubah field biasa di dalam setTimeout lalu berharap layar ikut berubah, memutasi objek yang sama, atau berlangganan Observable manual tanpa menandai komponen untuk diperiksa. Semua itu harus diganti signal, computed, atau async pipe. Store yang baik juga memisahkan peran dengan tegas: state mentah disimpan sekali, selector berupa computed, efek samping seperti menyimpan ke localStorage ditaruh di effect, dan komponen hanya membaca serta memanggil method. Dengan susunan itu, perubahan selalu bisa ditelusuri dari method store sampai ke template.",
+     "Jebakan yang membuat orang mengira zoneless rusak biasanya sepele: zone.js masih tertinggal di polyfills, nama provider lama provideExperimentalZonelessChangeDetection dipakai di Angular modern, atau field biasa diubah tanpa signal sehingga tidak ada yang memberi tahu Angular. Ada juga yang mengekspos signal writable store ke publik, lalu komponen mana pun bisa set() melewati aturan add dan remove. Uji kesiapanmu dengan skenario nyata: tambah barang, hapus barang, kosongkan keranjang, dan pastikan count serta total selalu cocok tanpa memanggil deteksi perubahan manual. Bila lolos, store-mu benar-benar siap zoneless.",
+     "Cara kerja zoneless perlu dipahami dari apa yang digantikannya. Dengan Zone.js, Angular membungkus hampir semua kejadian async, timer, promise, dan event, lalu menjalankan change detection menyeluruh setiap kali sesuatu selesai, karena ia tidak tahu apa yang berubah. Tanpa Zone, Angular hanya memeriksa tampilan saat ada alasan yang jelas: signal yang dibaca template berubah, event handler komponen berjalan, atau kamu memanggil ChangeDetectorRef.markForCheck() secara eksplisit. Langkah migrasinya: pertama sediakan provideZonelessChangeDetection() di appConfig, kedua cabut zone.js dari polyfills, ketiga audit kode yang mengubah field biasa di dalam setTimeout, promise, atau callback library lalu berharap tampilan segar sendiri. Kode seperti itu diam membisu di zoneless, bukan karena rusak, melainkan karena tidak ada lagi yang mengumumkan perubahannya.",
+     "Contoh profesionalnya adalah CartStore latihan ini. private readonly itemsState = signal<CartItem[]>([]); readonly items = this.itemsState.asReadonly(); readonly count = computed(() => this.items().reduce((n, i) => n + i.qty, 0)); readonly total = computed(() => this.items().reduce((n, i) => n + i.qty * i.price, 0)); add(item: CartItem): void { this.itemsState.update(list => { const found = list.find(i => i.id === item.id); return found ? list.map(i => i.id === item.id ? { ...i, qty: i.qty + item.qty } : i) : [...list, item]; }); } remove(id: string): void { this.itemsState.update(list => list.filter(i => i.id !== id)); } clear(): void { this.itemsState.set([]); } Semua pembaruan membuat array dan objek baru, tidak memutasi yang lama, sehingga perbandingan referensi melihat perubahan dan template yang membaca items, count, atau total dijadwalkan ulang tepat pada bagiannya.",
+     "Kapan zoneless cocok dan kapan harus hati-hati? Cocok untuk aplikasi baru dan aplikasi yang state-nya sudah signal, karena change detection menjadi lebih murah, lebih bisa diramalkan, dan tumpukan error lebih bersih tanpa Zone. Hati-hati bila bergantung pada library lama yang mengubah DOM atau field dari callback-nya sendiri tanpa memberi tahu Angular; library seperti itu butuh jembatan markForCheck atau dibungkus signal. Perhatikan juga batas versinya: zoneless berawal eksperimental dengan nama provider lama, berganti nama, lalu stabil dan menjadi bawaan aplikasi baru pada generasi berikutnya, jadi nama provider yang benar bergantung versi Angular proyekmu, persis seperti dicatat versionNote stage ini. Jangan menyalin nama provider dari blog lama tanpa memeriksa versi.",
+     "Kesalahan lanjutan: mengira zoneless berarti tidak ada change detection sama sekali, padahal yang hilang hanya pemicu otomatisnya; signal dan event tetap memicunya. Kesalahan lain adalah mencampur strategi: sebagian state signal, sebagian field biasa yang diubah dari timer, lalu menyalahkan zoneless saat separuh layar basi. Hubungannya dengan seluruh world ini: signal writable menyimpan, computed menurunkan, effect menyentuh dunia luar, input/model/output membentuk kontrak, linkedSignal dan resource menangani kasus khusus, interop menjembatani RxJS, dan zoneless adalah panggung tempat semuanya terbukti cukup tanpa jaring pengaman Zone. Oh ternyata signals bukan fitur kosmetik, melainkan fondasi yang membuat Angular tahu persis apa yang berubah. Boss ini memintamu membuktikannya dalam satu CartStore utuh plus appConfig zoneless."
+    ],
+    "en": [
+     "The final boss is a small shop running without Zone.js. The cart lives in a CartStore: the items signal stays private, the outside world receives only a read-only view, and count and total are computed values derived from items. The add, remove, and clear methods form the only doorway for change, and each builds a fresh array instead of mutating the old one. On the application side, provideZonelessChangeDetection() is registered as a provider, the zone.js polyfill leaves angular.json, and components use OnPush. With no Zone watching every timer and event, Angular refreshes the view only when notified through signals, template events, or the async pipe.",
+     "The audit begins by hunting code that secretly leans on Zone: mutating a plain field inside setTimeout and expecting the screen to follow, mutating the same object in place, or subscribing to an Observable manually without marking the component for check. All of those must become signals, computed values, or the async pipe. A sound store also separates roles sharply: raw state stored once, selectors as computed, side effects such as localStorage persistence placed in effects, and components merely reading and calling methods. Arranged that way, every change can be traced from a store method all the way to the template.",
+     "The traps that make people think zoneless is broken are usually mundane: zone.js still sitting in polyfills, the old provideExperimentalZonelessChangeDetection name used on modern Angular, or a plain field changed without any signal so nothing notifies Angular. Exposing the store's writable signal publicly is another, letting any component set() around the add and remove rules. Test your readiness with a real scenario: add an item, remove an item, empty the cart, and confirm count and total always agree without manual change detection. Pass that, and your store is genuinely zoneless-ready.",
+     "Understand zoneless by what it replaces. With Zone.js, Angular wraps nearly every async event, timer, and promise, then runs broad change detection whenever anything finishes, because it cannot know what changed. Without Zone, Angular checks the view only for clear reasons: a signal the template reads changed, a component event handler ran, or you call ChangeDetectorRef.markForCheck() explicitly. Migration steps: provide provideZonelessChangeDetection() in appConfig, remove zone.js from polyfills, then audit code that mutates plain fields inside setTimeout, promises, or library callbacks expecting the view to refresh itself. Such code goes silent under zoneless not because it broke, but because nothing announces its changes anymore.",
+     "The professional example is this stage's CartStore: a private itemsState signal exposed read-only, count and total as computed reductions, and add/remove/clear performing immutable updates — new arrays, new item objects, never mutating the old ones — so reference comparison sees the change and exactly the dependent template parts reschedule. That immutability discipline from stage 61 is what makes the whole store trustworthy without Zone watching over it.",
+     "Zoneless suits new apps and signal-based state: cheaper, more predictable change detection and cleaner stack traces. Be careful with legacy libraries mutating fields from their own callbacks without notifying Angular; they need a markForCheck bridge or a signal wrapper. Mind the version boundary too: zoneless began experimental under an older provider name, was renamed, then stabilised and became the new-app default in later generations, so the correct provider name depends on your Angular version, exactly as this stage's version note records. Oh, it turns out signals are not cosmetic — they are the foundation letting Angular know precisely what changed. The boss proves it in one complete CartStore plus zoneless appConfig."
+    ]
+   },
+   "example": {
+    "title": "Zoneless app config",
+    "code": "import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideZonelessChangeDetection()],\n};\n// Also remove zone.js from polyfills in angular.json.",
+    "explain": {
+     "id": "Provider memilih penjadwalan zoneless; menghapus polyfill melengkapi peralihan.",
+     "en": "The provider opts into zoneless scheduling; removing the polyfill completes the switch."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memutasi field biasa dan berharap tampilan zoneless memperbarui",
+     "Membiarkan zone.js di polyfills sambil mengaku zoneless",
+     "Memakai nama lama provideExperimentalZonelessChangeDetection di Angular modern"
+    ],
+    "en": [
+     "Mutating plain fields and expecting the zoneless view to update",
+     "Leaving zone.js in polyfills while claiming to be zoneless",
+     "Using the old provideExperimentalZonelessChangeDetection name on modern Angular"
+    ]
+   },
+   "task": {
+    "id": "Bangun CartStore (signal items privat, tampilan items readonly, count/total computed, add/remove/clear dengan update immutable) dan appConfig dengan provideZonelessChangeDetection(). Tambahkan komentar tentang penghapusan polyfill zone.js.",
+    "en": "Build CartStore (private items signal, readonly items view, count/total computed, add/remove/clear with immutable updates) and appConfig with provideZonelessChangeDetection(). Add a comment noting zone.js polyfill removal."
+   },
+   "starter": "export class CartStore {\n  items: { id: string; price: number; qty: number }[] = [];\n\n  add(item: { id: string; price: number; qty: number }): void {\n    this.items.push(item);\n  }\n}",
+   "solution": "import {\n  ApplicationConfig,\n  computed,\n  provideZonelessChangeDetection,\n  signal,\n} from '@angular/core';\n\ninterface CartItem { id: string; price: number; qty: number; }\n\nexport class CartStore {\n  private readonly itemsState = signal<CartItem[]>([]);\n  readonly items = this.itemsState.asReadonly();\n  readonly count = computed(() => this.itemsState().reduce((n, i) => n + i.qty, 0));\n  readonly total = computed(() => this.itemsState().reduce((n, i) => n + i.price * i.qty, 0));\n\n  add(item: CartItem): void {\n    this.itemsState.update(items => {\n      const existing = items.find(i => i.id === item.id);\n      return existing\n        ? items.map(i => (i.id === item.id ? { ...i, qty: i.qty + item.qty } : i))\n        : [...items, item];\n    });\n  }\n\n  remove(id: string): void {\n    this.itemsState.update(items => items.filter(i => i.id !== id));\n  }\n\n  clear(): void {\n    this.itemsState.set([]);\n  }\n}\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideZonelessChangeDetection()],\n};\n// Zoneless checklist: remove \"zone.js\" from polyfills in angular.json;\n// every UI-visible mutation must go through a signal write (or markForCheck).",
+   "checks": [
+    {
+     "label": {
+      "id": "State privat signal",
+      "en": "Private signal state"
+     },
+     "kind": "contains",
+     "pattern": "private readonly itemsState = signal<CartItem[]>([])"
+    },
+    {
+     "label": {
+      "id": "Selector computed count/total",
+      "en": "count/total computed selectors"
+     },
+     "kind": "regex",
+     "pattern": "count = computed[\\s\\S]*total = computed"
+    },
+    {
+     "label": {
+      "id": "add immutable",
+      "en": "Immutable add"
+     },
+     "kind": "contains",
+     "pattern": "[...items, item]"
+    },
+    {
+     "label": {
+      "id": "remove/clear",
+      "en": "remove/clear methods"
+     },
+     "kind": "regex",
+     "pattern": "remove\\(id: string\\)[\\s\\S]*clear\\(\\)"
+    },
+    {
+     "label": {
+      "id": "Provider zoneless",
+      "en": "Zoneless provider"
+     },
+     "kind": "contains",
+     "pattern": "provideZonelessChangeDetection()"
+    },
+    {
+     "label": {
+      "id": "Tidak ada push mutasi",
+      "en": "No mutating push"
+     },
+     "kind": "notContains",
+     "pattern": ".push("
+    }
+   ],
+   "hints": {
+    "id": [
+     "Writable privat + asReadonly + selector computed adalah bentuk store.",
+     "Update immutable map/spread menjamin notifikasi signal.",
+     "provideZonelessChangeDetection() masuk ke providers app config."
+    ],
+    "en": [
+     "Private writable + asReadonly + computed selectors is the store shape.",
+     "Immutable map/spread updates guarantee signal notification.",
+     "provideZonelessChangeDetection() goes in app config providers."
+    ]
+   },
+   "versionNote": {
+    "id": "Linimasa jujur: zoneless eksperimental di Angular 18 (provideExperimentalZonelessChangeDetection), developer preview di 20.0 dengan nama baru provideZonelessChangeDetection, dipromosikan stabil di 20.2, dan menjadi default aplikasi baru di Angular 21 — jadi di Angular modern ia bukan lagi eksperimental maupun hal sepele opsional.",
+    "en": "Honest timeline: zoneless was experimental in Angular 18 (provideExperimentalZonelessChangeDetection), developer preview in 20.0 under the new name provideZonelessChangeDetection, promoted to stable in 20.2, and became the default for new apps in Angular 21 — so on modern Angular it is neither experimental nor optional trivia."
+   }
+  }
+ ]
+}

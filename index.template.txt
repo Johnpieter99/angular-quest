@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular Quest Pro</title>
+<meta name="description" content="Local Angular learning quest: Angular 7-22, Indonesian/English, multi-file editor with diagnostics.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><div><strong>Angular Quest Pro</strong><small id="brandSub">Local learning lab</small></div></div>
+  <div class="top-actions" id="topActions" hidden>
+    <label class="field"><span id="versionLabel">Angular</span>
+      <select id="versionSelect" aria-label="Angular version"></select></label>
+    <div class="segmented" role="group" aria-label="Language">
+      <button id="langId" type="button">ID</button><button id="langEn" type="button">EN</button>
+    </div>
+    <span id="userBadge" class="pill" hidden></span><button id="loginBtn" class="btn ghost" type="button" hidden>Login</button><button id="logoutBtn" class="btn ghost" type="button" hidden>Logout</button>
+    <button id="aiSettingsBtn" class="btn ghost" type="button">AI</button>
+    <button id="exportBtn" class="btn ghost" type="button">Export</button>
+    <label class="btn ghost file-btn"><span id="importLabel">Import</span><input id="importInput" type="file" accept="application/json" aria-label="Import progress file"></label>
+  </div>
+</header>
+<nav class="main-menu" id="mainMenu" aria-label="Main menu" hidden>
+  <button type="button" data-menu="learn" aria-current="page">Belajar</button>
+  <button type="button" data-menu="practice">Latihan</button>
+  <button type="button" data-menu="review">Review</button>
+  <button type="button" data-menu="reference">Referensi</button>
+  <button type="button" data-menu="glossary">Kamus Istilah</button>
+  <button type="button" data-menu="performance">Performance Lab</button>
+  <button type="button" data-menu="library">Library Lab</button>
+  <button type="button" data-menu="capstone">Proyek / Capstone</button>
+  <button type="button" data-menu="progress">Progress</button>
+  <button type="button" data-menu="versions">Catatan Perubahan Versi</button>
+</nav>
+<section id="loadingView" class="auth-view" role="status" aria-live="polite">
+  <div class="auth-card card"><h1>Angular Quest Pro</h1>
+  <p class="muted" id="loadingText">Memuat aplikasi lokal dan memeriksa status login…</p></div>
+</section>
+<section id="authView" class="auth-view" hidden>
+  <div class="auth-card card">
+    <h1>Angular Quest Pro</h1>
+    <p class="muted" id="authNote">Di Windows: ekstrak zip, double-click start-windows.bat, aplikasi lokal terbuka di browser. Masuk dengan akun lokalmu; progress tersimpan otomatis di komputer ini dan dilanjutkan saat kamu login lagi.</p>
+    <div class="segmented auth-tabs" role="group" aria-label="Auth mode">
+      <button id="authLoginTab" type="button" aria-pressed="true">Login</button>
+      <button id="authRegisterTab" type="button" aria-pressed="false">Register</button>
+    </div>
+    <form id="authForm">
+      <label>Username<input id="authUsername" type="text" autocomplete="username" required minlength="3"></label>
+      <label>Password<input id="authPassword" type="password" autocomplete="current-password" required minlength="6"></label>
+      <p id="authError" class="auth-error" role="alert"></p>
+      <button class="btn primary wide" id="authSubmit" type="submit">Login</button>
+    </form>
+    <button class="btn wide" id="guestBtn" type="button">Lanjut tanpa akun (progress hanya di browser ini)</button>
+    <p class="muted small" id="authLocalNote">Akun lokal, bukan cloud. Password disimpan ter-hash di database lokal. Pindah komputer: pakai Export/Import progres.</p>
+  </div>
+</section>
+<div class="layout" id="appLayout" hidden>
+  <aside class="sidebar" aria-label="Curriculum">
+    <section class="profile card">
+      <div class="level-row"><div><span id="levelLabel">Level</span><strong id="levelValue">1</strong></div><div class="xp"><strong id="xpValue">0</strong><span>XP</span></div></div>
+      <div class="progress" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><i></i></div>
+      <p id="progressText" class="muted"></p>
+      <div id="badges" class="badges" aria-label="Badges"></div>
+    </section>
+    <label class="search"><span id="searchLabel">Search stages</span><input id="searchInput" type="search" autocomplete="off"></label>
+    <nav id="worldNav" aria-label="Worlds and stages"></nav>
+    <button id="resetBtn" class="btn danger wide" type="button">Reset progress</button>
+  </aside>
+  <main id="main" class="main" tabindex="-1">
+    <section id="stageView"></section>
+    <section id="menuView" hidden></section>
+  </main>
+</div>
+<dialog id="aiDialog" aria-labelledby="aiTitle">
+  <form method="dialog" class="dialog-card" id="aiForm">
+    <h2 id="aiTitle">Tutor AI TokenHarbor</h2>
+    <p class="muted" id="aiNote"></p>
+    <p class="muted small" id="aiAutoNote">Setelah API key diisi, daftar model dan kuota dibaca otomatis dari TokenHarbor berdasarkan key kamu. Lewat server lokal Windows, panggilan memakai proxy lokal agar tidak kena CORS.</p>
+    <label><span id="aiKeyLabel">API key TokenHarbor (satu key milikmu)</span><input id="aiKey" type="password" autocomplete="off" placeholder="tempel key TokenHarbor kamu"></label>
+    <label><span id="aiModelLabel">Model dari API TokenHarbor</span><select id="aiModel" disabled><option value="">Masukkan API key dulu — model dibaca otomatis dari API</option></select></label>
+    <div class="actions">
+      <button class="btn" type="button" id="aiLoadModels">Scan / Submit API</button>
+      <button class="btn" type="button" id="quotaRefreshDialog">Refresh kuota</button>
+    </div>
+    <p id="aiDialogStatus" class="muted small" role="status"></p>
+    <section aria-labelledby="aiModelsTitle"><h3 id="aiModelsTitle">Model dari hasil scan API</h3>
+    <div id="aiModelDetails" class="ai-model-details"><p class="muted small">Masukkan API key atau tekan Scan / Submit API. Daftar model dan label kemampuan hanya berasal dari metadata yang benar-benar dikembalikan API.</p></div></section>
+    <div class="quota-box"><strong id="aiQuotaLabel">Kuota TokenHarbor tersisa</strong><div data-quota></div></div>
+    <div class="dialog-actions">
+      <button class="btn ghost" type="button" id="aiCancel">Batal</button>
+      <button class="btn primary" type="button" id="aiSave">Simpan lokal</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="glossaryTooltip" class="glossary-tooltip" role="tooltip" hidden></div>
+<script src="data/curriculum.bundle.js"></script>
+<script src="js/checker.js"></script>
+<script src="js/diagnostics.js"></script>
+<script src="js/workspace.js"></script>
+<script src="js/reference.js"></script>
+<script src="js/glossary.js"></script>
+<script src="js/version-mode.js"></script>
+<script src="js/compiler.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

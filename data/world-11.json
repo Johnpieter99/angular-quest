@@ -1,0 +1,1049 @@
+{
+ "world": {
+  "id": 11,
+  "title": {
+   "id": "Bonus: Library & Website Profesional",
+   "en": "Bonus: Libraries & Professional Websites"
+  },
+  "description": {
+   "id": "Buat component sekali sebagai library Angular, terbitkan sebagai package berversi, lalu buktikan lewat halaman demo yang responsif, bertoken rapi, aksesibel, dan cepat.",
+   "en": "Build a component once as an Angular library, publish it as a versioned package, then prove it with a demo page that is responsive, token-driven, accessible, and fast."
+  }
+ },
+ "stages": [
+  {
+   "id": 101,
+   "title": {
+    "id": "Library Angular: Buat Sekali, Pakai di Banyak Website",
+    "en": "Angular Libraries: Build Once, Use on Many Websites"
+   },
+   "minVersion": 17,
+   "type": "complete",
+   "xp": 150,
+   "minutes": 60,
+   "objectives": {
+    "id": [
+     "Membedakan component, module, library, dan package dengan contoh nyata",
+     "Membuat library appointment-list dan membuka API publiknya lewat public-api",
+     "Membangun, menerbitkan, memasang di website lain, dan mengatur versi semver"
+    ],
+    "en": [
+     "Tell apart a component, a module, a library, and a package with a real example",
+     "Create an appointment-list library and expose its public API through public-api",
+     "Build, publish, install it in another website, and manage semver versions"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Bayangkan klinik punya tiga website: website pasien, dashboard dokter, dan halaman admin. Ketiganya menampilkan daftar janji temu dengan tampilan yang sama persis. Kalau daftar itu disalin ke tiga tempat, satu perubahan kecil saja harus dikerjakan tiga kali, dan cepat atau lambat ketiganya tidak lagi sama. Di sinilah library membantu. Component adalah satu potongan tampilan, misalnya daftar janji temu itu sendiri lengkap dengan template dan logikanya. Module, atau NgModule, adalah cara lama mengelompokkan beberapa component dan service di dalam satu aplikasi. Library adalah kumpulan component, service, dan tipe data yang disiapkan khusus untuk dipakai ulang di luar aplikasi asalnya. Package adalah hasil akhir library yang sudah dibungkus rapi, diberi nama dan nomor versi, lalu siap dipasang orang lain lewat npm. Jadi urutannya jelas: kita membuat component appointment-list satu kali, membungkusnya menjadi library, lalu menerbitkannya sebagai package. Tiga website tadi cukup memasang package yang sama. Saat ada perbaikan, kita perbaiki satu tempat, naikkan versinya, dan semua website tinggal memperbarui. Inilah cara kerja profesional yang menghemat waktu dan menjaga tampilan tetap konsisten di semua produk. Manfaatnya terasa paling jelas saat tim bertambah: anggota baru cukup membaca dokumentasi package dan langsung memakai daftar yang sama, bukan menebak versi salinan mana yang paling baru di antara tiga website yang berbeda.",
+     "Membuatnya dimulai dengan satu perintah Angular CLI: ng generate library appointment-list. Perintah ini membuat folder projects/appointment-list berisi kode library, file package.json milik library, dan file penting bernama public-api.ts. File public-api adalah pintu resmi library: hanya hal yang diekspor dari file ini yang boleh dipakai website lain. Component, tipe data Appointment, dan service yang memang untuk umum kita ekspor dari sana, sedangkan file bantuan internal tidak diekspor supaya bebas kita ubah kapan pun tanpa merusak pemakai. Component di dalam library sebaiknya standalone dan menerima data lewat input, bukan mengambil data sendiri dari API, supaya website mana pun bisa memakainya dengan sumber data masing-masing. Di package.json library ada bagian peerDependencies, yaitu daftar paket yang harus sudah dimiliki aplikasi pemakai, biasanya @angular/core dan @angular/common dengan rentang versi tertentu. Library tidak membawa Angular sendiri; ia meminjam Angular milik aplikasi, sehingga tidak ada dua Angular berbeda dalam satu website. Rentang versi di peerDependencies harus jujur: terlalu sempit membuat orang sulit memasang, terlalu lebar bisa menjanjikan dukungan yang belum pernah kita uji. Tulis juga README singkat di dalam library yang berisi cara memasang, contoh pemakaian paling sederhana, dan daftar input yang tersedia, karena dokumentasi adalah bagian dari API publik yang sama pentingnya dengan kode component itu sendiri bagi pemakai baru.",
+     "Setelah kode selesai, jalankan ng build appointment-list. Angular memakai ng-packagr untuk mengubah kode TypeScript menjadi format package yang siap terbit di folder dist. Hasil build inilah yang diterbitkan, bukan folder sumbernya. Untuk menerbitkan ke npm publik, masuk ke folder dist lalu jalankan npm publish; untuk perusahaan yang kodenya rahasia, pakai private registry seperti npm private, GitHub Packages, atau registry internal, dan arahkan npm ke sana lewat file .npmrc. Website lain kemudian memasangnya dengan npm install @klinik/appointment-list, lalu mengimpor component-nya seperti component biasa. Nomor versi mengikuti semver, yaitu MAJOR.MINOR.PATCH. Naikkan PATCH untuk perbaikan bug yang tidak mengubah cara pakai, MINOR untuk fitur baru yang masih cocok dengan cara lama, dan MAJOR bila ada perubahan yang memaksa pemakai mengubah kode mereka, misalnya nama input diganti. Dengan aturan ini, pemakai berani memperbarui versi kecil tanpa takut websitenya rusak. Terakhir, selalu uji package hasil build di aplikasi contoh yang bersih sebelum menerbitkan, karena yang dipakai orang adalah hasil build, bukan kode sumber yang kita lihat setiap hari. Sebelum tombol publish ditekan, periksa sekali lagi nama package, nomor versi, dan isi folder dist, sebab versi yang sudah terbit di registry umumnya tidak bisa ditimpa begitu saja dan kesalahan kecil akan tinggal sebagai versi yang harus dilewati.",
+     "Lihat bentuk kontraknya dalam kode. Di library, tipe data dan component dibuat eksplisit: export interface Appointment { id: string; patientName: string; doctorName: string; startsAt: string; } lalu di component tertulis appointments = input.required<Appointment[]>(); dan template mengulang data dengan @for (item of appointments(); track item.id), lengkap dengan @empty untuk keadaan belum ada janji. Kata input.required berarti pemakai wajib mengirim data; bila lupa, Angular memberi error sejak awal, bukan menampilkan halaman kosong yang membingungkan. Alurnya sengaja satu arah: website pemakai mengambil data dari API-nya sendiri, lalu mengirim array ke component lewat [appointments]=\"items()\". Library hanya menampilkan dan, bila perlu tombol dipilih, mengirim kejadian keluar lewat output, misalnya @Output() selected = new EventEmitter<Appointment>(). Ia tidak tahu alamat API, token login, atau aturan bisnis tiap klinik. Pemisahan ini membuat component mudah diuji: beri dua data contoh, periksa tampilannya; beri array kosong, periksa pesan kosongnya. Library cocok bila tampilan dan kontrak datanya sama di beberapa website dan perubahannya ingin seragam. Ia kurang cocok untuk halaman sekali pakai yang sangat khusus, atau bila tiga produk sebenarnya ingin tampil berbeda jauh; memaksakan library di sana hanya menambah lapisan dan perdebatan versi. Kesalahan yang sering terjadi adalah memakai input bertipe any[], mengubah array milik pemakai dari dalam component, atau menyembunyikan panggilan API di library sehingga website lain tidak bisa memakai sumber datanya sendiri.",
+     "Nomor versi adalah janji, jadi pilih dengan contoh nyata. Dari 1.0.0, perbaikan teks keadaan kosong menjadi 1.0.1 karena cara pakai tidak berubah. Menambah input pilihan showDoctor = input(true) menjadi 1.1.0 karena pemakai lama tetap berjalan. Mengganti nama appointments menjadi items, menghapus input, atau berhenti mendukung Angular 17 adalah perubahan mematahkan, jadi naik ke 2.0.0 dan perlu panduan migrasi. Sebelum publish, jalankan urutan aman ini: tes library, ng build appointment-list, periksa dist/appointment-list/package.json, lalu buat paket uji dengan npm pack di folder dist dan pasang file .tgz itu di aplikasi bersih. Cara ini menangkap file yang tertinggal sebelum registry terlibat. Versi percobaan seperti 2.0.0-beta.1 sebaiknya diterbitkan dengan dist-tag next, bukan latest, supaya npm install biasa tetap mengambil versi stabil. Hubungannya sekarang utuh: public-api menentukan apa yang dijanjikan, peerDependencies menentukan Angular yang boleh menemani, dan semver memberi tahu seberapa besar janji itu berubah. Oh ternyata library bukan sekadar folder component bersama; ia adalah produk kecil dengan kontrak, dokumentasi, dan riwayat versi. Di latihan stage ini, buktikan kontrak paling dasar itu: selector app-appointment-list, input appointments bertipe Appointment[], package @klinik/appointment-list versi 1.0.0, peerDependencies Angular, dan component salinan lama dihapus."
+    ],
+    "en": [
+     "Imagine a clinic with three websites: a patient site, a doctor dashboard, and an admin page. All three show the same appointment list with exactly the same look. If that list is copied into three places, one small change must be made three times, and sooner or later the three copies drift apart. This is where a library helps. A component is one piece of UI, for example the appointment list itself with its template and logic. A module, or NgModule, is the older way of grouping several components and services inside one application. A library is a collection of components, services, and types prepared specifically to be reused outside the application where they were born. A package is the finished library, neatly wrapped, given a name and a version number, and ready for others to install through npm. So the order is clear: we build the appointment-list component once, wrap it as a library, then publish it as a package. The three websites simply install the same package. When a fix is needed, we fix one place, bump the version, and every website just updates. This is the professional workflow that saves time and keeps every product visually consistent. The benefit is clearest as the team grows: new members simply read the package documentation and use the same list right away, instead of guessing which copied version is newest among three different websites that slowly drifted apart over time.",
+     "Creating it starts with one Angular CLI command: ng generate library appointment-list. This creates a projects/appointment-list folder containing the library code, the library's own package.json, and an important file called public-api.ts. The public-api file is the library's official front door: only what is exported from this file may be used by other websites. The component, the Appointment type, and any service meant for the public are exported there, while internal helper files stay unexported so we can change them freely without breaking consumers. Components inside a library should be standalone and receive data through inputs instead of fetching from an API themselves, so any website can use them with its own data source. The library package.json contains peerDependencies, the list of packages the consuming application must already have, usually @angular/core and @angular/common within a certain version range. The library does not carry its own Angular; it borrows the application's Angular, so one website never ends up with two different Angular copies. The peerDependencies range must be honest: too narrow makes installation painful, too wide promises support we have never actually tested. Also write a short README inside the library covering installation, the simplest usage example, and the available inputs, because documentation is part of the public API and matters as much as the component code itself for every new consumer.",
+     "When the code is ready, run ng build appointment-list. Angular uses ng-packagr to turn the TypeScript source into a publishable package format inside the dist folder. This build output is what gets published, not the source folder. To publish to public npm, go into the dist folder and run npm publish; for companies whose code is private, use a private registry such as private npm, GitHub Packages, or an internal registry, and point npm at it through an .npmrc file. Another website then installs it with npm install @klinik/appointment-list and imports the component like any normal component. Version numbers follow semver: MAJOR.MINOR.PATCH. Bump PATCH for bug fixes that do not change how the library is used, MINOR for new features that still work with the old way, and MAJOR when a change forces consumers to change their code, for example when an input is renamed. With this rule, consumers dare to update small versions without fearing their website will break. Finally, always test the built package in a clean example application before publishing, because what people actually use is the build output, not the source code you look at every day. Before pressing publish, check the package name, version number, and dist contents once more, because a version already published to a registry generally cannot simply be overwritten, and a small mistake stays behind as a version everyone must skip.",
+     "Look at the contract in code. The library states its data type and component explicitly: export interface Appointment { id: string; patientName: string; doctorName: string; startsAt: string; }, then appointments = input.required<Appointment[]>(); in the component, with the template repeating data through @for (item of appointments(); track item.id) and an @empty block for the no-appointments state. input.required means the consumer must pass data; forgetting it produces an early Angular error instead of a confusing blank page. Data flows one way on purpose: the consuming website fetches from its own API and passes an array through [appointments]=\"items()\". The library only displays it and, when a selection action is needed, emits an event through an output such as @Output() selected = new EventEmitter<Appointment>(). It knows nothing about API URLs, login tokens, or each clinic's business rules. That separation makes testing easy: pass two sample appointments and check the rendering, then pass an empty array and check the empty message. A library fits when several websites share the same UI and data contract and should change together. It fits poorly for a one-off, highly specific page, or when three products genuinely want very different designs; forcing a library there only adds a layer and version arguments. Common mistakes are typing the input as any[], mutating the consumer's array inside the component, or hiding an API call in the library so other websites cannot use their own data source.",
+     "A version number is a promise, so choose it with concrete examples. From 1.0.0, fixing the empty-state text becomes 1.0.1 because usage does not change. Adding an optional showDoctor = input(true) becomes 1.1.0 because existing consumers keep working. Renaming appointments to items, removing an input, or dropping Angular 17 support is a breaking change, so it becomes 2.0.0 and needs a migration guide. Before publishing, follow a safe sequence: test the library, run ng build appointment-list, inspect dist/appointment-list/package.json, then create a trial package with npm pack inside dist and install that .tgz file into a clean application. This catches missing files before a registry is involved. A prerelease such as 2.0.0-beta.1 should be published under the next dist-tag, not latest, so a plain npm install still receives the stable version. The relationship is now complete: public-api defines what is promised, peerDependencies define which Angular may accompany it, and semver says how much that promise changed. Oh, so a library is not merely a shared component folder; it is a small product with a contract, documentation, and a version history. In this stage's exercise, prove that basic contract: the app-appointment-list selector, an appointments input typed Appointment[], the @klinik/appointment-list package at version 1.0.0, Angular peerDependencies, and the old copied component removed."
+    ]
+   },
+   "example": {
+    "title": {
+     "id": "Pintu resmi library: public-api",
+     "en": "The library front door: public-api"
+    },
+    "code": "// projects/appointment-list/src/public-api.ts\nexport * from './lib/appointment-list.component';\nexport * from './lib/appointment.model';\n\n// Website lain memasang lalu mengimpor:\n// npm install @klinik/appointment-list\nimport { AppointmentListComponent } from '@klinik/appointment-list';",
+    "explain": {
+     "id": "Hanya yang diekspor dari public-api yang menjadi janji publik library. File internal tidak diekspor, jadi bebas diubah tanpa merusak website pemakai.",
+     "en": "Only what public-api exports becomes the library's public promise. Internal files stay unexported, so they can change without breaking consuming websites."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengekspor semua file dari public-api, sehingga perubahan internal ikut merusak pemakai",
+     "Memasukkan @angular/core sebagai dependency biasa, bukan peerDependencies, sampai ada dua Angular",
+     "Menerbitkan folder sumber, bukan hasil ng build di folder dist"
+    ],
+    "en": [
+     "Exporting every file from public-api, so internal changes break consumers",
+     "Putting @angular/core in regular dependencies instead of peerDependencies, ending up with two Angular copies",
+     "Publishing the source folder instead of the ng build output in dist"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi component appointment-list untuk library: selector app-appointment-list, input appointments bertipe Appointment[], dan konfigurasi package @klinik/appointment-list versi 1.0.0 dengan peerDependencies Angular. Hapus component salinan lama.",
+    "en": "Complete the appointment-list library component: selector app-appointment-list, an appointments input typed Appointment[], and package config for @klinik/appointment-list version 1.0.0 with Angular peerDependencies. Remove the old copy-pasted component."
+   },
+   "starter": "import { Component } from '@angular/core';\n\n@Component({ selector: 'app-copy-list', template: '<p>Salinan daftar janji</p>' })\nexport class CopyPasteListComponent {\n  items: any[] = [];\n}",
+   "solution": "import { Component, input } from '@angular/core';\n\nexport interface Appointment {\n  id: string;\n  patientName: string;\n  startsAt: string;\n  doctorName: string;\n}\n\n@Component({\n  selector: 'app-appointment-list',\n  standalone: true,\n  template: `\n    <ul class=\"appointment-list\">\n      @for (item of appointments(); track item.id) {\n        <li>{{ item.patientName }} - {{ item.doctorName }} - {{ item.startsAt }}</li>\n      } @empty {\n        <li>Belum ada janji temu.</li>\n      }\n    </ul>`\n})\nexport class AppointmentListComponent {\n  appointments = input.required<Appointment[]>();\n}\n\nexport const packageConfig = {\n  name: '@klinik/appointment-list',\n  version: '1.0.0',\n  peerDependencies: {\n    '@angular/core': '^17.0.0',\n    '@angular/common': '^17.0.0'\n  }\n};",
+   "checks": [
+    {
+     "label": {
+      "id": "Selector library app-appointment-list",
+      "en": "Library selector app-appointment-list"
+     },
+     "kind": "contains",
+     "pattern": "selector: 'app-appointment-list'"
+    },
+    {
+     "label": {
+      "id": "Input bertipe Appointment[]",
+      "en": "Input typed as Appointment[]"
+     },
+     "kind": "contains",
+     "pattern": "input.required<Appointment[]>()"
+    },
+    {
+     "label": {
+      "id": "Nama package @klinik/appointment-list",
+      "en": "Package name @klinik/appointment-list"
+     },
+     "kind": "contains",
+     "pattern": "'@klinik/appointment-list'"
+    },
+    {
+     "label": {
+      "id": "Versi semver 1.0.0",
+      "en": "Semver version 1.0.0"
+     },
+     "kind": "regex",
+     "pattern": "version:\\s*'\\d+\\.\\d+\\.\\d+'"
+    },
+    {
+     "label": {
+      "id": "Ada peerDependencies",
+      "en": "peerDependencies present"
+     },
+     "kind": "contains",
+     "pattern": "peerDependencies"
+    },
+    {
+     "label": {
+      "id": "Component salinan lama hilang",
+      "en": "Old copy-pasted component gone"
+     },
+     "kind": "notContains",
+     "pattern": "CopyPasteListComponent"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Component library menerima data lewat input, bukan mengambil sendiri dari API.",
+     "Tulis konfigurasi package sebagai objek dengan name, version, dan peerDependencies.",
+     "Versi awal yang stabil biasanya 1.0.0 mengikuti semver."
+    ],
+    "en": [
+     "A library component receives data through an input instead of fetching it from an API.",
+     "Write the package config as an object with name, version, and peerDependencies.",
+     "A first stable release is usually version 1.0.0 following semver."
+    ]
+   },
+   "versionNote": {
+    "id": "Component standalone dan input() memerlukan Angular 17. Library yang menargetkan Angular lebih lama memakai @Input() dan NgModule.",
+    "en": "Standalone components and input() need Angular 17. Libraries targeting older Angular use @Input() and an NgModule."
+   }
+  },
+  {
+   "id": 102,
+   "title": {
+    "id": "Layout Responsif: Nyaman di HP dan Layar Lebar",
+    "en": "Responsive Layout: Comfortable on Phones and Wide Screens"
+   },
+   "minVersion": 17,
+   "type": "fix",
+   "xp": 140,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Memakai CSS grid dan flexbox untuk layout yang menyesuaikan lebar layar",
+     "Memakai breakpoint dan container query pada tempat yang tepat",
+     "Menghilangkan scroll horizontal dan membuat target sentuh cukup besar"
+    ],
+    "en": [
+     "Use CSS grid and flexbox for layouts that adapt to screen width",
+     "Use breakpoints and container queries in the right places",
+     "Remove horizontal scrolling and make touch targets big enough"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Lihat halaman daftar janji di HP: kartu-kartu janji tersusun satu kolom, tombol besar, teks mudah dibaca tanpa memperbesar layar. Buka halaman yang sama di monitor lebar: kartu berubah menjadi tiga kolom dan ruang kosong terpakai dengan baik. Itulah layout responsif, dan alat utamanya dua: flexbox dan CSS grid. Flexbox cocok untuk susunan satu arah, misalnya baris tombol atau header berisi logo di kiri dan menu di kanan; flex-wrap membuat item turun ke baris baru saat ruang sempit. Grid cocok untuk susunan dua arah seperti daftar kartu: grid-template-columns dengan repeat(auto-fit, minmax(min(100%, 16rem), 1fr)) membuat kolom bertambah atau berkurang sendiri mengikuti lebar yang tersedia, tanpa kita menulis banyak aturan. Kata kunci min(100%, 16rem) penting karena di layar sangat sempit kolom tidak akan lebih lebar dari layar itu sendiri. Mulailah dari tampilan HP terlebih dahulu, yang disebut mobile-first, karena ruang sempit memaksa kita memilih isi terpenting; setelah itu tambahkan ruang untuk layar besar. Cara ini biasanya menghasilkan CSS lebih sedikit dan lebih rapi daripada memulai dari desktop lalu menambal tampilan kecil di akhir. Perhatikan juga urutan isi saat layar menyempit: informasi terpenting harus tetap muncul lebih dulu, bukan terdorong ke bawah oleh hiasan, karena pengguna HP sering hanya membaca bagian atas halaman sebelum memutuskan tindakan berikutnya yang akan mereka ambil.",
+     "Kadang layout perlu berubah pada lebar tertentu, misalnya menu samping disembunyikan di bawah 640 piksel. Perubahan seperti itu memakai breakpoint lewat media query, contohnya @media (max-width: 640px). Pilih angka breakpoint dari isi, bukan dari nama perangkat: kecilkan jendela perlahan, dan saat tampilan mulai terasa sempit atau teks mulai bertabrakan, di situlah breakpoint diletakkan. Untuk component yang dipakai ulang seperti kartu janji, ada alat yang lebih tepat bernama container query. Dengan container-type: inline-size pada pembungkus dan @container (max-width: 420px) pada isinya, component bereaksi terhadap lebar ruang yang ia tempati, bukan lebar seluruh layar. Kartu yang sama bisa tampil ringkas di kolom samping sempit dan tampil lega di area utama lebar, pada halaman yang sama. Inilah pasangan sempurna untuk library dari stage sebelumnya: component responsif terhadap tempatnya, bukan menebak ukuran layar pemakai. Gunakan media query untuk kerangka halaman dan container query untuk isi component, maka keduanya tidak saling bertabrakan dan layout terasa masuk akal di mana pun component dipasang. Setelah breakpoint dan container query dipasang, geser lebar jendela perlahan dari sempit ke lebar dan perhatikan transisinya; layout yang baik berubah dengan tenang pada titik yang jelas, bukan melompat-lompat atau menyisakan celah kosong yang membingungkan pengguna.",
+     "Dua kesalahan membuat website terasa tidak profesional di HP. Pertama, scroll horizontal: halaman bisa digeser ke samping karena ada elemen yang lebih lebar dari layar, biasanya gambar tanpa max-width: 100%, tabel lebar, atau lebar tetap seperti width: 1200px. Obatnya sederhana: box-sizing: border-box untuk semua elemen, gambar dan video max-width: 100%, dan hindari lebar tetap besar; gunakan max-width dengan margin otomatis untuk membatasi isi di layar lebar. Kedua, target sentuh terlalu kecil: tombol dan tautan yang hanya setinggi 24 piksel sulit ditekan jari dan sering salah pencet. Pedoman umum meminta area sentuh minimal sekitar 44 kali 44 piksel, jadi beri tombol min-height: 44px dan jarak yang cukup antar tombol. Terakhir, uji layout pada beberapa lebar nyata, misalnya 360, 768, dan 1280 piksel, sambil memeriksa tidak ada teks terpotong, tidak ada scroll samping, dan semua tombol mudah ditekan. Layout responsif yang baik tidak terasa istimewa; ia hanya terasa benar di setiap layar, dan pengguna tidak pernah perlu memikirkannya. Kebiasaan terakhir yang membedakan hasil profesional adalah memeriksa halaman dengan teks yang lebih panjang dari contoh, karena nama pasien dan nama dokter di dunia nyata sering lebih panjang dan layout harus tetap rapi tanpa memotong informasi penting.",
+     "Contoh profesionalnya bisa dibaca sebagai tiga lapisan. Kerangka halaman memakai .page { width: min(100% - 2rem, 72rem); margin-inline: auto; } sehingga di HP ada napas 1rem di kiri-kanan, sedangkan di monitor isi berhenti melebar pada 72rem dan tetap di tengah. Baris tindakan memakai flexbox: .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; } karena tombol adalah susunan satu arah yang boleh turun baris. Daftar kartu memakai grid: grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));. Artinya browser membuat sebanyak mungkin kolom yang muat, tiap kolom minimal 16rem tetapi tidak pernah melebihi lebar wadah, lalu sisa ruang dibagi rata lewat 1fr. Bedakan auto-fit dan auto-fill: auto-fit meruntuhkan jalur kosong sehingga kartu yang ada bisa melebar, sedangkan auto-fill mempertahankan jalur kosong; untuk daftar janji yang jumlahnya berubah, auto-fit biasanya terasa lebih alami. Satuan rem mengikuti ukuran huruf dasar pengguna, jadi layout ikut menghormati pengaturan huruf yang lebih besar, tidak kaku seperti piksel di semua tempat. Setelah CSS ditulis, uji berurutan pada lebar sekitar 320, 360, 768, dan 1280 piksel, lalu dengan zoom browser 200 persen. Coba satu kartu, banyak kartu, nama pasien sangat panjang, dan tombol berlabel panjang; layout yang hanya rapi pada data contoh belum tentu siap dipakai.",
+     "Pilih alat sesuai pertanyaan yang dijawab. Media query menjawab “seberapa lebar layar atau jendela?” sehingga cocok untuk kerangka halaman, misalnya menu samping menjadi tombol menu. Container query menjawab “seberapa lebar ruang component ini?” sehingga cocok untuk kartu library yang bisa dipasang di sidebar sempit atau area utama lebar. Grid cocok untuk kartu dua dimensi, flexbox untuk toolbar dan baris tombol satu dimensi. Sebaliknya, jangan membuat breakpoint untuk setiap nama HP, jangan menyembunyikan informasi penting hanya karena layar kecil, dan jangan mengatur posisi dengan absolute hanya agar terlihat pas di satu ukuran. Kesalahan halus lain adalah width: 100vw pada elemen di dalam halaman yang punya scrollbar vertikal; 100vw dapat sedikit lebih lebar dari ruang isi dan memunculkan scroll samping. Tinggi tetap seperti height: 180px juga berbahaya karena teks panjang atau huruf besar bisa terpotong; lebih aman memakai min-height bila memang perlu. Terakhir, urutan visual jangan bertabrakan dengan urutan DOM, karena keyboard dan pembaca layar mengikuti DOM, bukan posisi mata. Oh ternyata responsif bukan membuat “versi HP” terpisah, melainkan satu isi yang aturan ruangnya lentur dan tetap masuk akal saat ruang berubah. Latihan stage ini meminta bukti aturan itu bekerja: grid auto-fit, media query layar kecil, container query kartu, tombol minimal 44px, dan lebar tetap 1200px dibuang."
+    ],
+    "en": [
+     "Look at an appointment list page on a phone: the appointment cards stack in one column, buttons are large, and text is readable without zooming. Open the same page on a wide monitor: the cards become three columns and the extra space is used well. That is responsive layout, and its two main tools are flexbox and CSS grid. Flexbox fits one-direction arrangements, such as a row of buttons or a header with a logo on the left and a menu on the right; flex-wrap lets items drop to a new line when space gets tight. Grid fits two-direction arrangements like a card list: grid-template-columns with repeat(auto-fit, minmax(min(100%, 16rem), 1fr)) adds or removes columns by itself as the available width changes, without us writing many rules. The min(100%, 16rem) part matters because on a very narrow screen a column will never become wider than the screen itself. Start from the phone view first, called mobile-first, because tight space forces us to choose the most important content; then add room for large screens. This usually produces less and cleaner CSS than starting from desktop and patching the small view at the end. Also watch the content order as the screen narrows: the most important information must stay first instead of being pushed below decorations, because phone users often read only the top of the page before deciding their next action.",
+     "Sometimes a layout must change at a certain width, for example hiding a side menu below 640 pixels. Such changes use breakpoints through media queries, for example @media (max-width: 640px). Choose breakpoint numbers from the content, not from device names: shrink the window slowly, and where the layout starts to feel cramped or text starts colliding, that is where the breakpoint belongs. For reusable components like an appointment card, there is a more precise tool called container queries. With container-type: inline-size on the wrapper and @container (max-width: 420px) on its contents, a component reacts to the width of the space it occupies, not the width of the whole screen. The same card can look compact in a narrow sidebar and roomy in a wide main area, on the very same page. This is the perfect partner for the library from the previous stage: the component responds to its place instead of guessing the user's screen size. Use media queries for the page frame and container queries for component internals, and the two will not fight each other, so the layout feels sensible wherever the component is placed. After breakpoints and container queries are in place, drag the window width slowly from narrow to wide and watch the transitions; a good layout changes calmly at clear points instead of jumping around or leaving confusing empty gaps for users.",
+     "Two mistakes make a website feel unprofessional on a phone. The first is horizontal scrolling: the page can be dragged sideways because some element is wider than the screen, usually an image without max-width: 100%, a wide table, or a fixed width such as width: 1200px. The cure is simple: box-sizing: border-box on everything, max-width: 100% on images and videos, and avoid large fixed widths; use max-width with automatic margins to limit content on wide screens. The second mistake is touch targets that are too small: buttons and links only 24 pixels tall are hard to tap and easy to mis-tap. Common guidance asks for a touch area of at least about 44 by 44 pixels, so give buttons min-height: 44px and enough spacing between them. Finally, test the layout at a few real widths, for example 360, 768, and 1280 pixels, checking that no text is cut off, there is no sideways scrolling, and every button is easy to tap. A good responsive layout does not feel special; it simply feels right on every screen, and users never have to think about it. One last habit separating professional results is checking the page with longer text than the sample, because real patient and doctor names are often longer, and the layout must stay tidy without cutting off important information anywhere.",
+     "A professional example can be read as three layers. The page frame uses .page { width: min(100% - 2rem, 72rem); margin-inline: auto; }, so a phone keeps 1rem of breathing room on each side while a monitor stops widening the content at 72rem and keeps it centered. The action row uses flexbox, .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }, because buttons form a one-direction row that may wrap. The card list uses grid with grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));. The browser creates as many columns as fit, each at least 16rem but never wider than its container, then shares leftover space equally through 1fr. Distinguish auto-fit from auto-fill: auto-fit collapses empty tracks so existing cards can stretch, while auto-fill preserves empty tracks; for an appointment list whose count changes, auto-fit usually feels more natural. The rem unit follows the user's base font size, so the layout respects larger text settings instead of being rigid everywhere. After writing the CSS, test in order around 320, 360, 768, and 1280 pixels, then at 200 percent browser zoom. Try one card, many cards, a very long patient name, and long button labels; a layout that is tidy only with sample data is not necessarily ready for real use.",
+     "Choose each tool by the question it answers. A media query asks “how wide is the screen or window?”, so it fits the page frame, such as turning a sidebar into a menu button. A container query asks “how wide is this component's space?”, so it fits a library card that may sit in a narrow sidebar or a wide main area. Grid fits two-dimensional cards, flexbox fits one-dimensional toolbars and button rows. Conversely, do not create a breakpoint for every phone model, hide important information merely because the screen is small, or use absolute positioning just to make one size look right. Another subtle mistake is width: 100vw inside a page with a vertical scrollbar; 100vw can be slightly wider than the content area and create sideways scrolling. A fixed height such as height: 180px is also risky because long text or larger fonts can be clipped; min-height is safer when a minimum is truly needed. Finally, visual order must not fight DOM order, because keyboards and screen readers follow the DOM, not eye position. Oh, so responsive design is not a separate “phone version”; it is one body of content whose space rules flex while staying sensible. This stage's exercise asks for proof those rules work: an auto-fit grid, a small-screen media query, a card container query, buttons at least 44px, and the fixed 1200px width removed."
+    ]
+   },
+   "example": {
+    "title": {
+     "id": "Grid kartu yang menyesuaikan sendiri",
+     "en": "A card grid that adjusts itself"
+    },
+    "code": ".cards {\n  display: grid;\n  gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n}\n.card img { max-width: 100%; height: auto; }",
+    "explain": {
+     "id": "Satu aturan grid ini membuat kartu menjadi satu kolom di HP dan beberapa kolom di layar lebar, tanpa breakpoint tambahan.",
+     "en": "This single grid rule makes cards one column on phones and several columns on wide screens, with no extra breakpoints."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Lebar tetap besar seperti width: 1200px yang memaksa scroll horizontal di HP",
+     "Breakpoint dipilih dari nama perangkat, bukan dari saat isi mulai sempit",
+     "Tombol kecil di bawah 44 piksel sehingga sulit ditekan jari"
+    ],
+    "en": [
+     "Large fixed widths such as width: 1200px forcing horizontal scrolling on phones",
+     "Breakpoints chosen from device names instead of when content gets cramped",
+     "Buttons smaller than 44 pixels that are hard to tap with a finger"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki CSS daftar janji: pakai grid auto-fit, media query untuk layar kecil, container query untuk kartu, tombol minimal 44px, dan hilangkan lebar tetap 1200px.",
+    "en": "Fix the appointment list CSS: use an auto-fit grid, a media query for small screens, a container query for the card, buttons at least 44px, and remove the fixed 1200px width."
+   },
+   "starter": ".page { width: 1200px; margin: 0 auto; }\n.cards { float: left; }\n.card { width: 380px; padding: 8px; }\nbutton { height: 24px; font-size: 12px; }",
+   "solution": "* { box-sizing: border-box; }\n.page { max-width: 72rem; margin: 0 auto; padding: 1rem; }\n.cards {\n  display: grid;\n  gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n}\n.card-wrap { container-type: inline-size; }\n.card { padding: 1rem; }\n.card img { max-width: 100%; height: auto; }\n.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }\nbutton { min-height: 44px; min-width: 44px; padding: 0.625rem 1rem; }\n@container (max-width: 420px) {\n  .card { padding: 0.75rem; }\n  .actions { flex-direction: column; }\n}\n@media (max-width: 640px) {\n  .page { padding: 0.75rem; }\n  .actions button { flex: 1 1 auto; }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Grid auto-fit responsif",
+      "en": "Responsive auto-fit grid"
+     },
+     "kind": "contains",
+     "pattern": "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))"
+    },
+    {
+     "label": {
+      "id": "Ada media query layar kecil",
+      "en": "Small-screen media query present"
+     },
+     "kind": "contains",
+     "pattern": "@media (max-width: 640px)"
+    },
+    {
+     "label": {
+      "id": "Ada container query kartu",
+      "en": "Card container query present"
+     },
+     "kind": "contains",
+     "pattern": "@container (max-width: 420px)"
+    },
+    {
+     "label": {
+      "id": "Target sentuh minimal 44px",
+      "en": "Touch target at least 44px"
+     },
+     "kind": "contains",
+     "pattern": "min-height: 44px"
+    },
+    {
+     "label": {
+      "id": "Gambar tidak melebihi wadah",
+      "en": "Images never overflow their container"
+     },
+     "kind": "contains",
+     "pattern": "max-width: 100%"
+    },
+    {
+     "label": {
+      "id": "Lebar tetap 1200px hilang",
+      "en": "Fixed 1200px width gone"
+     },
+     "kind": "notContains",
+     "pattern": "width: 1200px"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Grid auto-fit dengan minmax membuat kolom menyesuaikan lebar sendiri.",
+     "Media query mengatur kerangka halaman; container query mengatur isi kartu.",
+     "Tombol yang nyaman ditekan jari tingginya minimal sekitar 44px."
+    ],
+    "en": [
+     "An auto-fit grid with minmax adjusts its columns by itself.",
+     "Media queries handle the page frame; container queries handle card internals.",
+     "A finger-friendly button is at least about 44px tall."
+    ]
+   },
+   "versionNote": {
+    "id": "Container query adalah fitur CSS modern dan didukung browser utama sejak 2023; Angular hanya menuliskan CSS-nya, jadi tidak tergantung versi Angular.",
+    "en": "Container queries are a modern CSS feature supported by major browsers since 2023; Angular only writes the CSS, so they do not depend on the Angular version."
+   }
+  },
+  {
+   "id": 103,
+   "title": {
+    "id": "Tipografi, Spasi, dan Token Design System",
+    "en": "Typography, Spacing, and Design System Tokens"
+   },
+   "minVersion": 16,
+   "type": "complete",
+   "xp": 130,
+   "minutes": 50,
+   "objectives": {
+    "id": [
+     "Menyusun skala ukuran huruf dan tinggi baris yang mudah dibaca",
+     "Memakai skala spasi yang konsisten untuk jarak dan padding",
+     "Menyimpan keputusan desain sebagai token CSS yang dipakai ulang"
+    ],
+    "en": [
+     "Build a font size scale and line height that are easy to read",
+     "Use a consistent spacing scale for gaps and padding",
+     "Store design decisions as reusable CSS tokens"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Dua halaman bisa berisi informasi yang sama, tetapi satu terasa rapi dan mahal sedangkan yang lain terasa berantakan. Perbedaan terbesarnya sering bukan warna, melainkan tipografi dan spasi. Mulailah dari teks isi: ukuran sekitar 16 piksel dengan line-height 1.5 membuat paragraf nyaman dibaca di HP maupun desktop. Judul dibuat lebih besar mengikuti skala yang teratur, misalnya 20, 24, 32, dan 40 piksel, bukan angka acak seperti 19, 23, dan 27 yang dipilih satu per satu. Skala yang teratur membuat hierarki jelas: mata langsung tahu mana judul utama, mana judul bagian, dan mana teks biasa. Lebar baris juga dijaga, sekitar 60 sampai 75 karakter per baris untuk teks panjang, karena baris yang terlalu panjang membuat mata lelah mencari awal baris berikutnya. Gunakan maksimal dua keluarga huruf, satu untuk judul dan satu untuk isi, dan pastikan huruf cadangan tetap terbaca bila huruf utama gagal dimuat. Ukuran judul besar boleh memakai clamp supaya mengecil halus di HP dan membesar di layar lebar tanpa lompatan kasar. Periksa pula kontras warna teks sejak awal memilih token, karena huruf yang indah tetapi terlalu pucat tetap gagal dibaca, dan mengganti token warna di satu tempat jauh lebih mudah daripada memburu warna pucat di puluhan file component yang tersebar.",
+     "Spasi bekerja seperti tipografi: ia butuh skala, bukan tebakan. Skala yang umum dipakai berbasis kelipatan 4 atau 8 piksel, misalnya 4, 8, 12, 16, 24, 32, dan 48. Semua padding, margin, dan gap dipilih dari skala ini. Hasilnya, jarak antar kartu, jarak di dalam kartu, dan jarak antar bagian halaman terasa satu keluarga. Aturan praktisnya: elemen yang berhubungan dekat diberi jarak kecil, sedangkan bagian yang berbeda diberi jarak besar, sehingga pengelompokan terlihat tanpa perlu garis pembatas di mana-mana. Ruang kosong bukan ruang terbuang; ia yang membuat halaman bernapas dan tombol penting mudah ditemukan. Kesalahan umum pemula adalah menempelkan semua elemen rapat-rapat lalu menambah garis dan bayangan untuk memisahkannya, padahal spasi yang cukup menyelesaikan masalah dengan lebih bersih. Periksa juga spasi vertikal antar judul dan paragraf supaya ritmenya konsisten dari atas sampai bawah halaman, bukan berubah-ubah mengikuti perasaan saat menulis CSS. Saat memilih skala spasi, tuliskan skala itu di satu file token dan larang angka spasi di luar skala kecuali ada alasan tertulis, supaya keputusan kecil yang berulang tidak kembali menjadi tebakan pribadi setiap anggota tim yang menulis CSS. Ritme yang konsisten seperti inilah yang membuat halaman terasa tenang dan mudah dipindai mata.",
+     "Agar skala huruf, spasi, dan warna dipakai konsisten oleh seluruh tim, simpan keputusan itu sebagai token design system. Token adalah nama untuk satu keputusan desain, misalnya --space-4 untuk 16 piksel, --color-text untuk warna teks utama, dan --font-size-lg untuk judul bagian. Di CSS, token ditulis sebagai custom property pada :root lalu dipakai dengan var(--space-4) di mana pun dibutuhkan. Nama token sebaiknya menyebut peran, bukan rupa: --color-danger lebih baik daripada --color-red karena suatu hari warna bahaya bisa berubah menjadi oranye tanpa mengganti nama di seratus tempat. Dengan token, mengganti tema menjadi mudah: mode gelap cukup menimpa nilai token warna, dan seluruh website berubah serentak. Library component dari stage 101 juga sebaiknya memakai token yang sama, sehingga kartu janji di website pasien dan dashboard dokter terasa berasal dari produk yang sama. Mulailah kecil: token untuk warna teks, latar, aksen, tiga ukuran huruf, dan lima langkah spasi sudah cukup untuk membuat tampilan jauh lebih profesional, lalu tambahkan token baru hanya saat kebutuhan nyata muncul berulang kali. Token juga memudahkan peninjauan desain: saat desainer mengubah warna aksen atau radius kartu, perubahan cukup dilakukan pada nilai token dan ditinjau sebagai satu perubahan kecil, bukan sebagai suntingan besar yang menyentuh hampir semua halaman website sekaligus.",
+     "Dalam kode, token yang sehat biasanya berlapis. Lapisan dasar menyimpan nilai mentah seperti --space-4: 1rem dan --green-700: #0b6e4f. Lapisan makna memberi peran, misalnya --color-accent: var(--green-700), --color-text: #17202a, dan --color-muted: #5b6b7a. Component kemudian memakai makna itu: .card { padding: var(--space-4); color: var(--color-text); border-radius: var(--radius-card); } dan .card p { color: var(--color-muted); max-width: 65ch; }. Satuan ch kira-kira selebar karakter “0”, jadi 65ch menjaga baris tetap nyaman tanpa mengunci piksel. Untuk judul, h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; } dibaca dari kiri ke kanan: jangan lebih kecil dari 1.75rem, ikuti 4 persen lebar jendela di tengah, dan jangan lebih besar dari 2.5rem. Line-height tanpa satuan berarti pengali ukuran huruf, sehingga tetap proporsional saat huruf berubah. Hierarki juga bukan hanya soal besar: judul memakai ketebalan dan jarak bawah yang jelas, teks pendukung memakai warna muted yang tetap lolos kontras, dan angka penting di dashboard boleh memakai font-variant-numeric: tabular-nums agar digit sejajar seperti tabel. Mode gelap lalu cukup menimpa token makna pada [data-theme=\"dark\"], bukan menulis ulang setiap component.",
+     "Token cocok untuk keputusan yang berulang dan harus seragam: spasi, warna peran, radius, ukuran huruf, bayangan, dan lebar wadah. Token tidak cocok untuk setiap nilai sekali pakai; membuat --margin-kartu-khusus-13px hanya memindahkan tebakan ke file lain dan membuat sistem sulit dipelajari. Kesalahan umum berikutnya adalah skala yang terlalu banyak langkah sampai semua pilihan terasa sama, nama berdasarkan rupa seperti --color-red untuk status bahaya, dan warna muted yang dipilih karena terlihat lembut tetapi kontrasnya di bawah kebutuhan teks kecil. Perhatikan juga hubungan spasi dengan layout responsif: skala spasi boleh tetap, sedangkan jumlah kolom berubah; jangan mengecilkan semua padding sampai sempit hanya demi memuat dua kolom di HP. Gunakan gap pada grid dan flexbox untuk jarak antar item karena lebih mudah diramal daripada margin di setiap anak yang bisa bertabrakan atau runtuh. Bila sebuah nilai benar-benar di luar skala, tulis alasannya di dekat kode, misalnya ikon perlu geser optik 1px; pengecualian yang dijelaskan tidak merusak sistem. Oh ternyata design system bukan kumpulan warna cantik, melainkan bahasa bersama agar keputusan kecil tidak diputuskan ulang ratusan kali. Di latihan, bahasa itu dibuktikan lewat token --space-*, --color-text, --color-accent, clamp pada judul, line-height 1.5, pemakaian var(--space-4) pada kartu, dan ukuran acak 13px yang dihilangkan."
+    ],
+    "en": [
+     "Two pages can hold the same information, yet one feels tidy and expensive while the other feels messy. The biggest difference is often not color, but typography and spacing. Start with body text: around 16 pixels with a line-height of 1.5 makes paragraphs comfortable to read on phones and desktops alike. Headings grow following a regular scale, for example 20, 24, 32, and 40 pixels, not random numbers like 19, 23, and 27 picked one by one. A regular scale makes hierarchy clear: the eye instantly knows which is the main title, which is a section heading, and which is plain text. Line length is guarded too, around 60 to 75 characters per line for long text, because overly long lines tire the eye when searching for the start of the next line. Use at most two font families, one for headings and one for body, and make sure the fallback font stays readable if the main font fails to load. Large headings may use clamp so they shrink smoothly on phones and grow on wide screens without harsh jumps. Check text color contrast as soon as tokens are chosen, because beautiful but pale letters still fail to be read, and changing one color token is far easier than hunting pale colors across dozens of scattered component files later.",
+     "Spacing works like typography: it needs a scale, not guesses. A common scale is based on multiples of 4 or 8 pixels, for example 4, 8, 12, 16, 24, 32, and 48. Every padding, margin, and gap is chosen from this scale. As a result, the distance between cards, the distance inside a card, and the distance between page sections all feel like one family. The practical rule: closely related elements get small spacing, while different sections get large spacing, so grouping is visible without divider lines everywhere. Empty space is not wasted space; it is what lets a page breathe and makes important buttons easy to find. A common beginner mistake is packing every element tightly and then adding lines and shadows to separate them, when enough spacing solves the problem more cleanly. Also check the vertical spacing between headings and paragraphs so the rhythm stays consistent from the top to the bottom of the page, instead of changing with your mood while writing CSS. When choosing the spacing scale, write it in one token file and forbid spacing numbers outside the scale unless there is a written reason, so small repeated decisions do not return to personal guessing by every team member writing CSS.",
+     "So that the type scale, spacing, and colors are used consistently by the whole team, store those decisions as design system tokens. A token is a name for one design decision, for example --space-4 for 16 pixels, --color-text for the main text color, and --font-size-lg for section headings. In CSS, tokens are written as custom properties on :root and then used with var(--space-4) wherever needed. Token names should describe the role, not the appearance: --color-danger is better than --color-red because one day the danger color might become orange without renaming it in a hundred places. With tokens, changing themes becomes easy: dark mode only overrides the color token values, and the whole website changes at once. The component library from stage 101 should also use the same tokens, so an appointment card on the patient site and the doctor dashboard feels like it comes from the same product. Start small: tokens for text color, background, accent, three font sizes, and five spacing steps are already enough to look far more professional, then add new tokens only when a real need appears repeatedly. Tokens also make design review easier: when a designer changes the accent color or card radius, the change happens in token values and is reviewed as one small change, not a huge edit touching almost every page at once.",
+     "In code, healthy tokens usually come in layers. A base layer stores raw values such as --space-4: 1rem and --green-700: #0b6e4f. A semantic layer assigns roles, for example --color-accent: var(--green-700), --color-text: #17202a, and --color-muted: #5b6b7a. Components then use those meanings: .card { padding: var(--space-4); color: var(--color-text); border-radius: var(--radius-card); } and .card p { color: var(--color-muted); max-width: 65ch; }. The ch unit is roughly the width of the “0” character, so 65ch keeps lines comfortable without locking pixels. For a heading, h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; } reads left to right: never smaller than 1.75rem, follow 4 percent of the window width in between, and never larger than 2.5rem. A unitless line-height is a multiplier of font size, so it stays proportional when text changes. Hierarchy is not size alone either: headings use clear weight and space below, supporting text uses a muted color that still passes contrast, and important dashboard numbers can use font-variant-numeric: tabular-nums so digits align like a table. Dark mode then only overrides semantic tokens under [data-theme=\"dark\"], instead of rewriting every component.",
+     "Tokens fit decisions that repeat and must stay consistent: spacing, role colors, radius, font sizes, shadows, and container widths. They do not fit every one-off value; creating --special-card-margin-13px merely moves a guess into another file and makes the system harder to learn. Other common mistakes are a scale with so many steps that every choice feels identical, appearance-based names such as --color-red for a danger status, and a muted color chosen because it looks soft while its contrast fails for small text. Notice the relationship with responsive layout too: the spacing scale may stay fixed while the column count changes; do not shrink all padding until it feels cramped just to force two columns onto a phone. Prefer gap on grid and flexbox for distance between items because it is easier to predict than margins on every child that can collide or collapse. When a value truly falls outside the scale, write the reason beside the code, for example an icon needing a 1px optical shift; an explained exception does not break the system. Oh, so a design system is not a collection of pretty colors, but a shared language so small decisions are not remade hundreds of times. In the exercise, that language is proven through --space-* tokens, --color-text, --color-accent, clamp on the heading, line-height 1.5, var(--space-4) on the card, and removal of the random 13px size."
+    ]
+   },
+   "example": {
+    "title": {
+     "id": "Token di :root, dipakai di mana-mana",
+     "en": "Tokens on :root, used everywhere"
+    },
+    "code": ":root {\n  --space-4: 1rem;\n  --color-text: #17202a;\n  --font-size-lg: 1.5rem;\n}\n.card { padding: var(--space-4); color: var(--color-text); }\n.card h2 { font-size: var(--font-size-lg); }",
+    "explain": {
+     "id": "Satu tempat menentukan nilai, semua component memakai nama tokennya. Mengganti tema cukup mengubah nilai di :root.",
+     "en": "One place defines the values, every component uses the token names. Changing the theme only means changing values on :root."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Ukuran huruf acak di setiap halaman sehingga hierarki tidak jelas",
+     "Nama token menyebut rupa seperti --color-red, bukan peran seperti --color-danger",
+     "Spasi ditebak per elemen, bukan dipilih dari satu skala"
+    ],
+    "en": [
+     "Random font sizes on every page so hierarchy stays unclear",
+     "Token names describing appearance like --color-red instead of role like --color-danger",
+     "Spacing guessed per element instead of chosen from one scale"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi token design system: skala spasi --space-*, warna --color-text dan --color-accent, ukuran huruf clamp untuk judul, line-height 1.5, dan pakai var(--space-4) pada kartu. Hilangkan ukuran acak 13px.",
+    "en": "Complete the design tokens: a --space-* spacing scale, --color-text and --color-accent colors, a clamp font size for headings, line-height 1.5, and use var(--space-4) on the card. Remove the random 13px size."
+   },
+   "starter": ".card { padding: 13px; margin: 7px; }\nh1 { font-size: 27px; }\np { font-size: 13px; color: #333; }",
+   "solution": ":root {\n  --space-1: 0.25rem;\n  --space-2: 0.5rem;\n  --space-3: 0.75rem;\n  --space-4: 1rem;\n  --space-6: 1.5rem;\n  --space-8: 2rem;\n  --color-text: #17202a;\n  --color-muted: #5b6b7a;\n  --color-accent: #0b6e4f;\n  --color-surface: #ffffff;\n  --font-size-base: 1rem;\n  --font-size-lg: 1.5rem;\n  --radius-card: 0.75rem;\n}\nbody {\n  font-size: var(--font-size-base);\n  line-height: 1.5;\n  color: var(--color-text);\n}\nh1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; }\nh2 { font-size: var(--font-size-lg); margin-bottom: var(--space-3); }\n.card {\n  padding: var(--space-4);\n  margin-bottom: var(--space-6);\n  background: var(--color-surface);\n  border-radius: var(--radius-card);\n}\n.card p { max-width: 65ch; color: var(--color-muted); }\n.button-primary { background: var(--color-accent); padding: var(--space-3) var(--space-4); }",
+   "checks": [
+    {
+     "label": {
+      "id": "Token skala spasi",
+      "en": "Spacing scale token"
+     },
+     "kind": "contains",
+     "pattern": "--space-4: 1rem"
+    },
+    {
+     "label": {
+      "id": "Token warna teks",
+      "en": "Text color token"
+     },
+     "kind": "contains",
+     "pattern": "--color-text:"
+    },
+    {
+     "label": {
+      "id": "Token warna aksen",
+      "en": "Accent color token"
+     },
+     "kind": "contains",
+     "pattern": "--color-accent:"
+    },
+    {
+     "label": {
+      "id": "Judul memakai clamp",
+      "en": "Heading uses clamp"
+     },
+     "kind": "contains",
+     "pattern": "clamp(1.75rem, 4vw, 2.5rem)"
+    },
+    {
+     "label": {
+      "id": "Line-height isi 1.5",
+      "en": "Body line-height 1.5"
+     },
+     "kind": "contains",
+     "pattern": "line-height: 1.5"
+    },
+    {
+     "label": {
+      "id": "Kartu memakai var(--space-4)",
+      "en": "Card uses var(--space-4)"
+     },
+     "kind": "contains",
+     "pattern": "padding: var(--space-4)"
+    },
+    {
+     "label": {
+      "id": "Ukuran acak 13px hilang",
+      "en": "Random 13px size gone"
+     },
+     "kind": "notContains",
+     "pattern": "13px"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Token ditulis sebagai custom property di :root, lalu dipakai dengan var().",
+     "Skala spasi kelipatan 4: 0.25rem, 0.5rem, 1rem, 1.5rem, 2rem.",
+     "clamp membuat ukuran judul menyesuaikan lebar layar dengan halus."
+    ],
+    "en": [
+     "Tokens are custom properties on :root, used through var().",
+     "A spacing scale in multiples of 4: 0.25rem, 0.5rem, 1rem, 1.5rem, 2rem.",
+     "clamp lets heading size adapt smoothly to screen width."
+    ]
+   },
+   "versionNote": {
+    "id": "Custom property CSS dan clamp didukung semua browser modern; Angular tidak perlu versi khusus untuk token CSS.",
+    "en": "CSS custom properties and clamp are supported by all modern browsers; Angular needs no special version for CSS tokens."
+   }
+  },
+  {
+   "id": 104,
+   "title": {
+    "id": "Form, Tabel, dan Dashboard yang Aksesibel",
+    "en": "Accessible Forms, Tables, and Dashboards"
+   },
+   "minVersion": 17,
+   "type": "write",
+   "xp": 150,
+   "minutes": 60,
+   "objectives": {
+    "id": [
+     "Membuat form dengan label, petunjuk, dan pesan error yang jelas",
+     "Menyusun tabel dan dashboard dengan struktur yang mudah dipindai",
+     "Memastikan keyboard, fokus, dan pembaca layar bisa memakai halaman"
+    ],
+    "en": [
+     "Build forms with clear labels, hints, and error messages",
+     "Structure tables and dashboards so they are easy to scan",
+     "Make sure keyboard, focus, and screen readers can use the page"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Form pendaftaran janji yang profesional terasa mudah bahkan sebelum diisi: setiap kolom punya label yang terlihat di atasnya, bukan hanya placeholder di dalam kolom yang hilang begitu pengguna mulai mengetik. Label dihubungkan ke kolom dengan atribut for dan id yang sama, sehingga menekan label ikut memfokuskan kolom dan pembaca layar membacakan nama kolom dengan benar. Petunjuk format, misalnya contoh nomor telepon, ditulis sebagai teks kecil di bawah label dan dihubungkan dengan aria-describedby. Saat ada kesalahan, pesan error muncul di dekat kolomnya, menjelaskan cara memperbaikinya dengan bahasa manusia, dan kolom ditandai aria-invalid. Pesan seperti 'data tidak valid' tidak membantu; pesan 'nomor telepon harus 10 sampai 13 digit angka' membantu. Tipe kolom juga dipilih tepat: type tel untuk telepon dan type email untuk email membuat keyboard HP menampilkan tombol yang sesuai. Tombol kirim menyebut tindakannya dengan jelas, misalnya 'Simpan janji temu', bukan sekadar 'Kirim' atau 'OK', dan setelah dikirim pengguna menerima konfirmasi yang terlihat, bukan halaman yang diam saja. Kelompokkan kolom yang berhubungan, misalnya data pasien dan pilihan jadwal, dengan judul bagian yang jelas, dan tandai kolom wajib dengan teks yang terbaca, bukan hanya bintang merah yang artinya belum tentu dipahami semua pengguna yang baru pertama kali mendaftar.",
+     "Tabel dipakai untuk data yang memang berbentuk baris dan kolom, seperti daftar janji hari ini, dan strukturnya harus jujur: elemen table dengan caption yang menjelaskan isi tabel, th scope col untuk judul kolom, dan th scope row bila ada judul baris. Dengan struktur ini pembaca layar bisa mengumumkan 'kolom Dokter, baris Sari' saat pengguna berpindah sel, sesuatu yang mustahil bila tabel dibuat dari div. Di layar sempit, tabel lebar dibungkus wadah yang bisa digeser menyamping secara terkendali, atau diubah menjadi daftar kartu; yang tidak boleh adalah tabel memaksa seluruh halaman bergeser. Dashboard mengikuti prinsip yang sama: angka terpenting tampil paling besar di atas, misalnya jumlah janji hari ini, lalu rincian di bawahnya. Setiap kartu angka punya judul yang jelas dan konteks, seperti 'naik 12 persen dari kemarin', bukan angka telanjang tanpa arti. Warna tidak boleh menjadi satu-satunya penanda status: janji batal selain berwarna merah juga diberi teks 'Batal', karena sebagian pengguna tidak membedakan warna dengan baik. Di dashboard, sediakan jalan pintas menuju tindakan yang paling sering dilakukan, seperti menambah janji atau mencari pasien, dan letakkan tindakan itu konsisten di tempat yang sama pada setiap halaman supaya pengguna tidak perlu berburu tombol setiap kali berpindah layar.",
+     "Aksesibilitas berarti halaman bisa dipakai semua orang, termasuk yang hanya memakai keyboard atau pembaca layar. Uji paling sederhana: tekan tombol Tab berulang kali dan perhatikan apakah fokus berpindah dengan urutan masuk akal dan selalu terlihat jelas. Indikator fokus tidak boleh dihilangkan demi keindahan; gaya :focus-visible yang tegas justru tanda website profesional. Semua tindakan harus berupa elemen yang benar: tombol memakai button, tautan memakai a, bukan div yang diberi onclick, karena button otomatis bisa difokuskan, ditekan dengan Enter dan Spasi, dan dikenali pembaca layar sebagai tombol. Kontras teks terhadap latar harus cukup, umumnya minimal 4.5 banding 1 untuk teks biasa, supaya tetap terbaca di bawah sinar matahari. Atribut ARIA dipakai untuk melengkapi, bukan menggantikan HTML yang benar: aria-label untuk tombol ikon tanpa teks, aria-live untuk pengumuman hasil simpan, dan role seperlunya saja. Aturan praktisnya, bila elemen HTML asli sudah menyediakan perilaku yang dibutuhkan, pakai elemen itu dan jangan membangun ulang dengan div dan ARIA. Terakhir, libatkan pengguna nyata bila memungkinkan: minta seseorang mengisi form hanya dengan keyboard dan dengarkan di mana ia berhenti atau bingung, karena satu sesi pengamatan sederhana sering menemukan masalah yang tidak terlihat oleh pembuat halamannya sendiri.",
+     "Alur form yang baik dapat diikuti langkah demi langkah. Pertama, label terlihat dan terhubung: <label for=\"phone\">Nomor telepon</label>. Kedua, petunjuk format berdiri sendiri dengan id=\"phone-hint\", bukan bersembunyi sebagai placeholder. Ketiga, kolom memakai type=\"tel\", autocomplete=\"tel\", dan inputmode=\"tel\" agar browser serta keyboard HP membantu tanpa memaksa format yang salah. Keempat, aria-describedby=\"phone-hint phone-error\" menghubungkan petunjuk dan pesan error ke kolom; pastikan id yang disebut benar-benar ada saat error tampil, dan aria-invalid hanya bernilai true ketika memang salah. Kelima, saat pengguna menekan tombol simpan dan masih ada error, jangan menghapus isian mereka. Tampilkan ringkasan error di atas form, pindahkan fokus ke ringkasan atau kolom salah pertama, dan tulis perbaikan yang spesifik. Keenam, bila berhasil, umumkan hasil lewat daerah aria-live=\"polite\" seperti “Janji temu tersimpan” dan tampilkan konfirmasi visual yang sama. Urutan ini penting karena pengguna keyboard, pembaca layar, dan pengguna sentuh mengalami kejadian yang sama lewat jalan berbeda. Form cocok memakai validasi saat kolom selesai diisi atau saat kirim; memarahi pengguna pada setiap ketikan biasanya mengganggu, kecuali petunjuk kekuatan kata sandi yang memang perlu umpan balik langsung. Kesalahan umum adalah menonaktifkan tombol kirim tanpa menjelaskan alasannya, sehingga pengguna tidak tahu apa yang kurang.",
+     "Pilih struktur sesuai cara orang membaca data. Tabel cocok bila pengguna membandingkan baris dan kolom, misalnya mencari dokter untuk banyak pasien hari ini; beri caption, th scope=\"col\", th scope=\"row\" bila nama pasien menjadi judul baris, dan tombol asli di dalam th bila kolom bisa diurutkan, disertai aria-sort pada header yang aktif. Daftar kartu lebih cocok bila tiap janji dibaca sebagai satu kesatuan dan tindakan utamanya per kartu, terutama di HP. Dashboard bukan sekadar banyak kartu angka: angka utama, konteks perubahan, lalu jalan menuju rincian atau tindakan harus terlihat berurutan. Jangan memakai tabel hanya untuk mengatur layout, jangan membuat tabel data dari div, dan jangan membuka modal tanpa mengelola fokus masuk, tombol Escape, serta fokus kembali ke tombol pembuka. Hindari tabindex positif karena urutan Tab menjadi sulit diramal, dan jangan menghapus outline fokus; ganti dengan :focus-visible yang jelas. Hubungannya dengan stage sebelumnya langsung terasa: token menjaga kontras dan spasi, layout responsif menjaga target sentuh, sedangkan HTML semantik memberi nama dan peran pada semua itu. Oh ternyata aksesibilitas bukan fitur tambahan di akhir, melainkan akibat dari struktur yang jujur sejak awal. Latihan stage ini memeriksa fondasinya: label terhubung, aria-describedby dan aria-invalid pada telepon, caption serta scope=\"col\" pada tabel, button asli, dan gaya :focus-visible."
+    ],
+    "en": [
+     "A professional appointment booking form feels easy even before it is filled in: every field has a visible label above it, not just a placeholder inside the field that disappears as soon as the user starts typing. The label is connected to the field with matching for and id attributes, so tapping the label focuses the field and screen readers announce the field name correctly. Format hints, for example a sample phone number, are written as small text under the label and connected with aria-describedby. When something is wrong, the error message appears near its field, explains how to fix it in human language, and the field is marked aria-invalid. A message like 'invalid data' does not help; 'phone number must be 10 to 13 digits' does. Field types are chosen correctly too: type tel for phone and type email for email make phone keyboards show the right keys. The submit button names its action clearly, for example 'Save appointment', not just 'Submit' or 'OK', and after submitting the user receives a visible confirmation, not a silent page. Group related fields, such as patient data and schedule choices, under clear section headings, and mark required fields with readable text instead of only a red asterisk whose meaning not every first-time user will understand without explanation.",
+     "Tables are for data that truly has rows and columns, such as today's appointment list, and their structure must be honest: a table element with a caption explaining the table's content, th scope col for column headers, and th scope row when there are row headers. With this structure a screen reader can announce 'Doctor column, Sari row' as the user moves between cells, something impossible when a table is built from divs. On narrow screens, a wide table is wrapped in a container that scrolls sideways in a controlled way, or turned into a card list; what must never happen is the table forcing the whole page to shift. Dashboards follow the same principle: the most important number appears largest at the top, for example today's appointment count, with details below it. Every number card has a clear title and context, such as 'up 12 percent from yesterday', not a naked number without meaning. Color must not be the only status marker: a cancelled appointment is also labeled with the text 'Cancelled' besides being red, because some users do not distinguish colors well. On dashboards, provide shortcuts to the most frequent actions, such as adding an appointment or searching for a patient, and keep those actions in the same place on every page so users never hunt for buttons after switching screens.",
+     "Accessibility means the page can be used by everyone, including people who only use a keyboard or a screen reader. The simplest test: press the Tab key repeatedly and watch whether focus moves in a sensible order and is always clearly visible. The focus indicator must not be removed for beauty; a strong :focus-visible style is actually a sign of a professional website. Every action must use the right element: buttons use button, links use a, not a div with onclick, because a button can automatically be focused, pressed with Enter and Space, and is recognized by screen readers as a button. Text contrast against the background must be sufficient, generally at least 4.5 to 1 for normal text, so it stays readable in sunlight. ARIA attributes complement correct HTML rather than replacing it: aria-label for icon buttons without text, aria-live for announcing save results, and roles only where truly needed. The practical rule is that when a native HTML element already provides the behavior you need, use that element and do not rebuild it with divs and ARIA. Finally, involve a real user when possible: ask someone to complete the form using only a keyboard and listen for where they stop or get confused, because one simple observation session often finds problems the page author never noticed.",
+     "A good form flow can be followed step by step. First, the label is visible and connected: <label for=\"phone\">Phone number</label>. Second, the format hint stands on its own with id=\"phone-hint\" instead of hiding as a placeholder. Third, the field uses type=\"tel\", autocomplete=\"tel\", and inputmode=\"tel\" so the browser and phone keyboard help without forcing the wrong format. Fourth, aria-describedby=\"phone-hint phone-error\" connects the hint and error message to the field; make sure referenced ids really exist when the error is shown, and set aria-invalid to true only when the value is actually wrong. Fifth, when the user presses save and errors remain, do not erase what they typed. Show an error summary above the form, move focus to that summary or the first invalid field, and state the specific fix. Sixth, on success, announce the result through an aria-live=\"polite\" region such as “Appointment saved” and show the same confirmation visually. This order matters because keyboard users, screen reader users, and touch users experience the same event through different paths. Validation usually fits when a field is completed or on submit; scolding the user on every keystroke is normally disruptive, except for guidance such as password strength that truly needs live feedback. A common mistake is disabling the submit button without explaining why, leaving users unable to tell what is missing.",
+     "Choose structure according to how people read the data. A table fits when users compare rows and columns, such as finding the doctor for many patients today; give it a caption, th scope=\"col\", th scope=\"row\" when the patient name heads the row, and a real button inside the th for sortable columns, with aria-sort on the active header. A card list fits better when each appointment is read as one unit with its own main action, especially on phones. A dashboard is not merely many number cards: the main number, change context, then the path to details or action should appear in a clear order. Do not use a table only for layout, do not build a data table from divs, and do not open a modal without managing focus in, the Escape key, and focus returning to the opening button. Avoid positive tabindex because Tab order becomes hard to predict, and never remove the focus outline; replace it with a clear :focus-visible style. The link to earlier stages is direct: tokens guard contrast and spacing, responsive layout guards touch targets, and semantic HTML gives all of it names and roles. Oh, so accessibility is not an extra feature at the end, but the result of honest structure from the start. This stage's exercise checks that foundation: connected labels, aria-describedby and aria-invalid on the phone field, caption and scope=\"col\" on the table, a real button, and a :focus-visible style."
+    ]
+   },
+   "example": {
+    "title": {
+     "id": "Label, petunjuk, dan error yang terhubung",
+     "en": "Label, hint, and error connected together"
+    },
+    "code": "<label for=\"phone\">Nomor telepon</label>\n<p id=\"phone-hint\">Contoh: 081234567890</p>\n<input id=\"phone\" type=\"tel\" aria-describedby=\"phone-hint phone-error\"\n       [attr.aria-invalid]=\"phoneInvalid()\" />\n@if (phoneInvalid()) {\n  <p id=\"phone-error\" role=\"alert\">Nomor telepon harus 10-13 digit angka.</p>\n}",
+    "explain": {
+     "id": "for dan id menghubungkan label ke kolom; aria-describedby menghubungkan petunjuk dan error, sehingga pembaca layar membacakan semuanya sebagai satu kesatuan.",
+     "en": "for and id connect the label to the field; aria-describedby connects the hint and error, so screen readers announce them as one unit."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Placeholder dipakai sebagai pengganti label, lalu hilang saat mengetik",
+     "Div diberi onclick sebagai tombol sehingga keyboard tidak bisa memakainya",
+     "Status hanya dibedakan warna tanpa teks, misalnya merah berarti batal"
+    ],
+    "en": [
+     "Placeholder used instead of a label, then disappearing while typing",
+     "A div with onclick as a button so keyboards cannot use it",
+     "Status distinguished by color only without text, such as red meaning cancelled"
+    ]
+   },
+   "task": {
+    "id": "Tulis template form dan tabel janji yang aksesibel: label terhubung, aria-describedby dan aria-invalid pada kolom telepon, caption dan scope col pada tabel, tombol button asli, dan gaya :focus-visible.",
+    "en": "Write an accessible appointment form and table template: connected labels, aria-describedby and aria-invalid on the phone field, caption and scope col on the table, a real button element, and a :focus-visible style."
+   },
+   "starter": "<input placeholder=\"Nomor telepon\" />\n<div onclick=\"save()\">Simpan</div>\n<div class=\"row\"><span>Pasien</span><span>Dokter</span></div>",
+   "solution": "import { Component, signal } from '@angular/core';\n\n@Component({\n  selector: 'app-booking-form',\n  standalone: true,\n  template: `\n    <form (ngSubmit)=\"save()\">\n      <label for=\"patient-name\">Nama pasien</label>\n      <input id=\"patient-name\" name=\"patientName\" autocomplete=\"name\" required />\n\n      <label for=\"phone\">Nomor telepon</label>\n      <p id=\"phone-hint\">Contoh: 081234567890</p>\n      <input id=\"phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\"\n             aria-describedby=\"phone-hint phone-error\"\n             [attr.aria-invalid]=\"phoneInvalid()\" />\n      @if (phoneInvalid()) {\n        <p id=\"phone-error\" role=\"alert\">Nomor telepon harus 10-13 digit angka.</p>\n      }\n      <button type=\"submit\">Simpan janji temu</button>\n      <p aria-live=\"polite\">{{ status() }}</p>\n    </form>\n\n    <div class=\"table-wrap\">\n      <table>\n        <caption>Daftar janji temu hari ini</caption>\n        <thead>\n          <tr><th scope=\"col\">Pasien</th><th scope=\"col\">Dokter</th><th scope=\"col\">Status</th></tr>\n        </thead>\n        <tbody>\n          <tr><th scope=\"row\">Sari</th><td>dr. Budi</td><td>Batal</td></tr>\n        </tbody>\n      </table>\n    </div>` ,\n  styles: [`\n    :focus-visible { outline: 3px solid var(--color-accent, #0b6e4f); outline-offset: 2px; }\n    .table-wrap { overflow-x: auto; }\n    button { min-height: 44px; }\n  `]\n})\nexport class BookingFormComponent {\n  phoneInvalid = signal(false);\n  status = signal('');\n  save(): void { this.status.set('Janji temu tersimpan.'); }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Label terhubung ke kolom",
+      "en": "Label connected to its field"
+     },
+     "kind": "contains",
+     "pattern": "<label for=\"phone\">"
+    },
+    {
+     "label": {
+      "id": "Petunjuk dan error terhubung aria-describedby",
+      "en": "Hint and error linked with aria-describedby"
+     },
+     "kind": "contains",
+     "pattern": "aria-describedby=\"phone-hint phone-error\""
+    },
+    {
+     "label": {
+      "id": "Kolom error ditandai aria-invalid",
+      "en": "Invalid field marked aria-invalid"
+     },
+     "kind": "contains",
+     "pattern": "aria-invalid"
+    },
+    {
+     "label": {
+      "id": "Tabel punya caption",
+      "en": "Table has a caption"
+     },
+     "kind": "contains",
+     "pattern": "<caption>"
+    },
+    {
+     "label": {
+      "id": "Judul kolom memakai scope col",
+      "en": "Column headers use scope col"
+     },
+     "kind": "contains",
+     "pattern": "scope=\"col\""
+    },
+    {
+     "label": {
+      "id": "Indikator fokus terlihat",
+      "en": "Visible focus indicator"
+     },
+     "kind": "contains",
+     "pattern": ":focus-visible"
+    },
+    {
+     "label": {
+      "id": "Tidak ada div onclick",
+      "en": "No div onclick"
+     },
+     "kind": "notContains",
+     "pattern": "onclick"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Samakan nilai for pada label dengan id pada input.",
+     "aria-describedby berisi id petunjuk dan id pesan error.",
+     "Tombol asli button otomatis bisa dipakai keyboard; div onclick tidak."
+    ],
+    "en": [
+     "Match the label for value with the input id.",
+     "aria-describedby lists the hint id and the error message id.",
+     "A real button works with keyboards automatically; a div onclick does not."
+    ]
+   },
+   "versionNote": {
+    "id": "Sintaks @if memerlukan Angular 17; atribut ARIA dan elemen tabel adalah HTML standar yang bekerja di semua versi.",
+    "en": "The @if syntax needs Angular 17; ARIA attributes and table elements are standard HTML that work in every version."
+   }
+  },
+  {
+   "id": 105,
+   "title": {
+    "id": "Performa Web Praktis: Cepat Terasa, Cepat Terukur",
+    "en": "Practical Web Performance: Feels Fast, Measures Fast"
+   },
+   "minVersion": 17,
+   "type": "fix",
+   "xp": 150,
+   "minutes": 60,
+   "objectives": {
+    "id": [
+     "Mengecilkan gambar dan huruf supaya halaman cepat tampil",
+     "Menjaga bundle Angular ramping dengan lazy loading dan anggaran ukuran",
+     "Memakai caching dan membaca Core Web Vitals sebagai patokan"
+    ],
+    "en": [
+     "Shrink images and fonts so pages appear quickly",
+     "Keep the Angular bundle lean with lazy loading and a size budget",
+     "Use caching and read Core Web Vitals as the benchmark"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Website klinik yang lambat kehilangan pasien sebelum halaman selesai dibuka, terutama di HP dengan jaringan biasa. Penyebab terbesar biasanya gambar. Foto ruang klinik berukuran 4 MB yang ditampilkan selebar 400 piksel adalah pemborosan: kecilkan gambar ke ukuran tampilnya, simpan dalam format modern seperti WebP atau AVIF, dan sediakan beberapa ukuran lewat srcset supaya HP mengunduh versi kecil dan monitor besar versi tajam. Tulis width dan height pada img agar browser memesan ruang sejak awal dan teks tidak melompat saat gambar datang. Gambar di bawah layar pertama diberi loading lazy dan decoding async supaya tidak berebut jaringan dengan isi terpenting, sedangkan gambar utama di atas justru dimuat segera. Huruf web juga diatur: pakai font-display swap agar teks tampil dulu dengan huruf cadangan lalu berganti halus, muat hanya ketebalan yang benar-benar dipakai, dan pertimbangkan huruf sistem untuk teks isi karena nol unduhan. Dua langkah ini, gambar dan huruf, sering memangkas waktu tampil lebih banyak daripada optimasi kode yang rumit. Jangan lupa mengecilkan juga gambar yang diunggah pengguna atau admin melalui sistem, karena satu foto besar dari kamera ponsel yang lolos tanpa diproses dapat merusak kecepatan halaman yang sudah dioptimalkan dengan susah payah oleh seluruh tim pengembang.",
+     "Dari sisi Angular, musuh utamanya bundle yang gemuk: semua halaman dan library dimuat di awal padahal pengguna mungkin hanya membuka satu halaman. Obatnya lazy loading: route halaman dimuat dengan loadComponent atau loadChildren sehingga kodenya baru diunduh saat halaman itu dibuka. Impor library besar hanya bagian yang dipakai, karena tree shaking membuang kode yang tidak terpakai hanya bila impor ditulis spesifik. Periksa hasil build dan pasang anggaran ukuran, misalnya peringatan bila bundle awal melewati batas yang disepakati tim, supaya kegemukan ketahuan saat build, bukan setelah pengguna mengeluh. Component dengan change detection OnPush dan daftar panjang yang memakai track pada @for juga menjaga halaman tetap ringan saat data berubah. Ukur sebelum dan sesudah mengubah sesuatu: catat ukuran bundle dan waktu muat di jaringan lambat yang disimulasikan, lalu bandingkan. Optimasi tanpa angka mudah berubah menjadi tebakan yang menghabiskan waktu di tempat yang salah. Pantau ukuran bundle pada setiap rilis dan catat penyebab bila ukurannya melonjak, misalnya library baru yang besar, supaya keputusan menambah ketergantungan selalu disertai kesadaran akan biaya unduhan yang harus dibayar oleh setiap pengguna website di jaringan mereka. Dengan begitu setiap penambahan fitur tetap terukur biayanya bagi pengguna yang membuka halaman dari ponsel mereka.",
+     "Caching membuat kunjungan berikutnya jauh lebih cepat. File hasil build Angular namanya mengandung hash, misalnya main.abc123.js, sehingga aman diberi header Cache-Control immutable dengan umur panjang: isinya tidak akan berubah tanpa nama baru. File index.html sebaliknya harus selalu dicek ulang agar pengguna cepat menerima versi terbaru. Data API yang jarang berubah bisa disimpan sebentar di browser, tetapi data janji temu harus segar, jadi bedakan mana yang boleh disimpan dan mana yang tidak. Untuk menilai hasil akhirnya, pakai Core Web Vitals dari Google. LCP mengukur kapan isi utama tampil, targetnya di bawah 2,5 detik. INP mengukur seberapa cepat halaman menanggapi ketukan atau klik, targetnya di bawah 200 milidetik. CLS mengukur seberapa banyak tampilan melompat saat memuat, targetnya di bawah 0,1, dan inilah alasan width serta height gambar tadi penting. Jalankan Lighthouse atau PageSpeed Insights pada halaman nyata dengan jaringan dan perangkat kelas menengah, perbaiki angka terburuk dulu, lalu ukur lagi. Performa yang baik bukan proyek sekali jadi, melainkan kebiasaan memeriksa angka setiap rilis. Angka laboratorium dari Lighthouse perlu dilengkapi data pengguna nyata bila tersedia, karena perangkat dan jaringan pengunjung sebenarnya sering lebih lambat daripada komputer pengembang, dan keputusan optimasi terbaik lahir dari gabungan kedua sumber angka tersebut secara seimbang.",
+     "Kerja performa yang profesional selalu mulai dari pengukuran, bukan perasaan. Langkahnya: buka halaman nyata dalam mode mobile Lighthouse, catat LCP, INP, CLS, dan ukuran bundle awal; lihat waterfall jaringan untuk menemukan file terbesar yang menghalangi tampilan pertama; perbaiki satu penyebab terbesar; lalu ukur lagi dengan kondisi yang sama. Di Angular, pisahkan kode menurut route: export const routes = [{ path: 'appointments', loadComponent: () => import('./appointments.page').then(m => m.AppointmentsPage) }]; membuat halaman janji menjadi chunk terpisah yang baru diunduh saat dibuka. Untuk widget berat di bawah layar, misalnya peta atau grafik besar, blok @defer dapat menunda component sampai terlihat atau browser santai, asalkan placeholder-nya setinggi isi akhir agar layout tidak melompat. Tree shaking bekerja paling baik dengan impor bernama yang spesifik; mengimpor seluruh library utilitas hanya untuk satu fungsi kecil dapat menyeret banyak kode, terutama bila library itu punya side effect. Anggaran bundle di konfigurasi build mengubah kebiasaan baik menjadi pagar: build memberi peringatan atau gagal saat bundle awal melewati batas, sehingga penambahan library besar harus dibahas sebelum masuk. Catat juga perangkat uji yang masuk akal, misalnya HP kelas menengah dan jaringan 4G lambat, karena laptop pengembang yang cepat menyembunyikan masalah yang dirasakan pasien.",
+     "Setiap teknik punya tempat dan batasnya. Lazy loading cocok untuk halaman admin, laporan, dan editor yang jarang dibuka; ia kurang cocok untuk isi pertama yang langsung terlihat karena perjalanan jaringan tambahan justru dapat memperlambat LCP. Bila halaman berikutnya sangat mungkin dibuka, preloading selektif setelah halaman utama tenang bisa membantu, tetapi jangan mengunduh semua route di HP dengan kuota terbatas. Gambar utama di atas layar sebaiknya tidak lazy; beri ukuran tepat, format modern, dan fetchpriority=\"high\" bila memang itu elemen LCP, sedangkan gambar di bawah layar memakai loading=\"lazy\". Cache panjang hanya untuk aset ber-hash; index.html memakai no-cache agar rilis baru cepat terlihat, dan data janji yang berubah harus diambil segar atau divalidasi ulang, bukan disimpan lama demi terlihat cepat. Kesalahan klasik adalah menghemat beberapa kilobyte JavaScript sambil membiarkan foto 4 MB, memuat lima ketebalan font untuk dua gaya teks, atau memasang loading lazy pada semua gambar termasuk gambar utama. Hubungannya dengan stage lain nyata: srcset adalah responsif untuk jaringan, width dan height menjaga aksesibilitas visual dari lompatan layout, dan token font yang disiplin mencegah unduhan huruf berlebihan. Oh ternyata cepat bukan berarti semua ditunda, melainkan yang penting didahulukan dan yang belum perlu tidak ikut berebut jalan. Latihan stage ini merangkum prioritas itu: WebP dengan srcset, loading lazy dan decoding async pada gambar bawah, font-display swap, route loadComponent, cache immutable untuk file ber-hash, dan loading eager yang salah dibuang."
+    ],
+    "en": [
+     "A slow clinic website loses patients before the page even finishes opening, especially on phones with ordinary networks. The biggest cause is usually images. A 4 MB photo of the clinic room displayed 400 pixels wide is waste: resize images to their display size, save them in modern formats such as WebP or AVIF, and provide several sizes through srcset so phones download the small version and large monitors the sharp one. Write width and height on img so the browser reserves space from the start and text does not jump when the image arrives. Images below the first screen get loading lazy and decoding async so they do not fight the most important content for the network, while the main hero image loads immediately. Web fonts are managed too: use font-display swap so text appears first in a fallback font and then swaps smoothly, load only the weights actually used, and consider system fonts for body text because they cost zero downloads. These two steps, images and fonts, often cut display time more than complicated code optimization. Do not forget to shrink images uploaded by users or admins through the system as well, because one large phone camera photo slipping through unprocessed can ruin the speed of a page the whole development team optimized with great effort.",
+     "On the Angular side, the main enemy is a fat bundle: every page and library loaded up front even though the user may only open one page. The cure is lazy loading: page routes load with loadComponent or loadChildren so their code downloads only when that page is opened. Import only the parts of large libraries that are used, because tree shaking removes unused code only when imports are written specifically. Inspect the build output and set a size budget, for example a warning when the initial bundle passes a limit the team agreed on, so bloat is caught at build time instead of after users complain. Components with OnPush change detection and long lists using track in @for also keep pages light when data changes. Measure before and after changing anything: record bundle size and load time on a simulated slow network, then compare. Optimization without numbers easily becomes guessing that spends time in the wrong place. Watch the bundle size at every release and record the cause when it jumps, for example a large new library, so decisions to add dependencies always come with awareness of the download cost every website user pays on their network.",
+     "Caching makes repeat visits much faster. Angular build files have hashes in their names, for example main.abc123.js, so they can safely receive a long-lived Cache-Control immutable header: their content will never change without a new name. The index.html file, by contrast, must always be rechecked so users quickly receive the newest version. API data that rarely changes can be stored briefly in the browser, but appointment data must stay fresh, so distinguish what may be stored from what may not. To judge the final result, use Google's Core Web Vitals. LCP measures when the main content appears, with a target under 2.5 seconds. INP measures how quickly the page responds to taps or clicks, with a target under 200 milliseconds. CLS measures how much the layout jumps while loading, with a target under 0.1, which is exactly why image width and height mattered earlier. Run Lighthouse or PageSpeed Insights on real pages with a mid-range device and network, fix the worst number first, then measure again. Good performance is not a one-time project, but the habit of checking the numbers at every release. Laboratory numbers from Lighthouse should be complemented by real user data when available, because actual visitor devices and networks are often slower than developer computers, and the best optimization decisions come from balancing both sources of numbers together.",
+     "Professional performance work always starts with measurement, not feelings. The steps are: open the real page in mobile Lighthouse, record LCP, INP, CLS, and initial bundle size; inspect the network waterfall for the largest file blocking the first view; fix the single biggest cause; then measure again under the same conditions. In Angular, split code by route: export const routes = [{ path: 'appointments', loadComponent: () => import('./appointments.page').then(m => m.AppointmentsPage) }]; turns the appointments page into a separate chunk downloaded only when opened. For a heavy below-the-fold widget, such as a map or large chart, an @defer block can delay the component until it becomes visible or the browser is idle, provided its placeholder matches the final height so the layout does not jump. Tree shaking works best with specific named imports; importing an entire utility library for one small function can drag in much code, especially when that library has side effects. A bundle budget in the build configuration turns a good habit into a fence: the build warns or fails when the initial bundle crosses the limit, so adding a large library must be discussed before it lands. Also record a realistic test device, such as a mid-range phone on slow 4G, because a fast developer laptop hides problems patients actually feel.",
+     "Every technique has a place and a limit. Lazy loading fits admin pages, reports, and editors that open rarely; it fits poorly for first-screen content because the extra network trip can actually slow LCP. When the next page is very likely, selective preloading after the main page settles can help, but do not download every route on a phone with limited data. The main above-the-fold image should not be lazy; give it the right size, a modern format, and fetchpriority=\"high\" when it truly is the LCP element, while below-the-fold images use loading=\"lazy\". Long caching belongs only to hashed assets; index.html uses no-cache so new releases appear quickly, and changing appointment data must be fetched fresh or revalidated, not stored for a long time just to look fast. Classic mistakes are saving a few kilobytes of JavaScript while leaving a 4 MB photo, loading five font weights for two text styles, or putting loading lazy on every image including the hero. The connection to other stages is real: srcset is responsiveness for the network, width and height protect readers from layout jumps, and disciplined font tokens prevent excessive font downloads. Oh, so fast does not mean delaying everything; it means putting what matters first and keeping what is not yet needed out of the way. This stage's exercise summarizes those priorities: WebP with srcset, lazy loading and async decoding below the fold, font-display swap, a loadComponent route, immutable caching for hashed files, and removal of misplaced eager loading."
+    ]
+   },
+   "example": {
+    "title": {
+     "id": "Gambar hemat dan route malas",
+     "en": "Frugal images and a lazy route"
+    },
+    "code": "<img src=\"clinic-800.webp\"\n     srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n     sizes=\"(max-width: 640px) 100vw, 800px\"\n     width=\"800\" height=\"450\" loading=\"lazy\" decoding=\"async\"\n     alt=\"Ruang tunggu klinik\" />\n\nexport const routes = [{\n  path: 'appointments',\n  loadComponent: () => import('./appointments.page')\n    .then(m => m.AppointmentsPage)\n}];",
+    "explain": {
+     "id": "srcset membuat HP mengunduh gambar kecil, width dan height mencegah lompatan layout, dan loadComponent menunda kode halaman sampai dibuka.",
+     "en": "srcset lets phones download the small image, width and height prevent layout jumps, and loadComponent delays page code until it is opened."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Gambar raksasa dimuat eager padahal letaknya jauh di bawah layar",
+     "Semua route dimuat di awal sehingga bundle awal gemuk",
+     "Cache umur panjang dipasang pada index.html sehingga pengguna terjebak versi lama"
+    ],
+    "en": [
+     "Huge images loaded eagerly even though they sit far below the screen",
+     "All routes loaded up front so the initial bundle is fat",
+     "Long-lived caching on index.html trapping users on an old version"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki halaman klinik: gambar WebP dengan srcset, loading lazy dan decoding async, font-display swap, route loadComponent, dan header cache immutable untuk file ber-hash. Hilangkan loading eager.",
+    "en": "Fix the clinic page: WebP image with srcset, lazy loading and async decoding, font-display swap, a loadComponent route, and an immutable cache header for hashed files. Remove eager loading."
+   },
+   "starter": "<img src=\"clinic-huge.png\" loading=\"eager\" />\nimport { AppointmentsPage } from './appointments.page';\nexport const routes = [{ path: 'appointments', component: AppointmentsPage }];",
+   "solution": "export const clinicImage = `\n  <img src=\"clinic-800.webp\"\n       srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n       sizes=\"(max-width: 640px) 100vw, 800px\"\n       width=\"800\" height=\"450\"\n       loading=\"lazy\" decoding=\"async\"\n       alt=\"Ruang tunggu klinik\" />`;\n\nexport const fontCss = `\n  @font-face {\n    font-family: 'Inter';\n    src: url('/fonts/inter-var.woff2') format('woff2');\n    font-display: swap;\n  }`;\n\nexport const routes = [{\n  path: 'appointments',\n  loadComponent: () => import('./appointments.page')\n    .then(m => m.AppointmentsPage)\n}];\n\nexport const cacheHeaders = {\n  hashedAssets: 'public, max-age=31536000, immutable',\n  indexHtml: 'no-cache'\n};\n\nexport const performanceBudget = {\n  initialBundleKb: 500,\n  lcpSeconds: 2.5,\n  inpMilliseconds: 200,\n  cls: 0.1\n};",
+   "checks": [
+    {
+     "label": {
+      "id": "Gambar memakai srcset",
+      "en": "Image uses srcset"
+     },
+     "kind": "contains",
+     "pattern": "srcset="
+    },
+    {
+     "label": {
+      "id": "Gambar bawah layar loading lazy",
+      "en": "Below-screen image loads lazily"
+     },
+     "kind": "contains",
+     "pattern": "loading=\"lazy\""
+    },
+    {
+     "label": {
+      "id": "Decoding async",
+      "en": "Async decoding"
+     },
+     "kind": "contains",
+     "pattern": "decoding=\"async\""
+    },
+    {
+     "label": {
+      "id": "Huruf font-display swap",
+      "en": "Font uses font-display swap"
+     },
+     "kind": "contains",
+     "pattern": "font-display: swap"
+    },
+    {
+     "label": {
+      "id": "Route dimuat malas",
+      "en": "Route is lazy loaded"
+     },
+     "kind": "contains",
+     "pattern": "loadComponent"
+    },
+    {
+     "label": {
+      "id": "Cache immutable untuk aset ber-hash",
+      "en": "Immutable cache for hashed assets"
+     },
+     "kind": "contains",
+     "pattern": "immutable"
+    },
+    {
+     "label": {
+      "id": "Tidak ada loading eager",
+      "en": "No eager loading"
+     },
+     "kind": "notContains",
+     "pattern": "loading=\"eager\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "srcset plus sizes membuat browser memilih ukuran gambar yang pas.",
+     "loadComponent menunda unduhan kode halaman sampai route dibuka.",
+     "File ber-hash aman di-cache lama dengan immutable; index.html jangan."
+    ],
+    "en": [
+     "srcset plus sizes let the browser pick the right image size.",
+     "loadComponent delays downloading page code until the route opens.",
+     "Hashed files are safe to cache long with immutable; index.html is not."
+    ]
+   },
+   "versionNote": {
+    "id": "loadComponent untuk route standalone tersedia sejak Angular 14; srcset, font-display, dan header cache adalah standar web di semua versi.",
+    "en": "loadComponent for standalone routes exists since Angular 14; srcset, font-display, and cache headers are web standards in every version."
+   }
+  },
+  {
+   "id": 106,
+   "title": {
+    "id": "BOSS: Terbitkan Library dan Halaman Demo Profesional",
+    "en": "BOSS: Publish the Library and a Professional Demo Page"
+   },
+   "minVersion": 17,
+   "type": "boss",
+   "xp": 400,
+   "minutes": 120,
+   "objectives": {
+    "id": [
+     "Menerbitkan library appointment-list dengan versi dan catatan rilis yang benar",
+     "Membuat halaman demo yang responsif, aksesibel, dan cepat",
+     "Menguji package terbit di aplikasi bersih sebelum mengumumkan rilis"
+    ],
+    "en": [
+     "Publish the appointment-list library with a correct version and release notes",
+     "Build a demo page that is responsive, accessible, and fast",
+     "Test the published package in a clean app before announcing the release"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Boss terakhir ini menggabungkan semua yang sudah dipelajari menjadi satu rilis nyata. Mulailah dari library appointment-list: pastikan component menerima data lewat input, hanya API publik yang diekspor dari public-api, dan peerDependencies menyebut rentang Angular yang benar-benar sudah diuji. Jalankan pengujian library, lalu ng build appointment-list dan periksa isi folder dist: package.json dengan nama dan versi yang benar, file deklarasi tipe, dan tidak ada file rahasia yang ikut terbawa. Tentukan nomor versi dengan jujur mengikuti semver. Perbaikan kecil yang tidak mengubah cara pakai menaikkan PATCH, fitur baru yang cocok dengan cara lama menaikkan MINOR, dan perubahan yang memaksa pemakai mengubah kode menaikkan MAJOR disertai panduan migrasi. Tulis catatan rilis singkat yang menyebut apa yang berubah, apa yang harus dilakukan pemakai, dan versi Angular yang didukung. Terbitkan ke npm atau private registry perusahaan dari folder dist, lalu beri tag versi yang sama pada repositori kode supaya rilis bisa dilacak kembali kapan pun ada pertanyaan. Catat juga keputusan penting selama rilis, seperti alasan memilih nomor versi dan rentang Angular yang didukung, di catatan rilis atau dokumen tim, supaya enam bulan kemudian tidak ada yang perlu menebak mengapa versi tersebut diterbitkan dengan cara seperti itu.",
+     "Halaman demo adalah etalase library, jadi ia harus membuktikan standar profesional yang dijanjikan. Demo memasang package yang baru terbit, bukan mengimpor kode sumber langsung, supaya yang terlihat adalah pengalaman pemakai sebenarnya. Layout-nya responsif: daftar janji menjadi satu kolom di HP dan beberapa kolom di layar lebar memakai grid auto-fit, tanpa scroll horizontal, dengan tombol minimal 44 piksel. Tampilan memakai token design system yang sama dengan library, skala huruf dan spasi yang teratur, sehingga demo dan component terasa satu produk. Form contoh di demo punya label terhubung, petunjuk, pesan error yang jelas, dan indikator fokus yang terlihat; tabel contoh punya caption dan judul kolom scope col. Gambar demo memakai format modern dengan srcset dan loading lazy, route demo dimuat malas, dan Core Web Vitals diperiksa dengan Lighthouse sebelum rilis diumumkan. Demo yang lambat atau tidak aksesibel akan membuat orang meragukan library-nya, seberapa pun bagus kodenya. Minta satu rekan yang tidak ikut menulis library untuk mencoba halaman demo dan mengikuti README dari awal sampai akhir, karena mata segar menemukan langkah yang terlewat jauh lebih cepat daripada penulis yang sudah hafal urutan pengerjaannya sendiri di luar kepala.",
+     "Langkah terakhir adalah pengujian dari sudut pandang orang asing. Buat aplikasi Angular bersih yang belum pernah melihat library ini, pasang package dari registry dengan npm install, impor component-nya mengikuti README persis seperti tertulis, dan tampilkan data janji contoh. Bila langkah di README ada yang meleset, perbaiki README sebelum mengumumkan, karena dokumentasi yang salah adalah bug yang dialami semua pemakai baru. Periksa juga bahwa aplikasi bersih itu tetap bisa dibangun untuk produksi dan ukuran bundle-nya masuk akal. Siapkan rencana mundur: bila rilis bermasalah, versi sebelumnya tetap tersedia di registry dan pemakai bisa kembali dengan memasang nomor versi lama, jadi jangan pernah menghapus versi yang sudah terbit. Umumkan rilis dengan menyebut versi, perubahan penting, dan tautan demo. Selesai: satu component yang dibuat sekali kini hidup sebagai package berversi, dipakai website lain, dan dibuktikan oleh halaman demo yang responsif, aksesibel, dan cepat. Itulah tanda website dan library yang benar-benar profesional. Setelah rilis diumumkan, pantau laporan masalah pada hari-hari pertama dan jawab dengan cepat, sebab kepercayaan pemakai dibangun bukan hanya oleh kode yang bagus, melainkan juga oleh respons yang jelas saat mereka menemukan kendala di website mereka sendiri.",
+     "Anggap rilis sebagai runbook, yaitu urutan kerja yang bisa diulang orang lain. Pertama, bekukan API publik: input, output, selector, dan tipe Appointment tidak berubah diam-diam. Kedua, jalankan tes library dan build produksi demo. Ketiga, tentukan versi dari perubahan nyata; demo pada stage ini memakai 1.1.0, artinya ada fitur baru yang masih cocok untuk pemakai 1.0.0. Keempat, tulis changelog singkat berisi fitur, perbaikan, perubahan mematahkan bila ada, dan rentang Angular yang didukung. Kelima, jalankan ng build appointment-list, periksa dist, buat tarball dengan npm pack, lalu pasang tarball itu ke aplikasi bersih. Keenam, setelah publish ke registry, ubah demo agar memasang versi persis dari registry, misalnya npm install @klinik/appointment-list@1.1.0, bukan path folder lokal dan bukan alias TypeScript ke kode sumber. Ketujuh, impor seperti pemakai: import { AppointmentListComponent } from '@klinik/appointment-list'; lalu tampilkan <app-appointment-list [appointments]=\"items()\" /> dengan data kosong, satu data, dan nama sangat panjang. Terakhir, beri tag Git v1.1.0 yang sama dengan versi package dan simpan tautan demo serta catatan rilis. Bila versi bermasalah, jalan mundurnya adalah memasang versi lama yang masih ada atau menandai versi buruk sebagai deprecated dengan pesan jelas; menghapus versi terbit membuat pemakai yang menguncinya ikut rusak.",
+     "Definisi selesai untuk boss ini bukan “npm publish berhasil”, melainkan bukti dari beberapa sudut. Dari sudut pemakai baru, README bisa disalin-tempel di aplikasi bersih tanpa langkah rahasia dan tanpa konflik peerDependencies. Dari sudut pasien di HP, demo satu kolom pada lebar sekitar 360 piksel, tidak ada scroll samping, tombol minimal 44 piksel, dan gambar tidak membuat teks melompat. Dari sudut keyboard dan pembaca layar, label telepon terhubung, aria-describedby menunjuk petunjuk yang ada, fokus terlihat, dan daftar janji terbaca sebagai daftar. Dari sudut performa, gambar memakai srcset serta loading lazy, route tidak menyeret semua kode di awal, dan Lighthouse mobile tidak menunjukkan LCP atau CLS yang memalukan. Registry publik cocok untuk library yang memang boleh dipakai siapa pun; private registry cocok untuk component perusahaan, data internal, atau desain yang belum boleh keluar. Monorepo tetap berguna selama pengembangan, tetapi demo rilis tidak boleh mengimpor lewat path mapping sumber karena itu menyembunyikan kesalahan package. Kesalahan boss yang paling mahal adalah versi package, tag Git, changelog, dan demo menyebut angka berbeda, sehingga tidak ada yang tahu kode mana yang sebenarnya terbit. Oh ternyata menerbitkan library adalah menggabungkan kontrak kode, bukti visual, aksesibilitas, performa, dan kemampuan mundur dalam satu keputusan versi. Latihan terakhir meminta gabungan itu dalam satu jawaban: component app-appointment-list, peerDependencies dan semver, grid demo responsif dengan media query, token spasi, form berlabel dengan aria-describedby, gambar loading lazy, dan tidak ada lebar tetap 1200px."
+    ],
+    "en": [
+     "This final boss combines everything learned so far into one real release. Start with the appointment-list library: make sure the component receives data through inputs, only the public API is exported from public-api, and peerDependencies state the Angular range that was actually tested. Run the library tests, then ng build appointment-list and inspect the dist folder: a package.json with the correct name and version, type declaration files, and no secret files accidentally included. Choose the version number honestly following semver. A small fix that does not change usage bumps PATCH, a new feature compatible with the old way bumps MINOR, and a change forcing consumers to change code bumps MAJOR together with a migration guide. Write short release notes stating what changed, what consumers must do, and which Angular versions are supported. Publish to npm or the company private registry from the dist folder, then tag the same version in the code repository so the release can be traced back whenever questions arise. Also record important release decisions, such as why this version number was chosen and which Angular range is supported, in the release notes or team documents, so six months later nobody must guess why the release happened that way.",
+     "The demo page is the library's shop window, so it must prove the professional standard being promised. The demo installs the newly published package instead of importing source code directly, so what visitors see is the real consumer experience. Its layout is responsive: the appointment list becomes one column on phones and several columns on wide screens using an auto-fit grid, with no horizontal scrolling and buttons of at least 44 pixels. The look uses the same design system tokens as the library, with a regular type and spacing scale, so demo and component feel like one product. The example form in the demo has connected labels, hints, clear error messages, and a visible focus indicator; the example table has a caption and scope col column headers. Demo images use a modern format with srcset and lazy loading, the demo route is lazy loaded, and Core Web Vitals are checked with Lighthouse before the release is announced. A slow or inaccessible demo makes people doubt the library, no matter how good its code is. Ask a colleague who did not write the library to try the demo page and follow the README from start to finish, because fresh eyes find skipped steps far faster than the author who already knows the whole sequence by heart.",
+     "The last step is testing from a stranger's point of view. Create a clean Angular application that has never seen this library, install the package from the registry with npm install, import the component following the README exactly as written, and display sample appointment data. If any README step is off, fix the README before announcing, because wrong documentation is a bug every new consumer experiences. Also verify that the clean application still builds for production and its bundle size is reasonable. Prepare a rollback plan: if the release has problems, the previous version stays available in the registry and consumers can go back by installing the old version number, so never delete a version that has been published. Announce the release with the version, the important changes, and a link to the demo. Done: one component built once now lives as a versioned package, used by other websites, and proven by a demo page that is responsive, accessible, and fast. That is the mark of a truly professional website and library. After the release is announced, watch issue reports during the first days and respond quickly, because consumer trust is built not only by good code, but also by clear responses when they hit problems on their own websites.",
+     "Treat the release as a runbook, a work sequence someone else can repeat. First, freeze the public API: inputs, outputs, selector, and the Appointment type do not change silently. Second, run the library tests and a production build of the demo. Third, choose the version from the actual change; this stage's demo uses 1.1.0, meaning a new feature that remains compatible for 1.0.0 consumers. Fourth, write a short changelog covering features, fixes, any breaking changes, and the supported Angular range. Fifth, run ng build appointment-list, inspect dist, create a tarball with npm pack, and install that tarball into a clean application. Sixth, after publishing to the registry, make the demo install the exact registry version, for example npm install @klinik/appointment-list@1.1.0, not a local folder path and not a TypeScript alias to source code. Seventh, import as a consumer would: import { AppointmentListComponent } from '@klinik/appointment-list'; then render <app-appointment-list [appointments]=\"items()\" /> with empty data, one appointment, and a very long name. Finally, tag Git v1.1.0 to match the package version and store the demo link and release notes. If a version is faulty, the rollback path is installing the previous version that still exists or marking the bad version deprecated with a clear message; deleting a published version breaks consumers who pinned it.",
+     "The definition of done for this boss is not “npm publish succeeded”, but evidence from several angles. From a new consumer's angle, the README can be copied into a clean application with no secret steps and no peerDependencies conflict. From a patient's phone angle, the demo is one column around 360 pixels, has no sideways scrolling, buttons are at least 44 pixels, and images do not make text jump. From a keyboard and screen reader angle, the phone label is connected, aria-describedby points to an existing hint, focus is visible, and the appointment list reads as a list. From a performance angle, images use srcset and lazy loading, routes do not drag all code up front, and mobile Lighthouse shows no embarrassing LCP or CLS. A public registry fits a library anyone may use; a private registry fits company components, internal data, or designs that must not leave yet. A monorepo remains useful during development, but the release demo must not import through source path mapping because that hides packaging mistakes. The most expensive boss mistake is package version, Git tag, changelog, and demo naming different numbers, so nobody knows which code actually shipped. Oh, so publishing a library combines a code contract, visual proof, accessibility, performance, and rollback ability into one version decision. The final exercise asks for that combination in one answer: the app-appointment-list component, peerDependencies and semver, a responsive demo grid with a media query, spacing tokens, a labeled form with aria-describedby, a lazy-loaded image, and no fixed 1200px width."
+    ]
+   },
+   "example": {
+    "title": {
+     "id": "Demo memasang package terbit, bukan kode sumber",
+     "en": "The demo installs the published package, not source code"
+    },
+    "code": "// Di aplikasi demo yang bersih:\n// npm install @klinik/appointment-list@1.1.0\nimport { AppointmentListComponent } from '@klinik/appointment-list';\n\n@Component({\n  standalone: true,\n  imports: [AppointmentListComponent],\n  template: '<app-appointment-list [appointments]=\"items\" />'\n})\nexport class DemoPage { items = []; }",
+    "explain": {
+     "id": "Demo yang mengimpor dari nama package membuktikan pengalaman pemakai sebenarnya, termasuk bahwa hasil build dan public-api benar-benar bekerja.",
+     "en": "A demo importing from the package name proves the real consumer experience, including that the build output and public-api truly work."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Demo mengimpor kode sumber langsung sehingga package rusak tidak ketahuan",
+     "Versi dinaikkan asal-asalan tanpa mengikuti semver dan tanpa catatan rilis",
+     "Menghapus versi lama dari registry sehingga pemakai tidak bisa mundur saat ada masalah"
+    ],
+    "en": [
+     "The demo imports source code directly so a broken package goes unnoticed",
+     "Version bumped carelessly without semver and without release notes",
+     "Deleting old versions from the registry so consumers cannot roll back when problems appear"
+    ]
+   },
+   "task": {
+    "id": "Gabungkan semuanya: component library app-appointment-list dengan peerDependencies dan versi semver, halaman demo grid responsif dengan media query, token spasi, form berlabel dengan aria-describedby, gambar loading lazy, dan tanpa lebar tetap 1200px.",
+    "en": "Combine everything: the app-appointment-list library component with peerDependencies and a semver version, a responsive grid demo page with a media query, spacing tokens, a labeled form with aria-describedby, a lazy-loaded image, and no fixed 1200px width."
+   },
+   "starter": "<div style=\"width: 1200px\">\n  <input placeholder=\"Nomor telepon\" />\n  <img src=\"clinic-huge.png\" loading=\"eager\" />\n</div>",
+   "solution": "import { Component, input, signal } from '@angular/core';\n\nexport interface Appointment {\n  id: string;\n  patientName: string;\n  doctorName: string;\n  startsAt: string;\n}\n\nexport const packageConfig = {\n  name: '@klinik/appointment-list',\n  version: '1.1.0',\n  peerDependencies: { '@angular/core': '^17.0.0', '@angular/common': '^17.0.0' }\n};\n\n@Component({\n  selector: 'app-appointment-list',\n  standalone: true,\n  template: `\n    <ul class=\"cards\">\n      @for (item of appointments(); track item.id) {\n        <li class=\"card\">\n          <strong>{{ item.patientName }}</strong>\n          <span>{{ item.doctorName }} - {{ item.startsAt }}</span>\n        </li>\n      } @empty {\n        <li>Belum ada janji temu.</li>\n      }\n    </ul>` ,\n  styles: [`\n    :root { --space-4: 1rem; --color-text: #17202a; --color-accent: #0b6e4f; }\n    .cards {\n      display: grid; gap: var(--space-4); padding: 0; list-style: none;\n      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));\n    }\n    .card { padding: var(--space-4); color: var(--color-text); }\n    @media (max-width: 640px) { .card { padding: 0.75rem; } }\n  `]\n})\nexport class AppointmentListComponent {\n  appointments = input.required<Appointment[]>();\n}\n\n@Component({\n  selector: 'app-library-demo',\n  standalone: true,\n  imports: [AppointmentListComponent],\n  template: `\n    <main class=\"demo\">\n      <h1>Demo appointment-list 1.1.0</h1>\n      <img src=\"clinic-800.webp\" srcset=\"clinic-400.webp 400w, clinic-800.webp 800w\"\n           width=\"800\" height=\"450\" loading=\"lazy\" decoding=\"async\"\n           alt=\"Ruang tunggu klinik\" />\n      <label for=\"demo-phone\">Nomor telepon</label>\n      <p id=\"demo-phone-hint\">Contoh: 081234567890</p>\n      <input id=\"demo-phone\" type=\"tel\"\n             aria-describedby=\"demo-phone-hint\"\n             [attr.aria-invalid]=\"phoneInvalid()\" />\n      <app-appointment-list [appointments]=\"items()\" />\n      <button type=\"button\">Simpan janji temu</button>\n    </main>` ,\n  styles: [`\n    .demo { max-width: 72rem; margin: 0 auto; padding: 1rem; line-height: 1.5; }\n    .demo img { max-width: 100%; height: auto; }\n    button { min-height: 44px; }\n    :focus-visible { outline: 3px solid #0b6e4f; outline-offset: 2px; }\n  `]\n})\nexport class LibraryDemoPage {\n  items = signal<Appointment[]>([]);\n  phoneInvalid = signal(false);\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Selector library app-appointment-list",
+      "en": "Library selector app-appointment-list"
+     },
+     "kind": "contains",
+     "pattern": "selector: 'app-appointment-list'"
+    },
+    {
+     "label": {
+      "id": "Ada peerDependencies dan versi semver",
+      "en": "peerDependencies and semver version present"
+     },
+     "kind": "regex",
+     "pattern": "peerDependencies[\\s\\S]*version|'1\\.1\\.0'"
+    },
+    {
+     "label": {
+      "id": "Grid demo responsif auto-fit",
+      "en": "Responsive auto-fit demo grid"
+     },
+     "kind": "contains",
+     "pattern": "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))"
+    },
+    {
+     "label": {
+      "id": "Ada media query layar kecil",
+      "en": "Small-screen media query present"
+     },
+     "kind": "contains",
+     "pattern": "@media (max-width: 640px)"
+    },
+    {
+     "label": {
+      "id": "Form demo aksesibel aria-describedby",
+      "en": "Accessible demo form with aria-describedby"
+     },
+     "kind": "contains",
+     "pattern": "aria-describedby=\"demo-phone-hint\""
+    },
+    {
+     "label": {
+      "id": "Gambar demo loading lazy",
+      "en": "Demo image loads lazily"
+     },
+     "kind": "contains",
+     "pattern": "loading=\"lazy\""
+    },
+    {
+     "label": {
+      "id": "Tidak ada lebar tetap 1200px",
+      "en": "No fixed 1200px width"
+     },
+     "kind": "notContains",
+     "pattern": "width: 1200px"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Susun dari stage sebelumnya: library 101, grid 102, token 103, form 104, gambar 105.",
+     "Demo mengimpor component dari package, lalu menampilkan data contoh.",
+     "Periksa tidak ada lebar tetap besar yang memaksa scroll horizontal."
+    ],
+    "en": [
+     "Assemble from earlier stages: library 101, grid 102, tokens 103, form 104, images 105.",
+     "The demo imports the component from the package and shows sample data.",
+     "Check there is no large fixed width forcing horizontal scrolling."
+    ]
+   },
+   "versionNote": {
+    "id": "Standalone component, input(), dan @for memerlukan Angular 17; peerDependencies library harus menyebut rentang versi yang benar-benar diuji.",
+    "en": "Standalone components, input(), and @for need Angular 17; the library peerDependencies must state the version range actually tested."
+   }
+  },
+  {
+   "id": 107,
+   "title": {
+    "id": "Angular 22: Signal Forms, OnPush, Zoneless, Aria, dan Resource",
+    "en": "Angular 22: Signal Forms, OnPush, Zoneless, Aria, and Resource"
+   },
+   "minVersion": 22,
+   "type": "complete",
+   "xp": 250,
+   "minutes": 90,
+   "objectives": {
+    "id": [
+     "Memigrasikan form janji dari Reactive Forms ke Signal Forms stabil Angular 22 dengan schema, field state, dan submission yang benar",
+     "Menjelaskan OnPush sebagai default v22, Eager sebagai jalan keluar terbatas, dan zoneless sebagai default aplikasi baru sejak v21",
+     "Memakai Angular Aria headless dan resource untuk pola aksesibel serta data async yang punya status loading, error, dan reload",
+     "Menyusun migrasi bertahap dari Angular 21/reactive forms tanpa menulis ulang seluruh aplikasi sekaligus"
+    ],
+    "en": [
+     "Migrate an appointment form from Reactive Forms to stable Angular 22 Signal Forms with schema, field state, and correct submission",
+     "Explain OnPush as the v22 default, Eager as a limited escape hatch, and zoneless as the new-application default since v21",
+     "Use headless Angular Aria and resource for accessible patterns and async data with loading, error, and reload states",
+     "Plan a gradual migration from Angular 21 and reactive forms without rewriting the whole application at once"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Bayangkan aplikasi klinik yang kemarin masih Angular 21: form janji memakai Reactive Forms, beberapa component mengandalkan ZoneJS untuk menyegarkan tampilan setelah setTimeout atau subscribe, dan strategi change detection lama masih ditulis ChangeDetectionStrategy.Default. Angular 22 stabil sejak 3 Juni 2026 mengubah beberapa bawaan penting. Signal Forms, Angular Aria, dan resource atau asynchronous signals kini stabil untuk produksi, bukan lagi sekadar percobaan. Zoneless sudah menjadi default aplikasi baru sejak Angular 21, artinya ZoneJS tidak lagi menjadi penambal utama yang menebak kapan tampilan harus diperbarui. Di Angular 22, OnPush menjadi default change detection, sedangkan nama Default diganti menjadi Eager agar maksudnya jujur: component itu minta diperiksa lebih rajin. Perubahan ini bukan perintah menulis ulang semua kode dalam semalam. Urutan profesionalnya bertahap: naikkan versi satu mayor pada satu waktu, jalankan migrasi dan tes, audit tempat yang mengubah state tanpa memberi tahu Angular, lalu migrasikan satu form yang batasnya jelas. Cocok dimulai dari form janji karena model, validasi, error, dan tombol simpan terlihat dalam satu layar. Kurang cocok memulai dari form raksasa berisi banyak subform lama dan validator khusus yang belum ada tesnya; di sana risiko regresi lebih besar daripada manfaatnya. Istilah stabil juga perlu dibaca tepat: API boleh dipakai produksi dan dijaga kompatibilitasnya, tetapi tetap harus diuji terhadap library pihak ketiga dan rentang peerDependencies proyek kita.",
+     "Signal Forms membalik cara berpikir form: model data adalah signal, lalu form() membuat field tree yang bentuknya mengikuti model. Contoh intinya: model = signal({ patientName: '', phone: '', doctorId: '' }); bookingForm = form(this.model, (path) => { required(path.patientName, { message: 'Nama pasien wajib diisi' }); required(path.phone); pattern(path.phone, /^[0-9]{10,13}$/, { message: 'Nomor telepon harus 10-13 digit angka' }); }, { submission: { action: async (field) => { await this.save(field().value()); } } });. Di template, <form [formRoot]=\"bookingForm\"> menangani novalidate, mencegah submit bawaan browser, dan menjalankan alur submit; tiap kolom diikat dengan [formField]=\"bookingForm.phone\". Keadaan kolom dibaca sebagai signal: bookingForm.phone().touched(), invalid(), errors(), pending(), dan value(). Karena itu pesan error bisa tampil hanya setelah touched atau setelah percobaan submit, tombol bisa membaca bookingForm().submitting(), dan error server dapat dikembalikan dari action sebagai objek berkind dan message. Validasi bersyarat memakai opsi when, validasi async dapat memakai validateHttp dengan debounce agar tidak menembak server pada setiap ketikan. Jangan menulis required, disabled, value, atau pattern lagi sebagai atribut template pada elemen [formField], karena schema adalah sumber kebenaran dan Angular dapat menolak binding yang bertabrakan. Label, hint, dan aria-describedby dari stage 104 tetap wajib; Signal Forms mengatur state, bukan menggantikan HTML yang aksesibel. Kesalahan umum adalah mengubah model dengan mutasi diam-diam, menampilkan semua error sejak halaman dibuka, atau menganggap tombol disabled saja cukup tanpa menjelaskan field mana yang salah.",
+     "OnPush dan zoneless adalah pasangan yang menuntut state yang memberi kabar. Pada OnPush, subtree component diperiksa saat input menerima referensi baru, event template terjadi, signal yang dibaca template berubah, AsyncPipe menerima nilai, atau markForCheck dipanggil. Karena OnPush kini default di v22, component baru tidak perlu menulis changeDetection: ChangeDetectionStrategy.OnPush hanya untuk mengulang bawaan; yang lebih penting adalah menulis kode yang pantas mendapatkannya. Perbarui data secara immutable, misalnya appointments.update(items => [...items, newItem]), bukan items.push(newItem) pada array lama yang referensinya sama. Di aplikasi zoneless, setTimeout yang mengubah field biasa lalu berharap ZoneJS menyegarkan layar adalah pola rapuh; simpan hasil timer ke signal, pakai event handler Angular, AsyncPipe, atau markForCheck secara sadar. Pastikan provideZoneChangeDetection tidak tertinggal dan zone.js benar-benar dikeluarkan dari polyfills bila aplikasi sudah siap, supaya bundle dan perilaku tidak setengah-setengah. Eager bukan dosa, tetapi jalan keluar terbatas: misalnya host library yang menampung component pihak ketiga yang belum OnPush-compatible, atau component lama yang sedang dimigrasikan dan masih memberi notifikasi dengan benar. Menandai semua component Eager hanya untuk menghindari audit akan mengembalikan biaya pemeriksaan dan menyembunyikan bug state. Sebaliknya, memaksa OnPush pada host yang anaknya bergantung pada ZoneJS dapat membuat anak tidak segar. Jadi keputusan harus per batas component, disertai alasan dan rencana menghapus Eager bila memungkinkan.",
+     "Angular Aria dan resource menyelesaikan dua pekerjaan yang sering dibuat ulang dengan rapuh. Angular Aria, dipasang lewat npm install @angular/aria, adalah directive headless untuk pola WAI-ARIA seperti toolbar, listbox, combobox, menu, tabs, dan accordion. Headless berarti Angular Aria mengurus keyboard, roving tabindex, fokus, dan atribut ARIA, sedangkan HTML serta gaya visual tetap milik design system kita. Untuk toolbar tindakan janji, impor Toolbar dan ToolbarWidget dari '@angular/aria/toolbar', pasang ngToolbar pada wadah berlabel dan ngToolbarWidget pada button asli; tombol panah berpindah antarwidget, Tab keluar dari toolbar. Ini cocok untuk kelompok tindakan terkait, bukan untuk dua tombol biasa yang tidak berhubungan dan bukan pengganti label yang jelas. Resource menangani data async sebagai signal: doctors = resource({ params: () => ({ date: this.selectedDate() }), loader: ({ params, abortSignal }) => this.loadDoctors(params.date, abortSignal) });. Template membaca doctors.isLoading(), doctors.error(), doctors.hasValue(), dan doctors.value(), sedangkan tombol coba lagi memanggil doctors.reload(). Bila params mengembalikan undefined, loader tidak jalan dan statusnya idle, berguna saat tanggal belum dipilih. Saat params berubah, pekerjaan lama dapat dibatalkan lewat abortSignal sehingga jawaban lambat tidak menimpa pilihan terbaru. Untuk HTTP yang ingin memakai HttpClient dan interceptor, httpResource adalah pasangan alaminya. Resource cocok untuk membaca data yang bergantung pada signal; ia bukan alat utama untuk mutasi seperti menyimpan janji, yang tetap lebih jelas sebagai action submit dan service. Kesalahan umum adalah hanya menampilkan value tanpa keadaan loading, error, dan kosong, atau membaca value() sebelum hasValue() pada data yang mungkin belum ada.",
+     "Migrasi dari Reactive Forms dan Angular 21 paling aman dilakukan sebagai jembatan, bukan lompatan. Pertama, pastikan aplikasi v21 sudah zoneless atau catat pengecualian zone yang masih ada. Kedua, naik ke v22, terima OnPush default, ganti rujukan Default menjadi Eager hanya pada tempat yang memang disengaja, lalu cari gejala tampilan basi akibat mutasi objek dan subscribe yang mengubah field biasa. Ketiga, pilih satu form dan pindahkan modelnya menjadi signal; validator required, email, minLength, dan pattern diterjemahkan ke schema. Bila subform lama seperti alamat masih berupa FormGroup atau FormControl yang dipakai banyak tempat, compatForm dari '@angular/forms/signals/compat' dapat membungkusnya sementara di dalam Signal Form, sehingga migrasi bisa top-down tanpa membongkar semuanya. Sebaliknya, custom control baru dapat dibuat bottom-up dengan antarmuka Signal Forms lalu dipakai juga oleh form lama. Keempat, uji keyboard, pesan error, submit gagal dari server, keadaan pending, dan reload resource; kelima, baru hapus compat dan Eager yang sudah tidak perlu. Jangan mencampur tiga perubahan besar tanpa tes: upgrade mayor, zoneless, dan ganti semua form sekaligus membuat sumber bug sulit dilacak. Oh ternyata Angular 22 bukan sekadar nomor versi baru, melainkan bawaan yang mendorong state eksplisit: form berbasis signal, component OnPush, aplikasi zoneless, pola aksesibel siap pakai, dan data async berstatus jelas. Latihan stage ini membuktikan gabungannya dalam form janji: model signal dan schema Signal Forms, FormRoot serta FormField, error touched dan invalid, resource dokter dengan loading, error, dan reload, toolbar Angular Aria, Eager hanya untuk host legacy, serta tidak ada FormGroup, provideZoneChangeDetection, atau ChangeDetectionStrategy.Default."
+    ],
+    "en": [
+     "Imagine the clinic application yesterday on Angular 21: the appointment form uses Reactive Forms, several components rely on ZoneJS to refresh the view after setTimeout or a subscription, and the old change detection strategy is still written as ChangeDetectionStrategy.Default. Angular 22, stable since June 3, 2026, changes several important defaults. Signal Forms, Angular Aria, and resource or asynchronous signals are now stable for production, not merely experiments. Zoneless has been the default for new applications since Angular 21, meaning ZoneJS is no longer the main patch guessing when the view must update. In Angular 22, OnPush becomes the default change detection strategy, while the name Default is replaced by Eager so its intent is honest: that component asks to be checked more eagerly. These changes are not an order to rewrite all code overnight. The professional sequence is gradual: upgrade one major version at a time, run migrations and tests, audit places that change state without notifying Angular, then migrate one form with clear boundaries. An appointment form is a good start because its model, validation, errors, and save button fit on one screen. A giant form full of old subforms and custom validators without tests is a poor start; regression risk there outweighs the benefit. Stable also needs a precise reading: the API may be used in production with compatibility care, but it still must be tested against third-party libraries and our project's peerDependencies range.",
+     "Signal Forms reverse how a form is modeled: the data model is a signal, then form() creates a field tree whose shape follows the model. The core example is model = signal({ patientName: '', phone: '', doctorId: '' }); bookingForm = form(this.model, (path) => { required(path.patientName, { message: 'Patient name is required' }); required(path.phone); pattern(path.phone, /^[0-9]{10,13}$/, { message: 'Phone number must be 10-13 digits' }); }, { submission: { action: async (field) => { await this.save(field().value()); } } });. In the template, <form [formRoot]=\"bookingForm\"> handles novalidate, prevents the browser's native submission, and runs the submit flow; each field binds with [formField]=\"bookingForm.phone\". Field state is read as signals: bookingForm.phone().touched(), invalid(), errors(), pending(), and value(). Errors can therefore appear only after touch or a submit attempt, the button can read bookingForm().submitting(), and a server error can be returned from the action as an object with kind and message. Conditional validation uses the when option, and async validation can use validateHttp with debounce so it does not call the server on every keystroke. Do not repeat required, disabled, value, or pattern as template attributes on a [formField] element, because the schema is the source of truth and Angular can reject conflicting bindings. Labels, hints, and aria-describedby from stage 104 remain mandatory; Signal Forms manage state, not a substitute for accessible HTML. Common mistakes are mutating the model silently, showing every error as soon as the page opens, or assuming a disabled button is enough without explaining which field is wrong.",
+     "OnPush and zoneless are a pair that demand state which announces itself. With OnPush, a component subtree is checked when an input receives a new reference, a template event occurs, a signal read by the template changes, AsyncPipe receives a value, or markForCheck is called. Because OnPush is now the v22 default, a new component does not need to write changeDetection: ChangeDetectionStrategy.OnPush merely to repeat the default; writing code worthy of it matters more. Update data immutably, for example appointments.update(items => [...items, newItem]), not items.push(newItem) on the old array with the same reference. In a zoneless application, a setTimeout that changes a plain field and hopes ZoneJS refreshes the screen is fragile; store the timer result in a signal, use an Angular event handler, AsyncPipe, or a deliberate markForCheck. Make sure provideZoneChangeDetection is not left behind and zone.js is truly removed from polyfills once the application is ready, so bundle and behavior are not half-migrated. Eager is not a sin, but a limited escape hatch: for example a library host containing third-party components that are not yet OnPush-compatible, or an old component being migrated that still notifies correctly. Marking every component Eager just to avoid the audit restores checking cost and hides state bugs. Conversely, forcing OnPush on a host whose child depends on ZoneJS can leave that child stale. Decide per component boundary, with a reason and a plan to remove Eager when possible.",
+     "Angular Aria and resource solve two jobs often rebuilt fragiley. Angular Aria, installed with npm install @angular/aria, provides headless directives for WAI-ARIA patterns such as toolbar, listbox, combobox, menu, tabs, and accordion. Headless means Angular Aria handles keyboard behavior, roving tabindex, focus, and ARIA attributes, while HTML and visual styling remain owned by our design system. For an appointment action toolbar, import Toolbar and ToolbarWidget from '@angular/aria/toolbar', put ngToolbar on a labeled container and ngToolbarWidget on real buttons; arrow keys move between widgets and Tab leaves the toolbar. This fits a group of related actions, not two unrelated ordinary buttons, and it never replaces clear labels. Resource handles async data as signals: doctors = resource({ params: () => ({ date: this.selectedDate() }), loader: ({ params, abortSignal }) => this.loadDoctors(params.date, abortSignal) });. The template reads doctors.isLoading(), doctors.error(), doctors.hasValue(), and doctors.value(), while a retry button calls doctors.reload(). When params returns undefined, the loader does not run and the status is idle, useful before a date is chosen. When params change, old work can be aborted through abortSignal so a slow answer does not overwrite the newest choice. For HTTP that should use HttpClient and interceptors, httpResource is the natural partner. Resource fits reading data that depends on signals; it is not the main tool for mutations such as saving an appointment, which stays clearer as a submit action and service. Common mistakes are showing only value without loading, error, and empty states, or reading value() before hasValue() when data may not exist yet.",
+     "Migrating from Reactive Forms and Angular 21 is safest as a bridge, not a leap. First, confirm the v21 application is already zoneless or record the zone exceptions that remain. Second, upgrade to v22, accept the OnPush default, rename Default references to Eager only where that behavior is deliberate, then hunt stale-view symptoms caused by object mutation and subscriptions changing plain fields. Third, choose one form and move its model into a signal; translate required, email, minLength, and pattern validators into the schema. If an old subform such as an address is still a widely used FormGroup or FormControl, compatForm from '@angular/forms/signals/compat' can wrap it temporarily inside a Signal Form, enabling top-down migration without dismantling everything. Conversely, a new custom control can be built bottom-up with Signal Forms interfaces and still be used by older forms. Fourth, test keyboard flow, error messages, server submit failure, pending state, and resource reload; fifth, only then remove compat and Eager code that is no longer needed. Do not mix three large changes without tests: a major upgrade, zoneless, and replacing every form at once makes the source of a bug hard to trace. Oh, so Angular 22 is not merely a new version number, but defaults that push explicit state: signal-based forms, OnPush components, zoneless applications, ready-made accessible patterns, and async data with clear status. This stage's exercise proves the combination in an appointment form: a signal model and Signal Forms schema, FormRoot and FormField, touched and invalid errors, a doctor resource with loading, error, and reload, an Angular Aria toolbar, Eager only for a legacy host, and no FormGroup, provideZoneChangeDetection, or ChangeDetectionStrategy.Default."
+    ]
+   },
+   "example": {
+    "title": {
+     "id": "Signal Form janji dengan resource dokter",
+     "en": "Appointment Signal Form with a doctor resource"
+    },
+    "code": "model = signal({ patientName: '', phone: '', doctorId: '' });\nbookingForm = form(this.model, (path) => {\n  required(path.patientName, { message: 'Nama pasien wajib diisi' });\n  pattern(path.phone, /^[0-9]{10,13}$/, { message: 'Telepon harus 10-13 digit' });\n}, { submission: { action: async (field) => this.save(field().value()) } });\n\ndoctors = resource({\n  params: () => ({ date: this.selectedDate() }),\n  loader: ({ params, abortSignal }) => this.loadDoctors(params.date, abortSignal)\n});\n\n// Template: <form [formRoot]=\"bookingForm\"> ... [formField]=\"bookingForm.phone\"",
+    "explain": {
+     "id": "Model signal adalah sumber data, schema menyimpan aturan validasi, FormRoot menjalankan submit, dan resource memisahkan status loading, error, serta nilai dokter dari form.",
+     "en": "The signal model is the data source, the schema holds validation rules, FormRoot runs submission, and resource separates doctor loading, error, and value states from the form."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menulis required, disabled, atau pattern di template [formField] padahal schema Signal Forms adalah sumber kebenarannya",
+     "Mengubah array atau objek lama dengan mutasi lalu heran component OnPush/zoneless tidak segar",
+     "Menandai semua component Eager atau mempertahankan provideZoneChangeDetection hanya untuk menghindari audit state",
+     "Memakai resource untuk mutasi simpan, atau hanya menampilkan value tanpa loading, error, kosong, dan reload",
+     "Mengira Angular Aria memberi gaya visual dan label; Aria headless, HTML serta CSS tetap tanggung jawab tim"
+    ],
+    "en": [
+     "Writing required, disabled, or pattern in a [formField] template when the Signal Forms schema is the source of truth",
+     "Mutating an old array or object, then wondering why an OnPush or zoneless component does not refresh",
+     "Marking every component Eager or keeping provideZoneChangeDetection just to avoid auditing state",
+     "Using resource for a save mutation, or showing only value without loading, error, empty, and reload states",
+     "Assuming Angular Aria provides visual styling and labels; Aria is headless, so HTML and CSS remain the team's job"
+    ]
+   },
+   "task": {
+    "id": "Migrasikan form janji Angular 21 ke Angular 22: model signal, form() dengan schema required dan pattern telepon, FormRoot/FormField, error saat touched dan invalid, tombol membaca submitting, resource dokter dengan params/loader serta isLoading/error/hasValue/reload di template, toolbar Angular Aria ngToolbar/ngToolbarWidget, dan host legacy saja yang memakai ChangeDetectionStrategy.Eager. Hapus FormGroup, provideZoneChangeDetection, dan ChangeDetectionStrategy.Default.",
+    "en": "Migrate the Angular 21 appointment form to Angular 22: a signal model, form() with required and phone pattern schema rules, FormRoot/FormField, errors when touched and invalid, a button reading submitting, a doctor resource with params/loader plus isLoading/error/hasValue/reload in the template, an Angular Aria ngToolbar/ngToolbarWidget toolbar, and ChangeDetectionStrategy.Eager only on the legacy host. Remove FormGroup, provideZoneChangeDetection, and ChangeDetectionStrategy.Default."
+   },
+   "starter": "import { ChangeDetectionStrategy, Component } from '@angular/core';\nimport { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';\nimport { provideZoneChangeDetection } from '@angular/core';\n\nexport const appConfig = { providers: [provideZoneChangeDetection()] };\n\n@Component({\n  selector: 'app-booking-v21',\n  imports: [ReactiveFormsModule],\n  changeDetection: ChangeDetectionStrategy.Default,\n  template: `\n    <form [formGroup]=\"bookingForm\" (ngSubmit)=\"save()\">\n      <label for=\"patient-name\">Nama pasien</label>\n      <input id=\"patient-name\" formControlName=\"patientName\" />\n      <label for=\"phone\">Nomor telepon</label>\n      <input id=\"phone\" type=\"tel\" formControlName=\"phone\" />\n      <button type=\"submit\">Simpan janji temu</button>\n    </form>`\n})\nexport class BookingV21Component {\n  bookingForm = new FormGroup({\n    patientName: new FormControl('', { nonNullable: true, validators: [Validators.required] }),\n    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[0-9]{10,13}$/)] })\n  });\n  doctors: string[] = [];\n  save(): void { console.log(this.bookingForm.value); }\n}",
+   "solution": "import { ChangeDetectionStrategy, Component, resource, signal } from '@angular/core';\nimport { FormField, FormRoot, form, pattern, required } from '@angular/forms/signals';\nimport { Toolbar, ToolbarWidget } from '@angular/aria/toolbar';\n\ninterface BookingModel { patientName: string; phone: string; doctorId: string; }\n\n@Component({\n  selector: 'app-legacy-widget-host',\n  changeDetection: ChangeDetectionStrategy.Eager,\n  template: '<ng-content />'\n})\nexport class LegacyWidgetHostComponent {}\n\n@Component({\n  selector: 'app-booking-v22',\n  imports: [FormField, FormRoot, Toolbar, ToolbarWidget, LegacyWidgetHostComponent],\n  template: `\n    <div ngToolbar aria-label=\"Tindakan janji temu\">\n      <button ngToolbarWidget type=\"button\" (click)=\"doctors.reload()\">Muat ulang dokter</button>\n      <button ngToolbarWidget type=\"button\" (click)=\"selectedDate.set('2026-12-31')\">Besok</button>\n    </div>\n\n    <form [formRoot]=\"bookingForm\">\n      <label for=\"patient-name\">Nama pasien</label>\n      <input id=\"patient-name\" autocomplete=\"name\" [formField]=\"bookingForm.patientName\" />\n      @if (bookingForm.patientName().touched() && bookingForm.patientName().invalid()) {\n        @for (error of bookingForm.patientName().errors(); track error.kind) {\n          <p role=\"alert\">{{ error.message }}</p>\n        }\n      }\n\n      <label for=\"phone\">Nomor telepon</label>\n      <p id=\"phone-hint\">Contoh: 081234567890</p>\n      <input id=\"phone\" type=\"tel\" autocomplete=\"tel\" aria-describedby=\"phone-hint\"\n             [formField]=\"bookingForm.phone\" />\n      @if (bookingForm.phone().touched() && bookingForm.phone().invalid()) {\n        @for (error of bookingForm.phone().errors(); track error.kind) {\n          <p role=\"alert\">{{ error.message }}</p>\n        }\n      }\n\n      @if (doctors.isLoading()) {\n        <p aria-live=\"polite\">Memuat dokter...</p>\n      } @else if (doctors.error()) {\n        <p role=\"alert\">Dokter gagal dimuat.</p>\n        <button type=\"button\" (click)=\"doctors.reload()\">Coba lagi</button>\n      } @else if (doctors.hasValue()) {\n        <label for=\"doctor\">Dokter</label>\n        <select id=\"doctor\" [formField]=\"bookingForm.doctorId\">\n          @for (doctor of doctors.value(); track doctor) {\n            <option [value]=\"doctor\">{{ doctor }}</option>\n          }\n        </select>\n      }\n\n      <button type=\"submit\" [disabled]=\"bookingForm().submitting()\">\n        {{ bookingForm().submitting() ? 'Menyimpan...' : 'Simpan janji temu' }}\n      </button>\n    </form>\n    <app-legacy-widget-host />`\n})\nexport class BookingV22Component {\n  selectedDate = signal('2026-12-30');\n  model = signal<BookingModel>({ patientName: '', phone: '', doctorId: '' });\n\n  doctors = resource({\n    params: () => ({ date: this.selectedDate() }),\n    loader: async ({ params, abortSignal }) => {\n      const response = await fetch('/api/doctors?date=' + params.date, { signal: abortSignal });\n      if (!response.ok) throw new Error('Gagal memuat dokter');\n      return response.json() as Promise<string[]>;\n    }\n  });\n\n  bookingForm = form(this.model, (path) => {\n    required(path.patientName, { message: 'Nama pasien wajib diisi' });\n    required(path.phone, { message: 'Nomor telepon wajib diisi' });\n    pattern(path.phone, /^[0-9]{10,13}$/, { message: 'Nomor telepon harus 10-13 digit angka' });\n    required(path.doctorId, { message: 'Dokter wajib dipilih' });\n  }, {\n    submission: {\n      action: async (field) => {\n        const response = await fetch('/api/appointments', {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify(field().value())\n        });\n        if (!response.ok) return { kind: 'serverError', message: 'Janji temu gagal disimpan' };\n        return undefined;\n      }\n    }\n  });\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Signal Forms dari @angular/forms/signals",
+      "en": "Signal Forms from @angular/forms/signals"
+     },
+     "kind": "contains",
+     "pattern": "from '@angular/forms/signals'"
+    },
+    {
+     "label": {
+      "id": "Model signal dan form schema",
+      "en": "Signal model and form schema"
+     },
+     "kind": "regex",
+     "pattern": "model\\s*=\\s*signal[\\s\\S]*bookingForm\\s*=\\s*form\\(this\\.model"
+    },
+    {
+     "label": {
+      "id": "Validasi required dan pattern di schema",
+      "en": "Required and pattern validation in schema"
+     },
+     "kind": "regex",
+     "pattern": "required\\(path\\.patientName[\\s\\S]*pattern\\(path\\.phone"
+    },
+    {
+     "label": {
+      "id": "FormRoot dan FormField dipakai",
+      "en": "FormRoot and FormField are used"
+     },
+     "kind": "regex",
+     "pattern": "\\[formRoot\\]=[\\s\\S]*\\[formField\\]="
+    },
+    {
+     "label": {
+      "id": "Error touched dan invalid",
+      "en": "Touched and invalid errors"
+     },
+     "kind": "contains",
+     "pattern": "bookingForm.phone().touched() && bookingForm.phone().invalid()"
+    },
+    {
+     "label": {
+      "id": "Keadaan submitting dibaca",
+      "en": "Submitting state is read"
+     },
+     "kind": "contains",
+     "pattern": "bookingForm().submitting()"
+    },
+    {
+     "label": {
+      "id": "Resource params dan loader",
+      "en": "Resource params and loader"
+     },
+     "kind": "regex",
+     "pattern": "resource\\(\\{[\\s\\S]*params:[\\s\\S]*loader:"
+    },
+    {
+     "label": {
+      "id": "Resource loading error hasValue reload",
+      "en": "Resource loading, error, hasValue, and reload"
+     },
+     "kind": "regex",
+     "pattern": "doctors\\.isLoading\\(\\)[\\s\\S]*doctors\\.error\\(\\)[\\s\\S]*doctors\\.hasValue\\(\\)[\\s\\S]*doctors\\.reload\\(\\)|doctors\\.reload\\(\\)[\\s\\S]*doctors\\.isLoading\\(\\)"
+    },
+    {
+     "label": {
+      "id": "Angular Aria toolbar",
+      "en": "Angular Aria toolbar"
+     },
+     "kind": "regex",
+     "pattern": "from '@angular/aria/toolbar'[\\s\\S]*ngToolbar[\\s\\S]*ngToolbarWidget"
+    },
+    {
+     "label": {
+      "id": "Eager hanya host legacy",
+      "en": "Eager only on the legacy host"
+     },
+     "kind": "contains",
+     "pattern": "changeDetection: ChangeDetectionStrategy.Eager"
+    },
+    {
+     "label": {
+      "id": "Tidak ada FormGroup lama",
+      "en": "No old FormGroup"
+     },
+     "kind": "notContains",
+     "pattern": "FormGroup"
+    },
+    {
+     "label": {
+      "id": "Tidak ada provider zone lama",
+      "en": "No old zone provider"
+     },
+     "kind": "notContains",
+     "pattern": "provideZoneChangeDetection"
+    },
+    {
+     "label": {
+      "id": "Tidak ada ChangeDetectionStrategy.Default",
+      "en": "No ChangeDetectionStrategy.Default"
+     },
+     "kind": "notContains",
+     "pattern": "ChangeDetectionStrategy.Default"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari model = signal(...), lalu bookingForm = form(this.model, schema, opsi submission).",
+     "Di template pakai [formRoot] pada form dan [formField] pada tiap kolom; baca error dari bookingForm.phone().errors().",
+     "Resource dokter membaca selectedDate lewat params dan memuat lewat loader; tampilkan isLoading, error, hasValue, dan tombol reload.",
+     "Component utama mengandalkan OnPush default v22; Eager hanya untuk host legacy, dan provider zone lama dihapus."
+    ],
+    "en": [
+     "Start with model = signal(...), then bookingForm = form(this.model, schema, submission options).",
+     "In the template use [formRoot] on the form and [formField] on each field; read errors from bookingForm.phone().errors().",
+     "The doctor resource reads selectedDate through params and loads through loader; show isLoading, error, hasValue, and a reload button.",
+     "The main component relies on the v22 OnPush default; Eager is only for the legacy host, and the old zone provider is removed."
+    ]
+   },
+   "versionNote": {
+    "id": "Angular 22 stabil sejak 2026-06-03: Signal Forms, Angular Aria, dan resource stabil; zoneless default aplikasi baru sejak v21; OnPush default v22 dan Default diganti nama menjadi Eager. Stage ini memerlukan Angular 22 dan paket @angular/aria untuk toolbar.",
+    "en": "Angular 22 has been stable since 2026-06-03: Signal Forms, Angular Aria, and resource are stable; zoneless is the new-application default since v21; OnPush is the v22 default and Default is renamed Eager. This stage requires Angular 22 and the @angular/aria package for the toolbar."
+   }
+  }
+ ]
+}

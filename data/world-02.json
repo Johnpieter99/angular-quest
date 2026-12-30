@@ -1,0 +1,1377 @@
+{
+ "world": {
+  "id": 2,
+  "title": {
+   "id": "Komponen & Komunikasi",
+   "en": "Components & Communication"
+  },
+  "description": {
+   "id": "Input, Output, lifecycle, proyeksi konten, OnPush, dan komponen dinamis untuk membangun pustaka komponen yang rapi.",
+   "en": "Inputs, outputs, lifecycle, content projection, OnPush, and dynamic components for building a clean component library."
+  }
+ },
+ "stages": [
+  {
+   "id": 11,
+   "title": {
+    "id": "@Input: Data Turun ke Anak",
+    "en": "@Input: Data Down to Children"
+   },
+   "minVersion": 14,
+   "type": "complete",
+   "xp": 130,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Mendeklarasikan input bertipe dengan @Input",
+     "Mengikat input dari template induk dengan [prop]",
+     "Memberi nilai bawaan dan input wajib",
+     "Menjelaskan mengapa anak tidak boleh memutasi objek input milik induk"
+    ],
+    "en": [
+     "Declare typed inputs with @Input",
+     "Bind inputs from the parent template with [prop]",
+     "Provide default values and required inputs",
+     "Explain why a child must not mutate the parent's input object"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Komponen yang mengambil datanya sendiri dari mana-mana cepat menjadi sulit dipakai ulang. Kartu harga yang membaca variabel global hanya cocok di satu halaman, dan avatar yang memanggil API sendiri akan memanggil API berkali-kali bila ditampilkan sepuluh kali. @Input menyelesaikan masalah ini dengan menjadikan komponen anak seperti fungsi tampilan: induk memberi data lewat pintu yang dinyatakan jelas, anak menampilkannya. Aliran satu arah dari induk ke anak disebut one-way data flow, dan ia adalah fondasi arsitektur komponen Angular.",
+     "Deklarasinya memakai decorator @Input() pada properti class, misalnya @Input() label = '' dan @Input() amount = 0. Di template induk, nilai diberikan dengan property binding: <app-price-tag [label]=\"product.name\" [amount]=\"product.price\"></app-price-tag>. Kurung siku berarti sisi kanan adalah ekspresi yang dievaluasi, jadi [amount]=\"15000\" mengirim angka, sedangkan amount=\"15000\" tanpa kurung mengirim string. Perbedaan kecil ini sumber bug klasik, terutama untuk boolean dan angka. Untuk teks tetap, atribut biasa sah dan lebih sederhana.",
+     "Input modern bisa dinyatakan wajib dengan @Input({ required: true }) name!: string. Tanda seru memberi tahu TypeScript bahwa Angular akan mengisinya, dan required membuat pemakaian tanpa input itu gagal saat kompilasi. Ini jauh lebih aman daripada nilai bawaan kosong yang menyembunyikan kelalaian induk. Input juga bisa punya alias, misalnya @Input('product-name') name, tetapi alias sebaiknya jarang dipakai karena nama di template dan di class yang berbeda membingungkan pembaca. Nama input yang baik berbunyi seperti properti benda: title, price, user, disabled, bukan kata kerja.",
+     "Contoh Avatar chip memperlihatkan input yang diolah menjadi tampilan turunan. Komponen menerima name wajib, lalu getter initials menghitung huruf awal dari nama itu. Getter cocok untuk turunan ringan yang selalu mengikuti input terbaru. Bila perhitungan berat atau perlu bereaksi terhadap perubahan, ngOnChanges atau setter input adalah tempatnya, dibahas pada stage lifecycle. Prinsipnya, anak boleh mengolah data untuk sajian, tetapi tidak mengubah data milik induk. Mengubah properti objek input secara langsung, misalnya this.product.price = 0, akan mengejutkan induk karena objek yang sama dipakai bersama.",
+     "Di sinilah immutability mulai penting. Induk yang ingin mengubah data sebaiknya memberi objek atau array baru, bukan memutasi yang lama. Selain mencegah kejutan, referensi baru adalah sinyal yang dikenali change detection OnPush pada stage berikutnya. Anak yang murni menerima input dan menampilkan hasilnya disebut presentational component; ia mudah diuji karena cukup diberi input berbeda dan diamati tampilannya, tanpa perlu menyiapkan service atau jaringan.",
+     "Kesalahan umum meliputi lupa decorator @Input sehingga binding induk ditolak, menulis binding tanpa kurung siku untuk angka, membaca input di constructor padahal Angular belum mengisinya, dan menjadikan input terlalu banyak sampai komponen sulit dipahami. Bila input sudah belasan, pertimbangkan mengelompokkannya menjadi satu objek konfigurasi bertipe atau memecah komponen. Kesalahan lain adalah memberi nilai bawaan yang menutupi kesalahan, misalnya @Input() price = 0 sehingga produk tanpa harga tampil gratis alih-alih error yang jujur.",
+     "Kapan @Input bukan jawaban? Bila data dibutuhkan banyak komponen jauh tanpa hubungan induk-anak yang jelas, service bersama atau state management lebih tepat daripada mengoper input melewati lima tingkat komponen, yang disebut prop drilling. Bila anak perlu memberi tahu induk tentang kejadian, itu tugas @Output pada stage berikutnya. Input hanya untuk data turun; jangan menyelundupkan fungsi callback lewat input kecuali pola itu memang disengaja dan didokumentasikan.",
+     "Cara menguji kontrak input yang sehat adalah memakai komponen yang sama dua kali dengan data berbeda di halaman yang sama. Dua PriceTag dengan label dan amount berbeda harus tampil berbeda tanpa saling mengganggu. Bila keduanya menampilkan nilai yang sama, kemungkinan ada state bersama yang bocor, misalnya variabel modul atau service yang tidak sengaja dipakai. Uji sederhana ini juga membuktikan komponen benar-benar digerakkan inputnya, bukan data tersembunyi. Komponen presentasional yang lulus uji dua pemakaian biasanya siap masuk pustaka bersama tim.",
+     "Oh ternyata, @Input adalah kontrak pintu masuk komponen: induk tahu persis data apa yang harus disediakan, anak tahu persis data apa yang boleh diharapkan, dan tidak ada pihak yang mengintip dapur pihak lain.",
+     "Di latihan PriceTag, deklarasikan @Input label dan amount pada anak, tampilkan keduanya di template anak, lalu pakai komponen itu di ProductPage dengan binding ekspresi untuk label dan amount. Periksa kurung sikunya: label dari properti produk, amount sebagai angka. Bila mengganti data induk langsung mengubah tampilan anak tanpa kode tambahan, aliran satu arahmu sudah bekerja."
+    ],
+    "en": [
+     "A component that fetches its own data from everywhere quickly becomes hard to reuse. A price card reading a global variable fits only one page, and an avatar calling an API by itself will call it ten times when shown ten times. @Input solves this by making the child component behave like a view function: the parent supplies data through a clearly declared door, and the child displays it. This one-way flow from parent to child is the foundation of Angular component architecture.",
+     "Declaration uses the @Input() decorator on a class property, such as @Input() label = '' and @Input() amount = 0. In the parent template, values are supplied with property binding: <app-price-tag [label]=\"product.name\" [amount]=\"product.price\"></app-price-tag>. Square brackets mean the right side is an evaluated expression, so [amount]=\"15000\" sends a number while amount=\"15000\" without brackets sends a string. That small difference is a classic bug source, especially for booleans and numbers. For fixed text, a plain attribute is valid and simpler.",
+     "Modern inputs can be required with @Input({ required: true }) name!: string. The exclamation mark tells TypeScript that Angular will assign it, and required makes usage without that input fail at compile time. This is far safer than an empty default hiding a parent's omission. Inputs can also have aliases, such as @Input('product-name') name, but aliases should be rare because differing template and class names confuse readers. Good input names read like noun properties: title, price, user, disabled, not verbs.",
+     "The Avatar chip example shows an input transformed into derived presentation. The component receives a required name, and an initials getter computes the first letters. A getter suits light derivations that always follow the latest input. Heavy computation or reacting to changes belongs in ngOnChanges or an input setter, covered in the lifecycle stage. The principle is that a child may process data for display but must not mutate the parent's data. Assigning this.product.price = 0 surprises the parent because both share the same object.",
+     "Immutability starts to matter here. A parent changing data should supply a new object or array instead of mutating the old one. Besides preventing surprises, a new reference is the signal OnPush change detection recognizes in a later stage. A child that purely receives inputs and renders them is a presentational component; it is easy to test by supplying different inputs and observing the view, with no services or network required.",
+     "Common mistakes include forgetting the @Input decorator so parent binding is rejected, omitting square brackets for numbers, reading an input in the constructor before Angular assigns it, and accumulating so many inputs that the component becomes hard to understand. With a dozen inputs, consider grouping them into one typed configuration object or splitting the component. Another mistake is a default value that hides errors, such as @Input() price = 0 making a priceless product look free instead of failing honestly.",
+     "When is @Input not the answer? Data needed by many distant components without a clear parent-child path belongs in a shared service or state management rather than being passed through five levels, a problem called prop drilling. When the child must notify the parent about an event, that is @Output's job in the next stage. Inputs are only for data flowing down; do not smuggle callback functions through them unless the pattern is deliberate and documented.",
+     "So @Input is the component's entrance contract: the parent knows exactly what data to provide, the child knows exactly what to expect, and neither side peeks into the other's kitchen.",
+     "In the PriceTag exercise, declare @Input label and amount on the child, display both in its template, then use the component in ProductPage with expression bindings for label and amount. Check the square brackets: label from a product property, amount as a number. If changing parent data immediately updates the child with no extra code, your one-way flow works."
+    ]
+   },
+   "example": {
+    "title": "Avatar chip",
+    "code": "@Component({selector:'app-avatar',standalone:true,template:`\n  <span class=\"avatar\">{{ initials }}</span><strong>{{ name }}</strong>`})\nexport class AvatarComponent {\n  @Input({ required: true }) name!: string;\n  get initials() { return this.name.slice(0, 2).toUpperCase(); }\n}\n// parent: <app-avatar [name]=\"currentUser.name\"></app-avatar>",
+    "explain": {
+     "id": "Komponen avatar menerima name wajib dari induk dan menurunkan inisial untuk ditampilkan.",
+     "en": "The avatar component receives a required name from its parent and derives initials to display."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengubah nilai @Input langsung di dalam komponen anak",
+     "Lupa kurung siku sehingga angka terkirim sebagai string",
+     "Input tanpa nilai bawaan lalu diakses sebelum induk mengisinya",
+     "Membaca @Input di constructor sebelum Angular mengisinya"
+    ],
+    "en": [
+     "Mutating an @Input value directly inside the child component",
+     "Forgetting brackets so a number is sent as a string",
+     "An input with no default accessed before the parent fills it",
+     "Reading an @Input in the constructor before Angular assigns it"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi PriceTag anak dengan @Input label dan amount, lalu pakai di induk ProductPage dengan binding ekspresi untuk keduanya.",
+    "en": "Complete the PriceTag child with @Input label and amount, then use it in the ProductPage parent with expression bindings for both."
+   },
+   "starter": "import { Component, Input } from '@angular/core';\n@Component({ selector: 'app-price-tag', standalone: true, template: `\n  <span>{{ label }}: Rp{{ amount }}</span>\n`})\nexport class PriceTagComponent {\n  // TODO: declare label and amount inputs\n}\n@Component({ selector: 'app-product-page', standalone: true, imports: [PriceTagComponent], template: `\n  <!-- TODO: use app-price-tag with bound label and amount -->\n`})\nexport class ProductPageComponent {\n  productName = 'Mechanical Keyboard';\n  productPrice = 749000;\n}",
+   "solution": "import { Component, Input } from '@angular/core';\n@Component({ selector: 'app-price-tag', standalone: true, template: `\n  <span>{{ label }}: Rp{{ amount }}</span>\n`})\nexport class PriceTagComponent {\n  @Input() label = '';\n  @Input() amount = 0;\n}\n@Component({ selector: 'app-product-page', standalone: true, imports: [PriceTagComponent], template: `\n  <app-price-tag [label]=\"productName\" [amount]=\"productPrice\"></app-price-tag>\n`})\nexport class ProductPageComponent {\n  productName = 'Mechanical Keyboard';\n  productPrice = 749000;\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Input label",
+      "en": "Label input"
+     },
+     "kind": "contains",
+     "pattern": "@Input() label = '';"
+    },
+    {
+     "label": {
+      "id": "Input amount",
+      "en": "Amount input"
+     },
+     "kind": "contains",
+     "pattern": "@Input() amount = 0;"
+    },
+    {
+     "label": {
+      "id": "Binding label dari induk",
+      "en": "Label bound from parent"
+     },
+     "kind": "contains",
+     "pattern": "[label]=\"productName\""
+    },
+    {
+     "label": {
+      "id": "Binding amount dari induk",
+      "en": "Amount bound from parent"
+     },
+     "kind": "contains",
+     "pattern": "[amount]=\"productPrice\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "Deklarasikan @Input() dengan nilai bawaan bertipe benar.",
+     "Induk mengikat dengan kurung siku ke properti komponennya.",
+     "Amount angka, jadi nilai bawaannya 0 bukan string kosong.",
+     "Kurung siku mengirim ekspresi; tanpa kurung yang terkirim adalah string."
+    ],
+    "en": [
+     "Declare @Input() with a correctly typed default.",
+     "The parent binds with brackets to its own properties.",
+     "Amount is a number, so its default is 0 not an empty string.",
+     "Square brackets send an expression; without them a string is sent."
+    ]
+   },
+   "versionNote": {
+    "id": "@Input klasik sejak Angular 2; input required hadir di Angular 16, standalone di 14.",
+    "en": "@Input is classic since Angular 2; required inputs arrived in Angular 16, standalone in 14."
+   }
+  },
+  {
+   "id": 12,
+   "title": {
+    "id": "@Output & EventEmitter",
+    "en": "@Output & EventEmitter"
+   },
+   "minVersion": 14,
+   "type": "complete",
+   "xp": 130,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Mendeklarasikan output dengan @Output dan EventEmitter bertipe",
+     "Memancarkan event dengan emit() beserta payload",
+     "Mendengarkan event anak di induk dengan (event) dan $event",
+     "Memilih payload output secukupnya, misalnya id daripada seluruh objek"
+    ],
+    "en": [
+     "Declare outputs with @Output and a typed EventEmitter",
+     "Emit events with emit() plus a payload",
+     "Listen to child events in the parent with (event) and $event",
+     "Choose a minimal output payload, such as an id instead of a whole object"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Bila @Input adalah data yang turun, @Output adalah kabar yang naik. Tombol bintang di komponen rating tidak seharusnya memutuskan sendiri apa arti memilih tiga bintang; mungkin induk harus menyimpan rating ke server, memperbarui rata-rata, atau menutup dialog. Anak cukup mengumumkan kejadian dan menyerahkan keputusan kepada induk. Pemisahan ini menjaga anak tetap bisa dipakai ulang di halaman mana pun, karena ia tidak tahu dan tidak peduli apa yang terjadi setelah kabarnya diterima.",
+     "Deklarasinya memakai decorator @Output() pada properti bertipe EventEmitter, misalnya @Output() rated = new EventEmitter<number>(). EventEmitter adalah kelas Angular untuk memancarkan kejadian khusus komponen; parameter generiknya menyatakan tipe payload, yaitu data yang ikut dikirim. Saat pengguna mengklik bintang, anak memanggil this.rated.emit(3). Di template induk, kejadian didengarkan dengan event binding yang sama seperti klik bawaan: <app-rating (rated)=\"onRated($event)\"></app-rating>. Variabel $event di sini berisi payload angka 3, bukan objek event browser. Kesamaan sintaks ini disengaja: bagi induk, kejadian anak dan kejadian DOM terasa satu bahasa.",
+     "Nama output sebaiknya kata kerja lampau atau nama kejadian yang jelas: selected, closed, quantityChanged, saved. Hindari nama yang bertabrakan dengan event DOM seperti click atau change, karena membingungkan apakah yang didengar kejadian bawaan atau khusus. Output tanpa payload memakai EventEmitter<void> dan emit() tanpa argumen, cocok untuk kabar sederhana seperti modal ditutup. Output dengan payload wajib menyatakan tipenya; EventEmitter tanpa generik sama buruknya dengan any karena induk kehilangan pemeriksaan tipe pada $event.",
+     "Contoh Rating stars memperlihatkan alur lengkapnya. Anak merender lima tombol, klik memanggil rate(s) di class anak, method itu memancarkan rated dengan nilai bintang, dan induk menerima lewat onRated($event) untuk memutuskan tindak lanjut. Perhatikan bahwa anak tidak mengubah data induk secara langsung dan tidak memanggil service penyimpanan. Induk adalah pemilik state, anak adalah pelapor kejadian. Pola pikir ini sama dengan tombol HTML biasa: tombol mengumumkan klik, aplikasi memutuskan artinya.",
+     "Ada pola khusus two-way binding komponen yang dibangun dari pasangan input dan output bernama khusus. Bila anak punya @Input() value dan @Output() valueChange, induk boleh menulis [(value)]=\"quantity\". Ini sah dan berguna untuk kontrol form kustom, tetapi harus disengaja: nama output wajib nama input ditambah Change. Di luar pola itu, jangan membuat output yang diam-diam mengubah input yang sama tanpa sepengetahuan induk, karena aliran data menjadi dua arah tersembunyi dan sulit dilacak saat bug muncul.",
+     "Kesalahan umum meliputi lupa mengimpor EventEmitter dan Output dari @angular/core, memanggil emit di constructor sebelum induk sempat mendengarkan, memberi nama output sama dengan method, dan memancarkan objek besar yang bisa dimutasi induk padahal anak masih memakainya. Pancarkan data secukupnya: id produk lebih aman daripada seluruh objek produk bila induk sudah memiliki datanya. Kesalahan lain adalah memakai @Output untuk komunikasi antar komponen yang tidak berinduk-anak; untuk itu service dengan Observable atau state bersama lebih tepat.",
+     "Kapan output cocok dan kapan berlebihan? Cocok untuk kejadian diskret yang bermakna bagi induk: dipilih, disimpan, dihapus, ditutup, jumlah berubah. Berlebihan untuk setiap gerakan kecil seperti hover yang tidak mengubah state induk; tangani lokal di anak. Bila induk tidak pernah mendengarkan output itu di pemakaian mana pun, mungkin kejadian tersebut sebenarnya urusan internal anak.",
+     "Hubungannya dengan stage lain rapat sekali. @Input dan @Output bersama membentuk kontrak komponen, smart component nanti menjadi induk yang mendengarkan dan memutuskan, presentational component menjadi anak yang melapor, dan OnPush bekerja baik karena perubahan state terpusat di induk lalu turun sebagai input baru.",
+     "Saat merancang output, tuliskan dulu kalimat kejadiannya dalam bahasa manusia: pengguna memilih produk, pengguna menutup dialog, jumlah berubah menjadi sekian. Kalimat itu menentukan nama output dan payloadnya sekaligus. Bila kalimatnya membutuhkan data yang tidak dimiliki induk, payload harus membawanya. Bila induk sudah tahu konteksnya, payload kosong atau id saja cukup. Kebiasaan merancang dari kalimat kejadian mencegah output yang terlalu besar, terlalu kecil, atau bernama membingungkan seperti dataChanged yang tidak menjelaskan apa pun kepada pembaca berikutnya.",
+     "Oh ternyata, @Output bukan sekadar kebalikan @Input, melainkan batas kewenangan: anak berhak melaporkan apa yang terjadi, induk berhak memutuskan apa artinya.",
+     "Di latihan QuantityStepper, deklarasikan output quantityChanged bertipe number, pancarkan nilai baru saat tombol tambah diklik, dan dengarkan di CartPage untuk memperbarui totalQuantity dari $event. Periksa tipenya di kedua sisi: yang dipancarkan angka, yang diterima handler juga angka. Bila anak tidak tahu apa-apa tentang total keranjang tetapi induk tetap terbarui, batas kewenanganmu sudah tepat."
+    ],
+    "en": [
+     "If @Input is data flowing down, @Output is news flowing up. A star button inside a rating component should not decide by itself what choosing three stars means; the parent may need to save the rating, update an average, or close a dialog. The child merely announces the event and leaves the decision to the parent. This separation keeps the child reusable on any page, because it neither knows nor cares what happens after its news is received.",
+     "Declaration uses the @Output() decorator on an EventEmitter property, such as @Output() rated = new EventEmitter<number>(). EventEmitter is Angular's class for emitting component-specific events; its generic parameter declares the payload type sent along. When the user clicks a star, the child calls this.rated.emit(3). In the parent template, the event is heard with the same event binding as a native click: <app-rating (rated)=\"onRated($event)\"></app-rating>. Here $event contains the numeric payload 3, not a browser event object. The shared syntax is deliberate: to the parent, child events and DOM events speak one language.",
+     "Output names should be past-tense verbs or clear event names: selected, closed, quantityChanged, saved. Avoid names colliding with DOM events such as click or change, because readers cannot tell whether the native or custom event is meant. Payload-free outputs use EventEmitter<void> and emit() with no argument, suitable for simple news such as a modal closing. Outputs with payloads must declare their type; an EventEmitter without a generic is as bad as any because the parent loses type checking on $event.",
+     "The Rating stars example shows the complete flow. The child renders five buttons, a click calls rate(s) in the child class, that method emits rated with the star value, and the parent receives it through onRated($event) to decide the follow-up. Notice the child never mutates parent data directly and never calls a storage service. The parent owns state; the child reports events. This mirrors a plain HTML button: the button announces a click, the application decides its meaning.",
+     "A special component two-way binding pattern is built from a specifically named input-output pair. With @Input() value and @Output() valueChange, the parent may write [(value)]=\"quantity\". This is valid and useful for custom form controls, but must be deliberate: the output name must be the input name plus Change. Outside that pattern, never let an output secretly mutate the same input without the parent knowing, because hidden two-way flow is hard to trace when bugs appear.",
+     "Common mistakes include forgetting to import EventEmitter and Output from @angular/core, emitting in the constructor before the parent can listen, naming an output like a method, and emitting a large mutable object the child still uses. Emit only what is needed: a product id is safer than the whole product when the parent already owns the data. Another mistake is using @Output between components with no parent-child relationship; a service with an Observable or shared state fits better there.",
+     "Outputs suit discrete events meaningful to the parent: selected, saved, deleted, closed, quantity changed. They are excessive for tiny movements such as hover that never change parent state; handle those locally in the child. If no parent ever listens to an output anywhere, the event probably belongs inside the child.",
+     "The connection to neighboring stages is tight. @Input and @Output together form the component contract, the smart component later becomes the listening decision-maker, the presentational component becomes the reporting child, and OnPush works well because state changes centralize in the parent and flow down as new inputs.",
+     "So @Output is not merely the reverse of @Input; it is a boundary of authority: the child may report what happened, the parent decides what it means.",
+     "In the QuantityStepper exercise, declare a number-typed quantityChanged output, emit the new value when the increment button is clicked, and listen in CartPage to update totalQuantity from $event. Check types on both sides: a number is emitted and a number is received. If the child knows nothing about the cart total yet the parent still updates, your authority boundary is correct."
+    ]
+   },
+   "example": {
+    "title": "Rating stars",
+    "code": "@Component({selector:'app-rating',standalone:true,template:`\n  <button *ngFor=\"let s of [1,2,3,4,5]\" (click)=\"rate(s)\">{{ s }}★</button>`,\n  imports:[CommonModule]})\nexport class RatingComponent {\n  @Output() rated = new EventEmitter<number>();\n  rate(value: number) { this.rated.emit(value); }\n}\n// parent: <app-rating (rated)=\"saveRating($event)\"></app-rating>",
+    "explain": {
+     "id": "Klik bintang memancarkan nilai lewat rated; induk menerima angka itu sebagai $event.",
+     "en": "Clicking a star emits the value through rated; the parent receives the number as $event."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "EventEmitter tanpa tipe generik sehingga payload tidak terjaga",
+     "Memancarkan seluruh objek besar padahal induk hanya butuh id",
+     "Merantai output melewati banyak komponen perantara yang tidak peduli",
+     "Memancarkan output di constructor sebelum induk mendengarkan"
+    ],
+    "en": [
+     "An EventEmitter with no generic type so the payload is unguarded",
+     "Emitting a whole large object when the parent only needs an id",
+     "Chaining outputs through many indifferent intermediate components",
+     "Emitting an output in the constructor before the parent listens"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi QuantityStepper: output quantityChanged bertipe number dipancarkan saat tombol tambah diklik, dan induk CartPage mendengarkannya untuk memperbarui totalQuantity.",
+    "en": "Complete QuantityStepper: a number-typed quantityChanged output emitted when the add button is clicked, and the CartPage parent listening to update totalQuantity."
+   },
+   "starter": "import { Component, EventEmitter, Output } from '@angular/core';\n@Component({ selector: 'app-quantity-stepper', standalone: true, template: `\n  <button (click)=\"add()\">+ Add one</button>\n`})\nexport class QuantityStepperComponent {\n  quantity = 0;\n  // TODO: declare quantityChanged output\n  add() {\n    this.quantity++;\n    // TODO: emit the new quantity\n  }\n}\n@Component({ selector: 'app-cart-page', standalone: true, imports: [QuantityStepperComponent], template: `\n  <!-- TODO: listen to quantityChanged -->\n  <p>Total: {{ totalQuantity }}</p>\n`})\nexport class CartPageComponent {\n  totalQuantity = 0;\n  onQuantityChanged(value: number) { this.totalQuantity = value; }\n}",
+   "solution": "import { Component, EventEmitter, Output } from '@angular/core';\n@Component({ selector: 'app-quantity-stepper', standalone: true, template: `\n  <button (click)=\"add()\">+ Add one</button>\n`})\nexport class QuantityStepperComponent {\n  quantity = 0;\n  @Output() quantityChanged = new EventEmitter<number>();\n  add() {\n    this.quantity++;\n    this.quantityChanged.emit(this.quantity);\n  }\n}\n@Component({ selector: 'app-cart-page', standalone: true, imports: [QuantityStepperComponent], template: `\n  <app-quantity-stepper (quantityChanged)=\"onQuantityChanged($event)\"></app-quantity-stepper>\n  <p>Total: {{ totalQuantity }}</p>\n`})\nexport class CartPageComponent {\n  totalQuantity = 0;\n  onQuantityChanged(value: number) { this.totalQuantity = value; }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Output bertipe number",
+      "en": "Number-typed output"
+     },
+     "kind": "contains",
+     "pattern": "@Output() quantityChanged = new EventEmitter<number>();"
+    },
+    {
+     "label": {
+      "id": "Emit nilai baru",
+      "en": "Emit the new value"
+     },
+     "kind": "contains",
+     "pattern": "this.quantityChanged.emit(this.quantity);"
+    },
+    {
+     "label": {
+      "id": "Induk mendengarkan event",
+      "en": "Parent listens to the event"
+     },
+     "kind": "contains",
+     "pattern": "(quantityChanged)=\"onQuantityChanged($event)\""
+    },
+    {
+     "label": {
+      "id": "Komponen anak dipakai induk",
+      "en": "Child component used by parent"
+     },
+     "kind": "contains",
+     "pattern": "<app-quantity-stepper"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Output adalah EventEmitter dengan tipe payload di dalam <>.",
+     "Panggil emit setelah quantity bertambah.",
+     "Induk memakai kurung biasa dan meneruskan $event ke handler.",
+     "$event berisi payload emit, bukan objek event browser."
+    ],
+    "en": [
+     "An output is an EventEmitter with the payload type in <>.",
+     "Call emit after quantity increments.",
+     "The parent uses parentheses and forwards $event to its handler.",
+     "$event holds the emitted payload, not a browser event object."
+    ]
+   },
+   "versionNote": {
+    "id": "@Output/EventEmitter klasik sejak Angular 2; contoh standalone butuh Angular 14+.",
+    "en": "@Output/EventEmitter are classic since Angular 2; the standalone example needs Angular 14+."
+   }
+  },
+  {
+   "id": 13,
+   "title": {
+    "id": "Lifecycle: OnInit & OnChanges",
+    "en": "Lifecycle: OnInit & OnChanges"
+   },
+   "minVersion": 14,
+   "type": "fix",
+   "xp": 130,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Memakai ngOnInit untuk inisialisasi setelah input siap",
+     "Merespons perubahan input dengan ngOnChanges dan SimpleChanges",
+     "Memahami urutan constructor, OnChanges, lalu OnInit",
+     "Memilih getter, setter input, atau ngOnChanges sesuai kebutuhan reaksi"
+    ],
+    "en": [
+     "Use ngOnInit for initialization after inputs are ready",
+     "React to input changes with ngOnChanges and SimpleChanges",
+     "Understand the constructor, OnChanges, then OnInit order",
+     "Choose a getter, input setter, or ngOnChanges by reaction needs"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Komponen Angular punya daur hidup: ia dibuat, menerima input, tampil di layar, menerima perubahan, dan akhirnya dihancurkan. Lifecycle hook adalah method khusus yang Angular panggil pada momen tertentu dalam daur itu, memberi kita tempat resmi untuk bereaksi. Tanpa memahami urutannya, bug aneh muncul: data dibaca sebelum ada, permintaan API terkirim dua kali, atau tampilan tidak mengikuti input terbaru. Dua hook pertama yang wajib dikuasai adalah ngOnChanges dan ngOnInit, karena keduanya mengatur kapan input boleh dipercaya.",
+     "Constructor adalah method JavaScript biasa yang berjalan saat instance dibuat, sebelum Angular mengisi @Input apa pun. Tugasnya sempit: menerima dependency injection, misalnya service, dan menetapkan nilai awal sederhana. Membaca this.userId di constructor hampir selalu menghasilkan nilai bawaan, bukan nilai dari induk, karena binding belum dievaluasi. Mengambil data dari server di constructor juga buruk karena komponen belum tentu jadi ditampilkan. Anggap constructor sebagai penerimaan kunci ruangan, bukan saat bekerja di dalamnya.",
+     "ngOnChanges dipanggil setiap kali satu atau lebih @Input berubah, termasuk sebelum ngOnInit untuk nilai pertama. Ia menerima objek SimpleChanges yang memetakan nama input ke SimpleChange berisi previousValue, currentValue, dan firstChange. Contoh User badge memeriksa if (changes['userId']) lalu menyusun label dari userId terbaru. Hook ini tepat untuk menurunkan state dari input, memvalidasi kombinasi input, atau memuat ulang data saat id berubah. Perhatikan bahwa ngOnChanges hanya terpicu bila referensi input berubah; memutasi properti objek yang sama tidak memicunya, alasan lain untuk immutability.",
+     "ngOnInit dipanggil sekali setelah ngOnChanges pertama dan setelah input awal ditetapkan. Inilah tempat memuat data awal, memulai langganan yang memang milik class, dan menyiapkan state yang bergantung pada input pertama. Karena hanya sekali, jangan menaruh logika yang harus mengikuti setiap perubahan input di sini; itu tugas ngOnChanges. Sebaliknya, jangan memuat data awal di ngOnChanges tanpa memeriksa firstChange, karena setiap perubahan kecil akan memicu pemuatan ulang yang tidak diinginkan. Pembagian tugas ini sederhana tetapi sering tertukar.",
+     "Urutan lengkap awal hidup komponen kira-kira: constructor, ngOnChanges pertama, ngOnInit, lalu hook tampilan seperti ngAfterContentInit dan ngAfterViewInit. Setelah itu, setiap perubahan input memanggil ngOnChanges lagi, dan change detection memeriksa template. Mengimplementasikan interface OnInit dan OnChanges pada class, misalnya implements OnInit, OnChanges, membuat TypeScript memeriksa ejaan nama hook. Tanpa interface, salah ketik ngOninit akan diam-diam tidak pernah dipanggil dan bug-nya sulit ditemukan. Interface lifecycle adalah pengaman murah yang selalu layak dipakai.",
+     "Contoh ScorePanel pada latihan memperlihatkan penyakit klasiknya. Starter membaca score di constructor untuk menentukan status awal, sehingga status selalu berdasarkan nilai bawaan. Perbaikannya memindahkan pembacaan awal ke ngOnInit, dan memakai ngOnChanges untuk memperbarui grade setiap score berubah. Dua kebutuhan, dua hook berbeda. Bila grade murni turunan ringan dari score, getter juga bisa dipakai dan selalu mutakhir tanpa hook. Memilih antara getter, ngOnChanges, dan setter input adalah soal kejelasan: getter untuk turunan baca saja, ngOnChanges untuk reaksi terhadap beberapa input, setter untuk reaksi satu input tertentu.",
+     "Kesalahan umum lain adalah memanggil method pemuat data di constructor dan ngOnInit sekaligus sehingga request dobel, mengabaikan SimpleChanges lalu membaca semua input tanpa tahu mana yang berubah, dan mengubah input lain di dalam ngOnChanges sampai memicu lingkaran perubahan. Hook juga bukan tempat logika bisnis berat; delegasikan ke service, hook cukup menjadi pemicu. Di aplikasi dengan signal modern, sebagian pola ini digantikan computed dan effect, tetapi lifecycle klasik tetap fondasi membaca kode Angular yang ada.",
+     "Hubungannya dengan stage tetangga: @Input menyediakan data, ngOnChanges menanggapi perubahannya, ngOnInit memulai pekerjaan awal, ViewChild baru aman setelah ngAfterViewInit, dan ngOnDestroy menutup semuanya. Memahami garis waktu ini membuat perilaku komponen bisa diramalkan, bukan ditebak.",
+     "Untuk membuktikan urutan lifecycle pada diri sendiri, tambahkan console.log sementara di constructor, ngOnChanges, dan ngOnInit, lalu ubah input dari induk beberapa kali. Kamu akan melihat constructor sekali, ngOnChanges berulang, dan ngOnInit sekali. Hapus log itu sebelum selesai, tetapi pengalaman melihat urutannya langsung jauh lebih melekat daripada membaca diagram. Di kode produksi, log lifecycle yang tertinggal adalah kebisingan, jadi perlakukan eksperimen ini seperti perancah bangunan: berguna saat membangun, wajib dibongkar setelahnya.",
+     "Oh ternyata, lifecycle hook adalah jadwal resmi komponen: constructor menerima alat, ngOnChanges menerima kabar perubahan, ngOnInit mulai bekerja, dan masing-masing tidak boleh mengambil alih tugas yang lain.",
+     "Di latihan ScorePanel, pindahkan pembacaan score awal dari constructor ke ngOnInit, lalu tambahkan ngOnChanges yang memperbarui grade setiap score berubah, lengkap dengan interface OnInit dan OnChanges. Uji dalam kepala dua momen: pertama kali tampil dan saat induk mengganti score. Bila keduanya benar, jadwal komponenmu sudah rapi."
+    ],
+    "en": [
+     "An Angular component has a life cycle: it is created, receives inputs, appears on screen, receives changes, and is eventually destroyed. Lifecycle hooks are special methods Angular calls at particular moments in that cycle, giving us official places to react. Without understanding their order, strange bugs appear: data read before it exists, API requests sent twice, or views ignoring the latest input. The first two hooks to master are ngOnChanges and ngOnInit, because they govern when inputs can be trusted.",
+     "The constructor is an ordinary JavaScript method running when the instance is created, before Angular assigns any @Input. Its job is narrow: receive dependency injection, such as services, and set simple initial values. Reading this.userId in the constructor almost always yields the default rather than the parent's value, because bindings have not been evaluated yet. Fetching server data there is also poor because the component may never be displayed. Treat the constructor as receiving the room key, not starting work inside it.",
+     "ngOnChanges runs whenever one or more @Input values change, including before ngOnInit for the first values. It receives a SimpleChanges object mapping input names to SimpleChange records containing previousValue, currentValue, and firstChange. The User badge example checks if (changes['userId']) and builds a label from the latest userId. This hook suits deriving state from inputs, validating input combinations, or reloading data when an id changes. Note that ngOnChanges triggers only when an input reference changes; mutating a property of the same object does not trigger it, another argument for immutability.",
+     "ngOnInit runs once after the first ngOnChanges and after initial inputs are set. This is the place to load initial data, start subscriptions genuinely owned by the class, and prepare state depending on first inputs. Because it runs once, do not put logic that must follow every input change here; that belongs to ngOnChanges. Conversely, do not load initial data in ngOnChanges without checking firstChange, or every small change triggers unwanted reloads. The division is simple but frequently confused.",
+     "The early life order is roughly: constructor, first ngOnChanges, ngOnInit, then view hooks such as ngAfterContentInit and ngAfterViewInit. Afterwards, each input change calls ngOnChanges again and change detection checks the template. Implementing the OnInit and OnChanges interfaces makes TypeScript verify hook name spelling. Without them, a typo like ngOninit silently never runs and the bug is hard to find. Lifecycle interfaces are cheap insurance always worth using.",
+     "The ScorePanel exercise shows the classic illness. The starter reads score in the constructor to decide initial status, so status always reflects the default value. The fix moves initial reading into ngOnInit and uses ngOnChanges to update grade whenever score changes. Two needs, two different hooks. If grade were a purely light derivation of score, a getter could also work and stay current without a hook. Choosing among getter, ngOnChanges, and an input setter is about clarity: getters for read-only derivations, ngOnChanges for reacting to several inputs, setters for one specific input.",
+     "Other common mistakes include loading data in both constructor and ngOnInit causing duplicate requests, ignoring SimpleChanges and rereading every input without knowing which changed, and mutating other inputs inside ngOnChanges until change loops form. Hooks are also not homes for heavy business logic; delegate to services and let hooks merely trigger. Modern signal-based code replaces some of these patterns with computed and effect, but classic lifecycle remains the foundation for reading existing Angular code.",
+     "The neighboring connections form a timeline: @Input supplies data, ngOnChanges reacts to changes, ngOnInit starts initial work, ViewChild becomes safe after ngAfterViewInit, and ngOnDestroy closes everything. Understanding that timeline makes component behavior predictable instead of guesswork.",
+     "So lifecycle hooks are the component's official schedule: the constructor receives tools, ngOnChanges receives change news, ngOnInit begins work, and none should steal another's job.",
+     "In the ScorePanel exercise, move the initial score reading from the constructor into ngOnInit, then add ngOnChanges updating grade whenever score changes, with OnInit and OnChanges interfaces implemented. Mentally test two moments: first display and the parent changing score. If both behave, your component schedule is tidy."
+    ]
+   },
+   "example": {
+    "title": "User badge",
+    "code": "export class UserBadgeComponent implements OnInit, OnChanges {\n  @Input() userId = 0;\n  label = '';\n  ngOnChanges(changes: SimpleChanges) {\n    if (changes['userId']) this.label = 'User #' + this.userId;\n  }\n  ngOnInit() { console.log('ready', this.userId); }\n}",
+    "explain": {
+     "id": "OnChanges memperbarui label tiap userId berganti; OnInit mencatat kesiapan sekali saja.",
+     "en": "OnChanges updates the label whenever userId changes; OnInit logs readiness once."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Membaca @Input di constructor padahal belum diisi Angular",
+     "Mengira ngOnInit berjalan setiap input berubah",
+     "Mengabaikan firstChange sehingga inisialisasi berjalan dua kali",
+     "Salah ketik nama hook tanpa interface sehingga tidak pernah dipanggil"
+    ],
+    "en": [
+     "Reading an @Input in the constructor before Angular fills it",
+     "Expecting ngOnInit to run on every input change",
+     "Ignoring firstChange so initialization runs twice",
+     "Misspelling a hook name without its interface so it never runs"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki ScorePanel: pindahkan pembacaan input score dari constructor ke ngOnInit untuk status awal, dan pakai ngOnChanges untuk memperbarui grade setiap score berubah.",
+    "en": "Fix ScorePanel: move reading the score input from the constructor to ngOnInit for the initial status, and use ngOnChanges to update grade whenever score changes."
+   },
+   "starter": "import { Component, Input } from '@angular/core';\n@Component({ selector: 'app-score-panel', standalone: true, template: `\n  <p>Score {{ score }} — {{ grade }}</p>\n`})\nexport class ScorePanelComponent {\n  @Input() score = 0;\n  grade = '';\n  constructor() {\n    this.grade = this.score >= 80 ? 'Great' : 'Keep going';\n  }\n}",
+   "solution": "import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';\n@Component({ selector: 'app-score-panel', standalone: true, template: `\n  <p>Score {{ score }} — {{ grade }}</p>\n`})\nexport class ScorePanelComponent implements OnInit, OnChanges {\n  @Input() score = 0;\n  grade = '';\n  ngOnInit() {\n    this.updateGrade();\n  }\n  ngOnChanges(changes: SimpleChanges) {\n    if (changes['score'] && !changes['score'].firstChange) {\n      this.updateGrade();\n    }\n  }\n  private updateGrade() {\n    this.grade = this.score >= 80 ? 'Great' : 'Keep going';\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Implementasi kedua hook",
+      "en": "Both hooks implemented"
+     },
+     "kind": "contains",
+     "pattern": "implements OnInit, OnChanges"
+    },
+    {
+     "label": {
+      "id": "ngOnInit memperbarui grade",
+      "en": "ngOnInit updates grade"
+     },
+     "kind": "regex",
+     "pattern": "ngOnInit\\(\\) \\{\\s*this\\.updateGrade\\(\\);"
+    },
+    {
+     "label": {
+      "id": "ngOnChanges memeriksa score",
+      "en": "ngOnChanges checks score"
+     },
+     "kind": "contains",
+     "pattern": "changes['score']"
+    },
+    {
+     "label": {
+      "id": "Bukan firstChange",
+      "en": "Not the first change"
+     },
+     "kind": "contains",
+     "pattern": "!changes['score'].firstChange"
+    },
+    {
+     "label": {
+      "id": "Constructor tidak membaca input",
+      "en": "Constructor does not read input"
+     },
+     "kind": "notContains",
+     "pattern": "constructor()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Input baru siap dibaca di ngOnInit, bukan constructor.",
+     "SimpleChanges diakses dengan kunci nama properti: changes['score'].",
+     "firstChange membedakan penetapan awal dari perubahan berikutnya.",
+     "Constructor belum menerima input; tunggu ngOnChanges atau ngOnInit."
+    ],
+    "en": [
+     "Inputs are only ready to read in ngOnInit, not the constructor.",
+     "SimpleChanges is keyed by property name: changes['score'].",
+     "firstChange separates the initial set from later changes.",
+     "The constructor has no inputs yet; wait for ngOnChanges or ngOnInit."
+    ]
+   },
+   "versionNote": {
+    "id": "Hook lifecycle klasik sejak Angular 2; interface-nya diimpor dari @angular/core.",
+    "en": "Lifecycle hooks are classic since Angular 2; their interfaces import from @angular/core."
+   }
+  },
+  {
+   "id": 14,
+   "title": {
+    "id": "OnDestroy & Pembersihan",
+    "en": "OnDestroy & Cleanup"
+   },
+   "minVersion": 14,
+   "type": "complete",
+   "xp": 140,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Membatalkan langganan dan timer di ngOnDestroy",
+     "Memakai DestroyRef dan takeUntilDestroyed modern",
+     "Mencegah kebocoran memori pada komponen berumur pendek",
+     "Mengenali aliran tak berujung yang wajib dibersihkan manual"
+    ],
+    "en": [
+     "Cancel subscriptions and timers in ngOnDestroy",
+     "Use modern DestroyRef and takeUntilDestroyed",
+     "Prevent memory leaks in short-lived components",
+     "Recognize endless streams that require manual cleanup"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Setiap langganan yang dibuat komponen adalah janji yang harus ditepati saat komponen pergi. Observable yang terus memancarkan harga, interval yang berdetak tiap detik, dan event listener di window semuanya tetap hidup walaupun komponen sudah dicabut dari halaman, kecuali kita menghentikannya. Akibatnya bukan hanya boros memori. Callback lama bisa mengubah state komponen yang sudah mati, memicu request berulang, dan menumpuk setiap kali pengguna bolak-balik membuka halaman yang sama. Kebocoran seperti ini disebut memory leak, dan gejalanya aplikasi makin berat setelah dipakai lama.",
+     "ngOnDestroy adalah hook yang Angular panggil tepat sebelum komponen dihancurkan. Di sinilah semua pembersihan dilakukan: berhenti berlangganan, clearInterval, removeEventListener, membatalkan timer, dan menutup koneksi yang dibuka komponen. Mengimplementasikan interface OnDestroy membuat nama hook diperiksa TypeScript. Aturan praktisnya berpasangan: apa pun yang dimulai di ngOnInit dan tidak berhenti sendiri, harus dihentikan di ngOnDestroy. Bila kamu menulis subscribe, setInterval, atau addEventListener, langsung tulis pasangan pembersihnya saat itu juga, jangan menunggu ingatan di kemudian hari.",
+     "Pola klasik untuk Observable adalah Subject penghancur: private destroy$ = new Subject<void>(), lalu berlangganan dengan pipe(takeUntil(this.destroy$)). Saat ngOnDestroy berjalan, panggil this.destroy$.next() dan this.destroy$.complete(). Operator takeUntil menghentikan langganan sumber begitu destroy$ memancarkan. Pola ini melayani banyak langganan sekaligus dengan satu sinyal. Alternatifnya menyimpan Subscription dan memanggil unsubscribe satu per satu, yang mudah lupa bila langganannya banyak. Angular modern menyediakan takeUntilDestroyed dari @angular/core/rxjs-interop, yang mengikat langganan ke konteks penghancuran komponen secara otomatis dan lebih ringkas.",
+     "Contoh Live clock memperlihatkan pasangan timer. ngOnInit menyimpan id dari setInterval yang memperbarui now tiap detik, ngOnDestroy memanggil clearInterval dengan id itu. Tanpa pembersihan, jam yang sudah tidak tampil tetap berdetak dan mengubah properti komponen mati selamanya. Perhatikan tipenya: ReturnType<typeof setInterval> membuat kode aman di lingkungan browser maupun Node. Detail kecil seperti ini membedakan kode latihan dari kode produksi.",
+     "Tidak semua langganan perlu dibersihkan manual. Async pipe di template berhenti sendiri saat komponen dihancurkan, dan Observable HTTP yang selesai sendiri setelah respons juga tidak bocor. Yang berbahaya adalah aliran tak berujung: interval, websocket, event global, Subject bersama, dan langganan service yang hidup lebih lama dari komponen. Mengenali mana yang berujung dan mana yang tidak adalah keterampilan inti RxJS di Angular. Bila ragu, bersihkan; berhenti berlangganan dua kali tidak berbahaya.",
+     "Kesalahan umum meliputi berlangganan di constructor tanpa rencana pembersihan, memanggil destroy$.next() tetapi lupa complete(), membuat destroy$ baru setiap langganan sehingga sinyal tidak sampai, dan mengira ngOnDestroy dipanggil saat pengguna menutup tab browser. Untuk penutupan tab, browser membersihkan semuanya sendiri; ngOnDestroy urusan navigasi dan penghapusan komponen di dalam aplikasi. Kesalahan lain adalah menaruh logika bisnis penting di ngOnDestroy yang mengandaikan ia selalu sempat berjalan; ia tempat beres-beres, bukan tempat menyelamatkan data.",
+     "Hubungannya dengan lifecycle utuh kini lengkap: constructor menerima alat, ngOnInit memulai, ngOnChanges menanggapi, ngOnDestroy mengakhiri. Komponen yang disiplin memulai dan mengakhiri pekerjaannya sendiri membuat aplikasi tahan dibuka-tutup ribuan kali. Di aplikasi besar, kebocoran satu komponen kecil yang dirender dalam daftar panjang bisa berlipat menjadi ribuan callback hidup.",
+     "Ada juga sisi pengujian: komponen yang membersihkan dirinya mudah dibuat dan dihancurkan berulang dalam tes tanpa efek samping tertinggal. Tim profesional sering memeriksa kebocoran dengan membuka dan menutup halaman berkali-kali sambil memantau memori. Kebiasaan sederhana menulis pasangan pembersih sejak awal jauh lebih murah daripada memburu leak di produksi.",
+     "Tanda kebocoran yang mudah diamati adalah perilaku yang berlipat: satu klik memicu handler berkali-kali, request yang sama terkirim makin banyak, atau timer terasa makin cepat karena banyak interval berjalan bersamaan. Bila gejala itu muncul setelah bolak-balik halaman, curigai langganan yang tidak dibersihkan sebelum menyalahkan server. Periksa setiap subscribe, interval, dan listener global pada komponen yang baru ditinggalkan. Diagnosis berbasis gejala berlipat ini sering menemukan leak dalam hitungan menit, jauh lebih cepat daripada membaca seluruh kode tanpa arah.",
+     "Oh ternyata, ngOnDestroy bukan formalitas akhir hayat, melainkan bagian dari kontrak kesopanan komponen: siapa yang memulai langganan, dialah yang mengakhirinya.",
+     "Di latihan PriceTicker, berlangganan ticks$ dengan pola destroy$ dan takeUntil, lalu selesaikan Subject di ngOnDestroy dengan next() dan complete(). Periksa pasanganmu: setiap subscribe punya jalan berhenti, dan hook-nya mengimplementasikan OnDestroy. Bila komponen dicabut dan tidak ada lagi callback yang berjalan, pembersihanmu berhasil."
+    ],
+    "en": [
+     "Every subscription a component creates is a promise to keep when the component leaves. An Observable streaming prices, an interval ticking every second, and a window event listener all stay alive after the component is removed from the page unless we stop them. The cost is not only wasted memory. Old callbacks can mutate dead component state, trigger repeated requests, and accumulate each time the user revisits the same page. This is a memory leak, and its symptom is an application growing heavier the longer it is used.",
+     "ngOnDestroy is the hook Angular calls immediately before destroying a component. All cleanup belongs here: unsubscribing, clearInterval, removeEventListener, cancelling timers, and closing connections the component opened. Implementing the OnDestroy interface lets TypeScript verify the hook name. The practical rule is pairing: whatever ngOnInit starts that does not stop by itself must be stopped in ngOnDestroy. When you write subscribe, setInterval, or addEventListener, write its cleanup partner immediately instead of trusting later memory.",
+     "The classic Observable pattern is a destroy Subject: private destroy$ = new Subject<void>(), then subscribing through pipe(takeUntil(this.destroy$)). When ngOnDestroy runs, call this.destroy$.next() and this.destroy$.complete(). The takeUntil operator stops the source subscription as soon as destroy$ emits. One signal serves many subscriptions at once. The alternative is storing each Subscription and unsubscribing individually, easy to forget when there are many. Modern Angular provides takeUntilDestroyed from @angular/core/rxjs-interop, binding subscriptions to the component destruction context automatically and more concisely.",
+     "The Live clock example shows the timer pairing. ngOnInit stores the setInterval id updating now every second, and ngOnDestroy calls clearInterval with that id. Without cleanup, an invisible clock keeps ticking and mutating a dead component forever. Note the type ReturnType<typeof setInterval>, which keeps code safe in browser and Node environments alike. Small details like this separate exercise code from production code.",
+     "Not every subscription needs manual cleanup. The async pipe in a template unsubscribes itself when the component is destroyed, and an HTTP Observable completing after its response does not leak. The dangerous ones are endless streams: intervals, websockets, global events, shared Subjects, and subscriptions to services outliving the component. Recognizing which streams end and which do not is a core RxJS skill in Angular. When in doubt, clean up; unsubscribing twice is harmless.",
+     "Common mistakes include subscribing in the constructor with no cleanup plan, calling destroy$.next() but forgetting complete(), creating a fresh destroy$ per subscription so the signal never arrives, and expecting ngOnDestroy when the user closes the browser tab. Tab closure is cleaned by the browser itself; ngOnDestroy concerns navigation and component removal inside the application. Another mistake is placing important business logic in ngOnDestroy assuming it always gets to run; it is a tidying place, not a data rescue place.",
+     "The full lifecycle now closes: the constructor receives tools, ngOnInit starts, ngOnChanges reacts, and ngOnDestroy ends. A component disciplined about starting and ending its own work survives being opened and closed thousands of times. In large applications, one small leaking component rendered in a long list can multiply into thousands of live callbacks.",
+     "There is a testing angle too: self-cleaning components can be created and destroyed repeatedly in tests without leftover side effects. Professional teams often hunt leaks by opening and closing pages repeatedly while watching memory. Writing the cleanup partner from the start is far cheaper than chasing a leak in production.",
+     "So ngOnDestroy is not an end-of-life formality but part of the component's courtesy contract: whoever starts a subscription is the one who ends it.",
+     "In the PriceTicker exercise, subscribe to ticks$ using the destroy$ and takeUntil pattern, then complete the Subject in ngOnDestroy with next() and complete(). Check your pairing: every subscribe has a stopping path, and the hook implements OnDestroy. If the component is removed and no callback runs again, your cleanup succeeded."
+    ]
+   },
+   "example": {
+    "title": "Live clock",
+    "code": "export class ClockComponent implements OnInit, OnDestroy {\n  now = new Date();\n  private timerId?: ReturnType<typeof setInterval>;\n  ngOnInit() { this.timerId = setInterval(() => this.now = new Date(), 1000); }\n  ngOnDestroy() { clearInterval(this.timerId); }\n}",
+    "explain": {
+     "id": "Interval dimulai di OnInit dan wajib dibersihkan di OnDestroy agar tidak bocor.",
+     "en": "The interval starts in OnInit and must be cleared in OnDestroy to avoid leaking."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Berlangganan di ngOnInit tanpa rencana unsubscribe",
+     "removeEventListener dengan fungsi anonim baru yang tidak sama referensinya",
+     "Lupa clearInterval sehingga timer berjalan selamanya",
+     "Memanggil destroy$.next() tanpa complete()"
+    ],
+    "en": [
+     "Subscribing in ngOnInit with no unsubscribe plan",
+     "removeEventListener with a new anonymous function that matches nothing",
+     "Forgetting clearInterval so the timer runs forever",
+     "Calling destroy$.next() without complete()"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi PriceTicker: berlangganan ticks$ dengan pola destroy$ + takeUntil, dan selesaikan Subject di ngOnDestroy.",
+    "en": "Complete PriceTicker: subscribe to ticks$ with the destroy$ + takeUntil pattern, and complete the Subject in ngOnDestroy."
+   },
+   "starter": "import { Component, OnDestroy, OnInit } from '@angular/core';\nimport { interval, Subject, takeUntil } from 'rxjs';\n@Component({ selector: 'app-price-ticker', standalone: true, template: `\n  <p>Tick: {{ tick }}</p>\n`})\nexport class PriceTickerComponent implements OnInit, OnDestroy {\n  tick = 0;\n  private destroy$ = new Subject<void>();\n  ngOnInit() {\n    interval(1000).subscribe(value => this.tick = value);\n  }\n  ngOnDestroy() {\n    // TODO: signal and complete destroy$\n  }\n}",
+   "solution": "import { Component, OnDestroy, OnInit } from '@angular/core';\nimport { interval, Subject, takeUntil } from 'rxjs';\n@Component({ selector: 'app-price-ticker', standalone: true, template: `\n  <p>Tick: {{ tick }}</p>\n`})\nexport class PriceTickerComponent implements OnInit, OnDestroy {\n  tick = 0;\n  private destroy$ = new Subject<void>();\n  ngOnInit() {\n    interval(1000)\n      .pipe(takeUntil(this.destroy$))\n      .subscribe(value => this.tick = value);\n  }\n  ngOnDestroy() {\n    this.destroy$.next();\n    this.destroy$.complete();\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "takeUntil dipasang",
+      "en": "takeUntil applied"
+     },
+     "kind": "contains",
+     "pattern": "takeUntil(this.destroy$)"
+    },
+    {
+     "label": {
+      "id": "Subject di-next",
+      "en": "Subject nexted"
+     },
+     "kind": "contains",
+     "pattern": "this.destroy$.next();"
+    },
+    {
+     "label": {
+      "id": "Subject di-complete",
+      "en": "Subject completed"
+     },
+     "kind": "contains",
+     "pattern": "this.destroy$.complete();"
+    },
+    {
+     "label": {
+      "id": "Langganan lewat pipe",
+      "en": "Subscription through pipe"
+     },
+     "kind": "contains",
+     "pattern": ".pipe(takeUntil(this.destroy$))"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Sisipkan .pipe(takeUntil(this.destroy$)) sebelum subscribe.",
+     "ngOnDestroy memanggil next() untuk memberi sinyal berhenti.",
+     "Setelah next, complete() menutup Subject dengan rapi.",
+     "Tulis pasangan pembersih tepat saat menulis subscribe atau timer."
+    ],
+    "en": [
+     "Insert .pipe(takeUntil(this.destroy$)) before subscribe.",
+     "ngOnDestroy calls next() to signal stopping.",
+     "After next, complete() closes the Subject cleanly.",
+     "Write the cleanup partner the moment you write a subscribe or timer."
+    ]
+   },
+   "versionNote": {
+    "id": "ngOnDestroy klasik; DestroyRef/takeUntilDestroyed hadir di Angular 16.",
+    "en": "ngOnDestroy is classic; DestroyRef/takeUntilDestroyed arrived in Angular 16."
+   }
+  },
+  {
+   "id": 15,
+   "title": {
+    "id": "ViewChild & ViewChildren",
+    "en": "ViewChild & ViewChildren"
+   },
+   "minVersion": 14,
+   "type": "complete",
+   "xp": 140,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Mengambil elemen atau komponen anak dengan @ViewChild",
+     "Mengambil banyak anak dengan @ViewChildren dan QueryList",
+     "Memahami timing static vs setelah view init",
+     "Membedakan ViewChild untuk template sendiri dan ContentChild untuk proyeksi"
+    ],
+    "en": [
+     "Grab an element or child component with @ViewChild",
+     "Grab many children with @ViewChildren and QueryList",
+     "Understand static timing versus after view init",
+     "Distinguish ViewChild for own template and ContentChild for projection"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Sebagian perintah kepada tampilan tidak bisa dinyatakan sebagai data. Memfokuskan input, menggulir ke elemen, memutar video, atau membuka modal adalah tindakan imperatif: lakukan sekarang. Template reference variable menyelesaikan kebutuhan itu di dalam template, tetapi kadang class yang harus memberi perintah, misalnya setelah data selesai dimuat atau setelah validasi gagal. @ViewChild adalah jembatan resmi dari class ke elemen, directive, atau komponen anak di template sendiri.",
+     "Deklarasinya misalnya @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>. String 'searchInput' merujuk variabel referensi #searchInput di template. ElementRef adalah pembungkus Angular di sekitar elemen DOM asli; properti nativeElement memberi akses ke elemennya, sehingga this.searchInput.nativeElement.focus() bekerja. Parameter generik HTMLInputElement membuat TypeScript tahu elemen ini punya value, focus, dan select. Tanda seru menyatakan Angular akan mengisinya sebelum hook tampilan berjalan. Bila referensi menunjuk komponen anak, tipenya adalah class komponen itu dan method publiknya bisa dipanggil langsung, misalnya modal.open().",
+     "Waktu akses adalah hal paling penting. ViewChild statis dengan opsi static: true tersedia sejak ngOnInit, tetapi hanya untuk elemen yang selalu ada dan tidak berada di dalam *ngIf atau *ngFor. ViewChild dinamis, yang merupakan bawaan, baru terisi setelah view dibuat, sehingga tempat aman membacanya adalah ngAfterViewInit. Mengaksesnya di constructor atau ngOnInit menghasilkan undefined dan error yang membingungkan pemula. Contoh Focus search memfokuskan input di ngAfterViewInit persis karena alasan ini. Bila elemen berada di dalam *ngIf yang baru muncul belakangan, ViewChild bisa berubah; gunakan setter atau periksa keberadaannya dengan optional chaining.",
+     "@ViewChildren mengambil banyak hasil sekaligus sebagai QueryList, misalnya semua baris tabel atau semua komponen tab. QueryList punya properti changes berupa Observable yang memancarkan setiap kali daftar hasil berubah karena *ngFor atau *ngIf. Berlangganan changes berarti wajib membersihkannya di ngOnDestroy atau memakai takeUntilDestroyed. Untuk kebutuhan sekali baca, QueryList bisa diubah menjadi array dengan toArray(). Pasangannya untuk konten proyeksi adalah @ContentChild dan @ContentChildren, yang mencari di markup yang disuntikkan induk, bukan template sendiri.",
+     "Kapan ViewChild tepat dan kapan berlebihan? Tepat untuk perintah imperatif yang memang tidak punya bentuk deklaratif: fokus, scroll, canvas, pemutar media, dan membuka komponen anak yang dirancang imperatif. Berlebihan untuk membaca nilai form, mengubah teks, atau menyembunyikan elemen; itu semua pekerjaan binding dan state. Aturan ujinya sederhana: bila kebutuhan bisa dinyatakan sebagai data yang mengalir lewat @Input atau template, lakukan itu. ViewChild yang dipakai untuk mengintip dan mengubah isi anak dari luar merusak enkapsulasi dan membuat komponen sulit dipakai ulang.",
+     "Kesalahan umum meliputi nama referensi tidak cocok antara template dan decorator, mengakses terlalu dini, lupa nativeElement sehingga memanggil focus pada ElementRef, dan mengira ViewChild bisa menjangkau elemen di komponen lain yang bukan anak langsung template sendiri. Kesalahan lain adalah menyimpan nativeElement lalu memanipulasinya bebas melewati Angular; untuk perubahan gaya dan class, renderer atau binding lebih aman, terutama bila aplikasi dirender di server. Akses DOM langsung juga harus hati-hati karena elemen bisa belum ada di lingkungan server-side rendering.",
+     "Hubungannya dengan stage lain: referensi pagar adalah versi template, ViewChild versi class, ngAfterViewInit adalah jadwal amannya, ViewContainerRef nanti memakai mekanisme yang sama dengan opsi read untuk membuat komponen dinamis. Memahami keluarga ini membuatmu tidak lagi menebak cara menjangkau tampilan.",
+     "Di aplikasi profesional, method publik anak yang dipanggil lewat ViewChild sebaiknya sedikit dan bermakna, seperti open(), close(), focus(), atau reset(). Bila induk mulai mengatur detail internal anak satu per satu, kontrak komponennya bocor dan lebih baik dirancang ulang dengan input dan output.",
+     "Sebelum memakai ViewChild, tanyakan apakah perintah itu bisa digantikan deklarasi. Fokus setelah halaman dibuka memang imperatif, tetapi menampilkan pesan kesalahan cukup dengan *ngIf, dan menonaktifkan tombol cukup dengan property binding. Semakin banyak kebutuhan yang dinyatakan sebagai data, semakin mudah template dibaca dan diuji. ViewChild sebaiknya menjadi pengecualian yang bisa kamu jelaskan alasannya dalam satu kalimat. Bila alasannya hanya karena lebih cepat ditulis, kemungkinan ada binding yang sebenarnya lebih tepat dan lebih tahan perubahan.",
+     "Oh ternyata, ViewChild adalah izin khusus untuk perintah sesaat, bukan jalan pintas mengendalikan anak dari luar; semakin jarang dipakai, semakin sehat arsitektur komponenmu.",
+     "Di latihan LoginForm, ambil input email dengan @ViewChild, fokuskan di ngAfterViewInit, dan sediakan method focusEmail() yang aman memakai optional chaining bila elemen belum ada. Periksa nama referensinya cocok dan tipenya ElementRef<HTMLInputElement>. Bila halaman dibuka dan kursor langsung berada di kolom email, jembatan class ke tampilanmu bekerja."
+    ],
+    "en": [
+     "Some commands to a view cannot be expressed as data. Focusing an input, scrolling to an element, playing a video, or opening a modal are imperative actions: do it now. Template reference variables handle such needs inside the template, but sometimes the class must give the command, for example after data finishes loading or validation fails. @ViewChild is the official bridge from the class to an element, directive, or child component in its own template.",
+     "A declaration looks like @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>. The string refers to the #searchInput template variable. ElementRef is Angular's wrapper around the real DOM element; its nativeElement property exposes the element, so this.searchInput.nativeElement.focus() works. The HTMLInputElement generic tells TypeScript this element has value, focus, and select. The exclamation mark states Angular will assign it before view hooks run. When the reference points to a child component, the type is that component class and its public methods can be called directly, such as modal.open().",
+     "Timing is the most important detail. A static ViewChild with static: true is available from ngOnInit, but only for elements that always exist outside *ngIf or *ngFor. A dynamic ViewChild, the default, is assigned after the view is created, so ngAfterViewInit is the safe place to read it. Accessing it in the constructor or ngOnInit yields undefined and a confusing error. The Focus search example focuses the input in ngAfterViewInit for exactly this reason. If the element lives inside a later-appearing *ngIf, the ViewChild can change; use a setter or guard with optional chaining.",
+     "@ViewChildren collects many matches as a QueryList, such as all table rows or all tab components. QueryList exposes a changes Observable emitting whenever matches change because of *ngFor or *ngIf. Subscribing to changes requires cleanup in ngOnDestroy or takeUntilDestroyed. For one-time reading, convert it with toArray(). Its projection counterparts are @ContentChild and @ContentChildren, which search markup injected by the parent rather than the component's own template.",
+     "ViewChild suits imperative commands with no declarative form: focus, scrolling, canvas, media players, and opening child components designed imperatively. It is excessive for reading form values, changing text, or hiding elements; those belong to bindings and state. The test is simple: if a need can be expressed as data flowing through @Input or the template, do that. Using ViewChild to peek into and mutate a child from outside breaks encapsulation and makes the component hard to reuse.",
+     "Common mistakes include mismatched reference names between template and decorator, accessing too early, forgetting nativeElement and calling focus on the ElementRef itself, and expecting ViewChild to reach elements inside other components that are not direct children of the template. Another is storing nativeElement and manipulating it freely around Angular; bindings or the renderer are safer for style and class changes, especially with server-side rendering. Direct DOM access also needs care because elements may not exist in a server environment.",
+     "The family connections matter: the hash reference is the template version, ViewChild is the class version, ngAfterViewInit is its safe schedule, and ViewContainerRef later uses the same mechanism with a read option to create dynamic components. Understanding this family ends the guessing about reaching the view.",
+     "In professional applications, child public methods called through ViewChild should be few and meaningful, such as open(), close(), focus(), or reset(). When a parent starts micromanaging a child's internals, the component contract is leaking and deserves redesign with inputs and outputs.",
+     "So ViewChild is a special permit for momentary commands, not a shortcut for controlling a child from outside; the rarer its use, the healthier your component architecture.",
+     "In the LoginForm exercise, grab the email input with @ViewChild, focus it in ngAfterViewInit, and provide a focusEmail() method guarded with optional chaining in case the element is absent. Check that the reference name matches and the type is ElementRef<HTMLInputElement>. If the page opens with the cursor already in the email field, your class-to-view bridge works."
+    ]
+   },
+   "example": {
+    "title": "Focus search",
+    "code": "export class SearchPageComponent implements AfterViewInit {\n  @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;\n  ngAfterViewInit() { this.searchInput.nativeElement.focus(); }\n}\n// template: <input #searchInput placeholder=\"Search products\">",
+    "explain": {
+     "id": "Setelah view siap, input pencarian langsung difokuskan lewat ElementRef.",
+     "en": "Once the view is ready, the search input is focused through ElementRef."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengakses ViewChild di ngOnInit tanpa static: true",
+     "Memakai ViewChild untuk data yang seharusnya @Input",
+     "Lupa unsubscribe QueryList.changes",
+     "Mengakses ViewChild dinamis di ngOnInit sebelum view dibuat"
+    ],
+    "en": [
+     "Accessing ViewChild in ngOnInit without static: true",
+     "Using ViewChild for data that should be an @Input",
+     "Forgetting to unsubscribe from QueryList.changes",
+     "Accessing a dynamic ViewChild in ngOnInit before the view exists"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi LoginForm: ambil input email dengan @ViewChild, fokuskan di ngAfterViewInit, dan sediakan method focusEmail() yang aman dengan optional chaining.",
+    "en": "Complete LoginForm: grab the email input with @ViewChild, focus it in ngAfterViewInit, and provide a safe focusEmail() method using optional chaining."
+   },
+   "starter": "import { AfterViewInit, Component, ElementRef, ViewChild } from '@angular/core';\n@Component({ selector: 'app-login-form', standalone: true, template: `\n  <input #emailInput type=\"email\" placeholder=\"Email\">\n  <button (click)=\"focusEmail()\">Focus email</button>\n`})\nexport class LoginFormComponent implements AfterViewInit {\n  // TODO: ViewChild for emailInput\n  ngAfterViewInit() {\n    // TODO: focus the input\n  }\n  focusEmail() {\n    // TODO: focus safely\n  }\n}",
+   "solution": "import { AfterViewInit, Component, ElementRef, ViewChild } from '@angular/core';\n@Component({ selector: 'app-login-form', standalone: true, template: `\n  <input #emailInput type=\"email\" placeholder=\"Email\">\n  <button (click)=\"focusEmail()\">Focus email</button>\n`})\nexport class LoginFormComponent implements AfterViewInit {\n  @ViewChild('emailInput') emailInput!: ElementRef<HTMLInputElement>;\n  ngAfterViewInit() {\n    this.focusEmail();\n  }\n  focusEmail() {\n    this.emailInput?.nativeElement.focus();\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Deklarasi ViewChild",
+      "en": "ViewChild declaration"
+     },
+     "kind": "contains",
+     "pattern": "@ViewChild('emailInput') emailInput!: ElementRef<HTMLInputElement>;"
+    },
+    {
+     "label": {
+      "id": "Fokus di AfterViewInit",
+      "en": "Focus in AfterViewInit"
+     },
+     "kind": "regex",
+     "pattern": "ngAfterViewInit\\(\\) \\{\\s*this\\.focusEmail\\(\\);"
+    },
+    {
+     "label": {
+      "id": "Fokus aman optional chaining",
+      "en": "Safe focus with optional chaining"
+     },
+     "kind": "contains",
+     "pattern": "this.emailInput?.nativeElement.focus();"
+    },
+    {
+     "label": {
+      "id": "Tidak ada TODO tersisa",
+      "en": "No TODO left behind"
+     },
+     "kind": "notContains",
+     "pattern": "TODO"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Nama referensi template menjadi argumen string ViewChild.",
+     "Tipe ElementRef<HTMLInputElement> memberi akses nativeElement bertipe.",
+     "Optional chaining menjaga method aman sebelum view siap.",
+     "Tempat aman membaca ViewChild dinamis adalah ngAfterViewInit."
+    ],
+    "en": [
+     "The template reference name becomes the ViewChild string argument.",
+     "ElementRef<HTMLInputElement> gives a typed nativeElement.",
+     "Optional chaining keeps the method safe before the view is ready.",
+     "The safe place to read a dynamic ViewChild is ngAfterViewInit."
+    ]
+   },
+   "versionNote": {
+    "id": "ViewChild klasik; opsi static diperkenalkan di Angular 8.",
+    "en": "ViewChild is classic; the static option was introduced in Angular 8."
+   }
+  },
+  {
+   "id": 16,
+   "title": {
+    "id": "Content Projection & Slot ng-content",
+    "en": "Content Projection & ng-content Slots"
+   },
+   "minVersion": 14,
+   "type": "write",
+   "xp": 140,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Memproyeksikan konten induk ke dalam anak dengan ng-content",
+     "Membuat banyak slot dengan atribut select",
+     "Memberi konten cadangan saat slot kosong",
+     "Menjelaskan mengapa markup proyeksi dievaluasi dalam konteks induk"
+    ],
+    "en": [
+     "Project parent content into a child with ng-content",
+     "Create multiple slots with the select attribute",
+     "Provide fallback content when a slot is empty",
+     "Explain why projected markup evaluates in the parent context"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Komponen kartu yang menerima judul dan isi sebagai string akan segera mentok. Isi kartu nyata bisa berupa paragraf, gambar, daftar, tombol, bahkan komponen lain. Memaksa semuanya menjadi string input membuat induk kehilangan kemampuan memakai markup dan binding di dalam isi itu. Content projection menyelesaikan masalah ini: induk menulis markup di antara tag komponen anak, dan anak menyediakan lubang tempat markup itu ditampilkan. Pola ini sama dengan children di framework lain, dan ia kunci membuat komponen kerangka yang lentur.",
+     "Lubangnya adalah <ng-content></ng-content> di template anak. Apa pun yang induk tulis di antara <app-card> dan </app-card> akan diproyeksikan ke posisi ng-content. Markup itu tetap milik induk: binding, event handler, dan variabelnya dievaluasi dalam konteks induk, bukan anak. Inilah poin yang sering terlewat. Anak mengatur kerangka dan tata letak di sekitar lubang, induk mengatur isi lubangnya. Kartu menyediakan bingkai, bayangan, dan padding; induk memutuskan apakah isinya harga produk, ringkasan artikel, atau formulir kecil.",
+     "Slot bernama membuat proyeksi lebih terstruktur. Anak bisa menyediakan beberapa ng-content dengan atribut select, misalnya <ng-content select=\"[card-header]\"></ng-content> untuk kepala, ng-content tanpa select untuk isi bawaan, dan <ng-content select=\"[card-footer]\"></ng-content> untuk kaki. Induk menandai potongannya dengan atribut card-header dan card-footer. Selector bisa berupa nama elemen, class, atau atribut. Contoh Card shell memperlihatkan tiga slot ini membentuk kerangka kartu lengkap. Modal, panel, tab, dan layout halaman semuanya memakai pola yang sama.",
+     "Konten cadangan bisa ditulis di dalam ng-content dan tampil bila induk tidak memproyeksikan apa pun ke slot itu. Ini berguna untuk footer kosong atau judul bawaan. Perhatikan juga bahwa konten yang diproyeksikan tetap dibuat walaupun slotnya tidak ada? Sebenarnya markup yang tidak cocok dengan slot mana pun tidak ditampilkan, jadi ejaan selector harus persis. Kesalahan umum adalah menulis select=\"[panel-title]\" di anak tetapi lupa atribut panel-title di induk, lalu heran mengapa judul hilang tanpa error. Angular tidak menganggapnya kesalahan, jadi kedisiplinan nama slot adalah tanggung jawab tim.",
+     "Kapan proyeksi dan kapan input? Input cocok untuk data: judul string, harga angka, status boolean. Proyeksi cocok untuk markup kaya yang bentuknya diputuskan pemakai. Keduanya sering hidup bersama: kartu menerima @Input title untuk judul sederhana dan memproyeksikan isi bebas, atau modal menerima @Input open dan memproyeksikan judul serta isi. Bila isi mulai membutuhkan data dari anak, misalnya baris tabel yang menerima item dari komponen tabel, pola template dengan ngTemplateOutlet dan konteks lebih tepat daripada proyeksi biasa.",
+     "Hubungannya dengan @ContentChild: anak bisa menjangkau komponen atau elemen yang diproyeksikan induk, misalnya tab container mengumpulkan semua tab yang diproyeksikan. Ini berbeda dari ViewChild yang mencari di template sendiri. Membedakan view dan content adalah fondasi memahami Angular tingkat lanjut: view milik komponen, content titipan induk. Lifecycle pun punya hook terpisah, ngAfterContentInit untuk konten proyeksi dan ngAfterViewInit untuk tampilan sendiri.",
+     "Kesalahan lain adalah memproyeksikan konten yang sangat bergantung pada state internal anak tanpa kontrak yang jelas, dan membuat slot terlalu banyak sampai pemakai bingung. Dua sampai tiga slot yang bermakna biasanya cukup. Dokumentasikan slot seperti mendokumentasikan input, karena bagi pemakai komponen, slot adalah bagian dari kontrak publiknya.",
+     "Di pustaka komponen profesional, proyeksi adalah alasan kartu, modal, dan panel bisa dipakai di seluruh aplikasi tanpa membengkak oleh puluhan input opsional. Kerangka yang stabil dan isi yang bebas adalah kombinasi yang membuat desain sistem bertahan bertahun-tahun.",
+     "Uji proyeksi yang sederhana adalah mengisi slot dengan konten yang punya binding dan event handler milik induk, misalnya tombol di dalam kartu yang memanggil method halaman. Bila klik tombol itu menjalankan method induk dengan data induk yang benar, kamu membuktikan konteks proyeksi dengan mata sendiri. Pemahaman ini mencegah kebingungan klasik saat variabel di dalam konten proyeksi tidak ditemukan di class anak. Variabel itu memang tidak pernah milik anak; ia hanya menumpang tampil di kerangka anak.",
+     "Oh ternyata, ng-content bukan sekadar lubang di template, melainkan pembagian kepemilikan: anak memiliki kerangka, induk memiliki isi, dan keduanya bisa berubah tanpa saling menginjak.",
+     "Di latihan PanelComponent, sediakan slot [panel-title], slot isi bawaan, dan slot [panel-actions], lalu pakai di DashboardPage dengan mengisi ketiganya. Periksa atribut penanda di induk cocok persis dengan selector di anak. Bila judul, isi, dan tombol aksi masing-masing mendarat di tempatnya, proyeksimu berhasil."
+    ],
+    "en": [
+     "A card component receiving its title and body as strings soon hits a wall. Real card content can be paragraphs, images, lists, buttons, or even other components. Forcing all of that into string inputs strips the parent of markup and bindings inside the content. Content projection solves this: the parent writes markup between the child component's tags, and the child provides a hole where that markup appears. The pattern mirrors children in other frameworks and is the key to flexible frame components.",
+     "The hole is <ng-content></ng-content> in the child's template. Whatever the parent writes between <app-card> and </app-card> is projected into the ng-content position. That markup still belongs to the parent: its bindings, event handlers, and variables evaluate in the parent's context, not the child's. This point is often missed. The child controls the frame and layout around the hole; the parent controls what fills it. The card provides border, shadow, and padding; the parent decides whether the content is a product price, an article summary, or a small form.",
+     "Named slots make projection structured. A child can offer several ng-content elements with select attributes, such as <ng-content select=\"[card-header]\"></ng-content> for the header, a plain ng-content for default body content, and <ng-content select=\"[card-footer]\"></ng-content> for the footer. The parent marks its fragments with card-header and card-footer attributes. Selectors can be element names, classes, or attributes. The Card shell example shows these three slots forming a complete card frame. Modals, panels, tabs, and page layouts all use the same pattern.",
+     "Fallback content can be written inside ng-content and appears when the parent projects nothing into that slot. This suits an empty footer or default title. Note that markup matching no slot is simply not displayed, so selector spelling must be exact. A common mistake is writing select=\"[panel-title]\" in the child but forgetting the panel-title attribute in the parent, then wondering why the title vanished without an error. Angular does not treat it as an error, so slot-name discipline is the team's responsibility.",
+     "Choose inputs for data: a title string, a price number, a status boolean. Choose projection for rich markup whose shape the consumer decides. Both often coexist: a card takes an @Input title for a simple heading and projects free-form body content, or a modal takes @Input open and projects title and body. When content needs data from the child, such as table rows receiving items from the table component, template outlets with context fit better than plain projection.",
+     "The @ContentChild connection matters: a child can reach components or elements projected by the parent, such as a tab container collecting all projected tabs. This differs from ViewChild, which searches the component's own template. Distinguishing view from content is foundational for advanced Angular: the view belongs to the component, the content is entrusted by the parent. Lifecycle hooks separate accordingly, with ngAfterContentInit for projected content and ngAfterViewInit for the component's own view.",
+     "Other mistakes include projecting content heavily dependent on the child's internal state without a clear contract, and creating so many slots that consumers get confused. Two or three meaningful slots usually suffice. Document slots like inputs, because for component consumers, slots are part of the public contract.",
+     "In professional component libraries, projection is why cards, modals, and panels serve an entire application without bloating into dozens of optional inputs. A stable frame with free content is the combination that lets a design system survive for years.",
+     "So ng-content is not merely a hole in a template but a division of ownership: the child owns the frame, the parent owns the content, and both can change without stepping on each other.",
+     "In the PanelComponent exercise, provide a [panel-title] slot, a default body slot, and a [panel-actions] slot, then use it in DashboardPage filling all three. Check that the parent's marker attributes match the child's selectors exactly. If title, body, and action buttons each land in place, your projection works."
+    ]
+   },
+   "example": {
+    "title": "Card shell",
+    "code": "@Component({selector:'app-card',standalone:true,template:`\n  <header><ng-content select=\"[card-header]\"></ng-content></header>\n  <section><ng-content></ng-content></section>\n  <footer><ng-content select=\"[card-footer]\"></ng-content></footer>`})\nexport class CardComponent {}\n// usage: <app-card><h3 card-header>Title</h3><p>Body</p></app-card>",
+    "explain": {
+     "id": "Kartu menyediakan slot header, isi, dan footer; induk mengisi sesuai penanda atribut.",
+     "en": "The card offers header, body, and footer slots; the parent fills them by attribute markers."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengira binding konten terproyeksi dievaluasi di konteks anak",
+     "Dua slot select sama sehingga konten masuk ke slot pertama saja",
+     "Memakai input string panjang untuk markup yang seharusnya proyeksi",
+     "Selector slot tidak cocok sehingga konten hilang tanpa error"
+    ],
+    "en": [
+     "Thinking projected bindings evaluate in the child's context",
+     "Two identical select slots so content lands only in the first",
+     "Using long string inputs for markup that should be projection",
+     "A mismatched slot selector making content vanish without an error"
+    ]
+   },
+   "task": {
+    "id": "Tulis PanelComponent dengan slot [panel-title], slot isi bawaan, dan slot [panel-actions], lalu pakai di DashboardPage mengisi ketiganya.",
+    "en": "Write a PanelComponent with a [panel-title] slot, a default body slot, and a [panel-actions] slot, then use it in DashboardPage filling all three."
+   },
+   "starter": "import { Component } from '@angular/core';\n// TODO: PanelComponent with three ng-content slots\n@Component({ selector: 'app-dashboard-page', standalone: true, imports: [], template: `\n  <p>TODO: use panel</p>\n`})\nexport class DashboardPageComponent {}",
+   "solution": "import { Component } from '@angular/core';\n@Component({ selector: 'app-panel', standalone: true, template: `\n  <div class=\"panel\">\n    <header><ng-content select=\"[panel-title]\"></ng-content></header>\n    <section><ng-content></ng-content></section>\n    <footer><ng-content select=\"[panel-actions]\"></ng-content></footer>\n  </div>\n`})\nexport class PanelComponent {}\n@Component({ selector: 'app-dashboard-page', standalone: true, imports: [PanelComponent], template: `\n  <app-panel>\n    <h3 panel-title>Monthly Sales</h3>\n    <p>Revenue grew 12% this month.</p>\n    <button panel-actions>View report</button>\n  </app-panel>\n`})\nexport class DashboardPageComponent {}",
+   "checks": [
+    {
+     "label": {
+      "id": "Slot judul",
+      "en": "Title slot"
+     },
+     "kind": "contains",
+     "pattern": "<ng-content select=\"[panel-title]\"></ng-content>"
+    },
+    {
+     "label": {
+      "id": "Slot isi bawaan",
+      "en": "Default body slot"
+     },
+     "kind": "contains",
+     "pattern": "<section><ng-content></ng-content></section>"
+    },
+    {
+     "label": {
+      "id": "Slot aksi",
+      "en": "Actions slot"
+     },
+     "kind": "contains",
+     "pattern": "<ng-content select=\"[panel-actions]\"></ng-content>"
+    },
+    {
+     "label": {
+      "id": "Induk mengisi judul",
+      "en": "Parent fills title"
+     },
+     "kind": "contains",
+     "pattern": "<h3 panel-title>Monthly Sales</h3>"
+    },
+    {
+     "label": {
+      "id": "Induk mengisi aksi",
+      "en": "Parent fills actions"
+     },
+     "kind": "contains",
+     "pattern": "<button panel-actions>View report</button>"
+    }
+   ],
+   "hints": {
+    "id": [
+     "select mencocokkan atribut penanda pada elemen induk.",
+     "Slot tanpa select menampung semua sisa konten.",
+     "Induk menulis konten di antara tag app-panel.",
+     "Atribut penanda di induk harus sama persis dengan select di anak."
+    ],
+    "en": [
+     "select matches marker attributes on parent elements.",
+     "The slot without select catches all remaining content.",
+     "The parent writes content between the app-panel tags.",
+     "The parent's marker attribute must match the child's select exactly."
+    ]
+   },
+   "versionNote": {
+    "id": "ng-content klasik sejak Angular 2; konten cadangan di dalam ng-content hadir di Angular 18.",
+    "en": "ng-content is classic since Angular 2; fallback content inside ng-content arrived in Angular 18."
+   }
+  },
+  {
+   "id": 17,
+   "title": {
+    "id": "Change Detection OnPush",
+    "en": "OnPush Change Detection"
+   },
+   "minVersion": 14,
+   "type": "fix",
+   "xp": 150,
+   "minutes": 45,
+   "objectives": {
+    "id": [
+     "Memakai strategi OnPush untuk komponen presentasional",
+     "Memahami pemicu render: input baru, event, async pipe",
+     "Menghindari mutasi objek yang membuat tampilan basi",
+     "Menjelaskan perbedaan nilai dan referensi dalam change detection"
+    ],
+    "en": [
+     "Use the OnPush strategy for presentational components",
+     "Understand render triggers: new input, events, async pipe",
+     "Avoid object mutation that leaves the view stale",
+     "Explain value versus reference in change detection"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Setiap klik, ketikan, dan respons server membuat Angular bertanya: tampilan mana yang harus diperbarui? Proses menjawab pertanyaan itu disebut change detection. Secara bawaan, strategi Default memeriksa seluruh pohon komponen setiap kali ada kejadian, membandingkan nilai binding lama dan baru. Untuk aplikasi kecil ini tidak terasa. Untuk daftar ribuan baris dan komponen bersarang dalam, pemeriksaan menyeluruh bisa membuat interaksi terasa berat. ChangeDetectionStrategy.OnPush adalah cara memberi tahu Angular: komponen ini hanya perlu diperiksa bila ada alasan yang jelas.",
+     "Alasan yang diakui OnPush ada beberapa. Pertama, referensi @Input berubah, artinya induk memberi objek atau array baru, bukan memutasi yang lama. Kedua, event berasal dari dalam komponen itu sendiri, misalnya klik tombolnya. Ketiga, async pipe menerima nilai baru dari Observable. Keempat, komponen ditandai manual dengan ChangeDetectorRef.markForCheck(). Di luar itu, Angular melewati subtree komponen tersebut. Inilah mengapa OnPush dan immutability adalah pasangan yang tidak terpisahkan: mutasi diam-diam tidak mengubah referensi, sehingga OnPush tidak melihat alasan untuk memeriksa, dan tampilan tampak membeku padahal data berubah.",
+     "Contoh Immutable list memperlihatkan polanya. Komponen TagList memakai OnPush dan menerima tags sebagai input. Induk menambah tag dengan membuat array baru, misalnya this.tags = [...this.tags, newTag], bukan this.tags.push(newTag). Spread operator menyalin isi lama ke array baru dengan referensi berbeda, sehingga anak OnPush menyadari perubahan dan merender ulang. Untuk objek, polanya sama: this.user = { ...this.user, name: newName }. Untuk item di dalam array, buat objek item baru hanya untuk yang berubah, biarkan item lain mempertahankan referensinya agar baris OnPush mereka dilewati.",
+     "Latihan TodoBoard adalah penyakit klasiknya. Komponen sudah OnPush, tetapi addTodo memakai push yang memutasi array yang sama. Referensi tidak berubah, Angular melewati pemeriksaan, dan todo baru tidak muncul sampai kejadian lain memaksa render. Perbaikannya mengganti push dengan assignment array baru. Bug ini membingungkan karena data di class sudah benar; yang salah adalah sinyal perubahannya. Memahami perbedaan nilai dan referensi adalah inti stage ini.",
+     "Kapan OnPush cocok? Komponen presentasional yang menerima input dan memancarkan output adalah kandidat sempurna, begitu pula baris daftar, kartu, dan widget yang dirender banyak. Komponen smart yang mengelola state internal yang berubah dari timer atau langganan manual harus berhati-hati: perubahan itu tidak otomatis memicu pemeriksaan, sehingga perlu async pipe, markForCheck, atau signal. Signal modern Angular terintegrasi dengan change detection dan membuat banyak kebutuhan OnPush manual berkurang, tetapi memahami referensi tetap penting untuk membaca dan merawat kode yang ada.",
+     "Kesalahan umum meliputi memasang OnPush lalu memutasi input di anak, mengandalkan getter yang mengembalikan objek baru setiap dibaca sehingga referensi selalu berubah, dan memanggil detectChanges() di mana-mana sebagai tambalan. detectChanges memaksa pemeriksaan sinkron dan bisa menimbulkan error expression changed after it was checked bila dipakai sembarangan. markForCheck lebih sopan karena hanya menandai jalur ke akar untuk pemeriksaan berikutnya. Bila kamu sering membutuhkan keduanya, kemungkinan aliran datanya yang perlu diperbaiki, bukan change detection-nya yang dilawan.",
+     "Ada juga hubungan dengan trackBy dan async pipe. TrackBy menjaga identitas baris, OnPush melewati baris yang inputnya tidak berubah, dan async pipe memberi tahu kapan nilai baru tiba. Bertiga mereka membuat daftar besar terasa ringan. Mengukur sebelum mengoptimalkan tetap penting: OnPush bukan kewajiban semua komponen, melainkan alat untuk titik panas yang terukur atau komponen presentasional yang memang murni.",
+     "Cara membuktikan OnPush bekerja adalah mengamati komponen yang tidak berubah saat saudara kandungnya berubah. Pada daftar kartu, mengubah satu produk secara immutable seharusnya hanya merender kartu itu, bukan seluruh daftar. Bila semua kartu ikut berkedip atau animasinya berulang, periksa apakah induk membuat ulang semua objek setiap perubahan. Immutable yang benar hanya membuat referensi baru di jalur yang berubah, bukan menyalin segalanya tanpa pikir. Ketepatan jalur perubahan inilah yang membuat OnPush terasa manfaatnya pada daftar besar. Ingat, melewati pemeriksaan bukan berarti komponen mati; ia hanya menunggu alasan sah berikutnya untuk diperiksa kembali oleh Angular.",
+     "Oh ternyata, OnPush bukan tombol ajaib mempercepat aplikasi, melainkan kontrak: kamu berjanji memberi referensi baru saat data berubah, Angular berjanji tidak memeriksa tanpa alasan.",
+     "Di latihan TodoBoard, pastikan changeDetection OnPush terpasang dan ubah addTodo agar membuat array baru secara immutable alih-alih push. Uji dengan menambah todo: bila langsung muncul tanpa klik tambahan, kontrak referensimu terpenuhi."
+    ],
+    "en": [
+     "Every click, keystroke, and server response makes Angular ask: which views must update? Answering that question is change detection. By default, the Default strategy checks the whole component tree on every event, comparing old and new binding values. Small applications never notice. With thousands of rows and deeply nested components, exhaustive checking can make interactions feel heavy. ChangeDetectionStrategy.OnPush tells Angular: this component only needs checking when there is a clear reason.",
+     "OnPush recognizes several reasons. First, an @Input reference changes, meaning the parent supplied a new object or array rather than mutating the old one. Second, an event originates inside the component itself, such as its own button click. Third, the async pipe receives a new Observable value. Fourth, the component is marked manually with ChangeDetectorRef.markForCheck(). Otherwise Angular skips that component's subtree. This is why OnPush and immutability are inseparable: silent mutation keeps the same reference, OnPush sees no reason to check, and the view appears frozen while data changed underneath.",
+     "The Immutable list example shows the pattern. TagList uses OnPush and receives tags as an input. The parent adds a tag by creating a new array, such as this.tags = [...this.tags, newTag], instead of this.tags.push(newTag). The spread operator copies old contents into a new array with a different reference, so the OnPush child notices and rerenders. Objects follow the same pattern: this.user = { ...this.user, name: newName }. For items inside an array, create a new object only for the changed item and let others keep their references so their OnPush rows are skipped.",
+     "The TodoBoard exercise is the classic illness. The component is already OnPush, but addTodo uses push, mutating the same array. The reference never changes, Angular skips checking, and the new todo does not appear until another event forces rendering. The fix replaces push with assignment of a new array. This bug confuses because class data is already correct; the change signal is what is wrong. Understanding value versus reference is the heart of this stage.",
+     "OnPush suits presentational components receiving inputs and emitting outputs, as well as list rows, cards, and frequently rendered widgets. Smart components managing internal state changed by timers or manual subscriptions must be careful: those changes do not automatically trigger checking, so they need the async pipe, markForCheck, or signals. Modern Angular signals integrate with change detection and reduce much manual OnPush work, but understanding references remains essential for reading and maintaining existing code.",
+     "Common mistakes include enabling OnPush then mutating inputs inside the child, relying on a getter returning a fresh object on every read so references always change, and scattering detectChanges() calls as patches. detectChanges forces synchronous checking and can cause expression-changed-after-checked errors when misused. markForCheck is politer, merely marking the path to the root for the next check. Frequent need for either usually means the data flow needs fixing rather than fighting change detection.",
+     "TrackBy and the async pipe complete the picture. TrackBy preserves row identity, OnPush skips rows whose inputs did not change, and the async pipe announces new values. Together they make large lists feel light. Measuring before optimizing still matters: OnPush is not mandatory for every component, but a tool for measured hot spots or genuinely pure presentational components.",
+     "So OnPush is not a magic speed button but a contract: you promise new references when data changes, Angular promises not to check without a reason.",
+     "In the TodoBoard exercise, confirm OnPush change detection is set and change addTodo to build a new array immutably instead of pushing. Test by adding a todo: if it appears immediately without an extra click, your reference contract holds."
+    ]
+   },
+   "example": {
+    "title": "Immutable list",
+    "code": "@Component({selector:'app-tag-list',standalone:true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template:`<span *ngFor=\"let t of tags\">{{ t }}</span>`, imports:[CommonModule]})\nexport class TagListComponent { @Input() tags: string[] = []; }\n// parent adds immutably: this.tags = [...this.tags, 'new'];",
+    "explain": {
+     "id": "TagList OnPush hanya render ulang saat array tags diganti referensi baru oleh induk.",
+     "en": "The OnPush TagList only re-renders when the parent replaces the tags array reference."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memutasi array input lalu heran tampilan tidak berubah",
+     "Memakai detectChanges berlebihan alih-alih markForCheck",
+     "OnPush pada komponen yang bergantung pada state global berubah diam-diam",
+     "Memakai detectChanges di mana-mana sebagai tambalan aliran data"
+    ],
+    "en": [
+     "Mutating an input array then wondering why the view is stale",
+     "Overusing detectChanges instead of markForCheck",
+     "OnPush on a component depending on silently changing global state",
+     "Scattering detectChanges as a data-flow patch"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki TodoBoard: jadikan OnPush dan ubah addTodo agar membuat array baru secara immutable alih-alih push.",
+    "en": "Fix TodoBoard: make it OnPush and change addTodo to create a new array immutably instead of push."
+   },
+   "starter": "import { Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Component({ selector: 'app-todo-board', standalone: true, imports: [CommonModule], template: `\n  <li *ngFor=\"let todo of todos\">{{ todo }}</li>\n  <button (click)=\"addTodo('New task')\">Add</button>\n`})\nexport class TodoBoardComponent {\n  todos: string[] = ['Learn Angular'];\n  addTodo(title: string) {\n    this.todos.push(title);\n  }\n}",
+   "solution": "import { ChangeDetectionStrategy, Component } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Component({ selector: 'app-todo-board', standalone: true, imports: [CommonModule],\n  changeDetection: ChangeDetectionStrategy.OnPush, template: `\n  <li *ngFor=\"let todo of todos\">{{ todo }}</li>\n  <button (click)=\"addTodo('New task')\">Add</button>\n`})\nexport class TodoBoardComponent {\n  todos: string[] = ['Learn Angular'];\n  addTodo(title: string) {\n    this.todos = [...this.todos, title];\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Strategi OnPush",
+      "en": "OnPush strategy"
+     },
+     "kind": "contains",
+     "pattern": "changeDetection: ChangeDetectionStrategy.OnPush"
+    },
+    {
+     "label": {
+      "id": "Impor strategi",
+      "en": "Strategy imported"
+     },
+     "kind": "contains",
+     "pattern": "ChangeDetectionStrategy"
+    },
+    {
+     "label": {
+      "id": "Array baru immutable",
+      "en": "Immutable new array"
+     },
+     "kind": "contains",
+     "pattern": "this.todos = [...this.todos, title];"
+    },
+    {
+     "label": {
+      "id": "Tanpa push mutasi",
+      "en": "No mutating push"
+     },
+     "kind": "notContains",
+     "pattern": "this.todos.push"
+    }
+   ],
+   "hints": {
+    "id": [
+     "OnPush diimpor dari @angular/core dan dipasang di decorator.",
+     "Spread membuat array baru dengan isi lama plus item baru.",
+     "Referensi baru inilah yang memicu pemeriksaan OnPush.",
+     "Push mengubah isi; assignment array baru mengubah referensi."
+    ],
+    "en": [
+     "OnPush imports from @angular/core and sits in the decorator.",
+     "Spread builds a new array from old items plus the new one.",
+     "That new reference is what triggers the OnPush check.",
+     "Push changes contents; assigning a new array changes the reference."
+    ]
+   },
+   "versionNote": {
+    "id": "OnPush ada sejak Angular 2; makin penting seiring aplikasi dan daftar membesar.",
+    "en": "OnPush exists since Angular 2; it matters more as apps and lists grow."
+   }
+  },
+  {
+   "id": 18,
+   "title": {
+    "id": "Smart vs Presentational Component",
+    "en": "Smart vs Presentational Components"
+   },
+   "minVersion": 14,
+   "type": "write",
+   "xp": 150,
+   "minutes": 45,
+   "objectives": {
+    "id": [
+     "Memisahkan komponen smart pengambil data dari presentasional penampil",
+     "Merancang kontrak Input/Output komponen presentasional",
+     "Menjaga presentasional murni, OnPush, dan mudah diuji",
+     "Menentukan pemilik data dan penentu akibat kejadian dalam satu fitur"
+    ],
+    "en": [
+     "Separate smart data-fetching components from presentational display ones",
+     "Design Input/Output contracts for presentational components",
+     "Keep presentational components pure, OnPush, and easy to test",
+     "Identify the data owner and event decision-maker in a feature"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Komponen yang sekaligus mengambil data dari server, mengelola state, mengatur tata letak, dan merender detail tampilan akan membengkak menjadi berkas raksasa yang menakutkan untuk diubah. Pola smart versus presentational membagi tanggung jawab itu menjadi dua peran. Komponen smart, disebut juga container, tahu dari mana data berasal dan apa yang terjadi saat pengguna beraksi. Komponen presentational, disebut juga dumb, hanya tahu cara menampilkan data yang diberikan dan melaporkan kejadian. Pembagian ini adalah penerapan pemisahan urusan pada arsitektur komponen.",
+     "Komponen presentational menerima @Input, memancarkan @Output, memproyeksikan konten, dan biasanya memakai OnPush karena tampilannya murni fungsi dari inputnya. Ia tidak memanggil service HTTP, tidak membaca router, dan tidak tahu halaman apa yang memakainya. Karena itu ia bisa dipakai ulang di banyak tempat dan diuji dengan mudah: beri input, periksa tampilan, picu klik, periksa output. Contoh User row menerima name dan memancarkan remove; ia tidak tahu apakah pengguna akan dihapus dari server, dari daftar lokal, atau hanya ditandai.",
+     "Komponen smart berada di sisi sebaliknya. Ia memanggil service, berlangganan data atau menyediakannya lewat async pipe, menyimpan state halaman seperti item terpilih dan status loading, lalu meneruskan potongan data ke anak presentasional. Saat anak memancarkan output, smart memutuskan tindak lanjut: menyimpan, menavigasi, menampilkan pesan, atau memperbarui state secara immutable. Smart component biasanya terikat pada satu halaman atau fitur, sehingga tidak perlu dipakai ulang; kekuatannya adalah koordinasi, bukan penampilan.",
+     "Batas antara keduanya adalah kontrak input-output yang sudah dilatih dua stage sebelumnya. Data turun sebagai input, kabar naik sebagai output, isi bebas lewat proyeksi. Bila anak presentasional mulai membutuhkan service, itu tanda batasnya bocor: mungkin sebagian logika harus naik ke smart, atau anak itu sebenarnya smart kecil yang sah. Sebaliknya, bila smart dipenuhi markup detail dan class CSS, mungkin sebagian tampilan harus turun menjadi presentational. Arsitektur yang sehat terasa dari kemudahan menjawab pertanyaan: siapa pemilik data ini, dan siapa yang memutuskan akibat kejadian ini?",
+     "Keuntungan praktisnya terasa saat aplikasi tumbuh. Desainer bisa mengubah kartu presentasional tanpa menyentuh logika halaman. Pengembang bisa mengganti sumber data smart dari mock menjadi API tanpa mengubah kartu. Tes unit untuk presentational cepat dan stabil, sedangkan tes smart fokus pada aliran data. OnPush membuat daftar kartu presentasional efisien. Tanpa pembagian ini, setiap perubahan kecil berisiko menyentuh segalanya.",
+     "Kesalahan umum meliputi membuat presentational yang diam-diam memanggil service, membuat smart yang meneruskan input melewati banyak lapisan tanpa menambah makna, dan memecah komponen terlalu dini sampai satu tombol pun menjadi tiga berkas. Pola ini adalah pedoman, bukan hukum. Komponen kecil yang mandiri, misalnya pemilih tanggal yang mengelola state internalnya sendiri, boleh mencampur peran secara terkendali. Yang penting keputusan itu disadari, bukan terjadi karena kebiasaan menumpuk kode di tempat pertama yang terpikir.",
+     "Hubungannya dengan dunia berikutnya: service akan menjadi tempat smart mengambil data, routing menentukan smart mana yang tampil, dan state management membantu saat banyak smart berbagi data. Fondasi input-output dan OnPush dari dunia ini adalah prasyarat semuanya.",
+     "Di tim profesional, penamaan sering mencerminkan peran: ProductCard, UserRow, dan PriceTag berbau presentational; ShopPage, DashboardPage, dan ProductListPage berbau smart. Nama yang jujur membantu pembaca menebak tanggung jawab sebelum membuka berkas.",
+     "Pertanyaan penentu peran yang praktis adalah: bila komponen ini dipindah ke halaman lain, apa yang ikut terbawa? Presentational yang sehat hanya membawa kebutuhan input dan outputnya. Smart yang sehat membawa kebutuhan service dan state halamannya, sehingga memang tidak dimaksudkan pindah. Bila komponen yang katanya presentasional ternyata membawa panggilan API, nama dan perannya tidak jujur. Kejujuran peran ini memudahkan anggota tim baru menebak isi berkas sebelum membukanya, dan tebakan yang benar adalah tanda arsitektur yang terbaca.",
+     "Oh ternyata, smart dan presentational bukan soal komponen mana yang lebih pintar, melainkan soal siapa yang boleh tahu apa: yang satu tahu dunia luar, yang lain hanya tahu cara tampil.",
+     "Di latihan ini tulis ProductCard presentasional OnPush dengan @Input name dan price serta @Output buy, lalu ShopPage smart yang memiliki daftar produk, merender kartu-kartu itu, dan mencatat lastBought saat buy diterima. Periksa batasnya: kartu tidak tahu daftar produk, halaman tidak tahu detail markup kartu. Bila keduanya tetap bersih, arsitekturmu siap tumbuh."
+    ],
+    "en": [
+     "A component that simultaneously fetches server data, manages state, arranges layout, and renders detailed markup swells into a giant file nobody dares to change. The smart versus presentational pattern splits that responsibility into two roles. A smart component, also called a container, knows where data comes from and what happens when the user acts. A presentational component, also called dumb, only knows how to display given data and report events. This division applies separation of concerns to component architecture.",
+     "A presentational component receives @Input, emits @Output, projects content, and usually uses OnPush because its view is a pure function of its inputs. It calls no HTTP services, reads no router, and does not know which page uses it. Therefore it is reusable everywhere and easy to test: supply inputs, check the view, trigger a click, check the output. The User row example receives name and emits remove; it does not know whether the user will be deleted from a server, a local list, or merely marked.",
+     "A smart component sits on the other side. It calls services, subscribes to data or provides it through the async pipe, holds page state such as the selected item and loading status, and passes data slices down to presentational children. When a child emits an output, the smart component decides the follow-up: save, navigate, show a message, or update state immutably. Smart components usually belong to one page or feature and need not be reusable; their strength is coordination, not appearance.",
+     "The boundary between them is the input-output contract trained in earlier stages. Data flows down as inputs, news flows up as outputs, free-form content passes through projection. If a presentational child starts needing a service, the boundary is leaking: some logic should rise to the smart parent, or the child is legitimately a small smart component. Conversely, if a smart component fills with detailed markup and CSS classes, some presentation should descend into presentational children. Healthy architecture is felt in how easily you can answer: who owns this data, and who decides the consequence of this event?",
+     "The practical payoff grows with the application. Designers can change a presentational card without touching page logic. Developers can swap a smart component's data source from mock to API without changing the card. Unit tests for presentational components are fast and stable, while smart tests focus on data flow. OnPush makes lists of presentational cards efficient. Without this division, every small change risks touching everything.",
+     "Common mistakes include presentational components secretly calling services, smart components forwarding inputs through many layers without adding meaning, and splitting components so early that one button becomes three files. The pattern is a guideline, not a law. A small self-contained component such as a date picker managing its own internal state may mix roles in a controlled way. What matters is that the decision is conscious, not the result of piling code wherever it first came to mind.",
+     "Later worlds build on this: services become where smart components fetch data, routing decides which smart component displays, and state management helps when many smart components share data. The input-output and OnPush foundations from this world are prerequisites for all of it.",
+     "Professional naming often reflects the role: ProductCard, UserRow, and PriceTag smell presentational; ShopPage, DashboardPage, and ProductListPage smell smart. Honest names let readers guess responsibilities before opening a file.",
+     "So smart and presentational are not about which component is cleverer, but who is allowed to know what: one knows the outside world, the other only knows how to appear.",
+     "In this exercise, write an OnPush presentational ProductCard with @Input name and price plus an @Output buy, then a smart ShopPage owning the product list, rendering the cards, and recording lastBought when buy arrives. Check the boundary: the card knows no product list, the page knows no card markup details. If both stay clean, your architecture is ready to grow."
+    ]
+   },
+   "example": {
+    "title": "User list split",
+    "code": "// presentational\n@Component({selector:'app-user-row',standalone:true,\n  changeDetection:ChangeDetectionStrategy.OnPush,\n  template:`<p>{{ name }} <button (click)=\"remove.emit()\">Remove</button></p>`})\nexport class UserRowComponent {\n  @Input() name = '';\n  @Output() remove = new EventEmitter<void>();\n}\n// smart parent owns users[] and handles (remove) by updating state.",
+    "explain": {
+     "id": "UserRow murni menerima name dan memancarkan remove; induk smart yang memiliki data.",
+     "en": "UserRow purely receives name and emits remove; the smart parent owns the data."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Komponen presentasional diam-diam memanggil service sendiri",
+     "Komponen smart penuh markup detail yang seharusnya di anak",
+     "Output membawa logika bisnis alih-alih sekadar kabar kejadian",
+     "Komponen presentasional diam-diam memanggil service"
+    ],
+    "en": [
+     "A presentational component secretly calling services itself",
+     "A smart component full of detail markup that belongs in the child",
+     "Outputs carrying business logic instead of just event news",
+     "A presentational component secretly calling a service"
+    ]
+   },
+   "task": {
+    "id": "Tulis pasangan: ProductCard presentasional OnPush (@Input name, price; @Output buy) dan ShopPage smart yang memiliki daftar produk, merender kartu, dan mencatat lastBought saat buy diterima.",
+    "en": "Write the pair: an OnPush presentational ProductCard (@Input name, price; @Output buy) and a smart ShopPage owning the product list, rendering cards, and recording lastBought when buy is received."
+   },
+   "starter": "import { Component } from '@angular/core';\n// TODO: presentational ProductCard + smart ShopPage\n@Component({ selector: 'app-shop-page', standalone: true, template: `<p>TODO</p>` })\nexport class ShopPageComponent {}",
+   "solution": "import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Component({ selector: 'app-product-card', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush, template: `\n  <article>\n    <h3>{{ name }}</h3>\n    <p>Rp{{ price }}</p>\n    <button (click)=\"buy.emit(name)\">Buy</button>\n  </article>\n`})\nexport class ProductCardComponent {\n  @Input() name = '';\n  @Input() price = 0;\n  @Output() buy = new EventEmitter<string>();\n}\n@Component({ selector: 'app-shop-page', standalone: true, imports: [CommonModule, ProductCardComponent], template: `\n  <app-product-card *ngFor=\"let product of products\"\n    [name]=\"product.name\" [price]=\"product.price\"\n    (buy)=\"onBuy($event)\"></app-product-card>\n  <p *ngIf=\"lastBought\">Last bought: {{ lastBought }}</p>\n`})\nexport class ShopPageComponent {\n  products = [\n    { name: 'Keyboard', price: 749000 },\n    { name: 'Mouse', price: 299000 },\n  ];\n  lastBought = '';\n  onBuy(name: string) { this.lastBought = name; }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Kartu OnPush",
+      "en": "OnPush card"
+     },
+     "kind": "contains",
+     "pattern": "changeDetection: ChangeDetectionStrategy.OnPush"
+    },
+    {
+     "label": {
+      "id": "Input kartu",
+      "en": "Card inputs"
+     },
+     "kind": "regex",
+     "pattern": "@Input\\(\\) name = '';"
+    },
+    {
+     "label": {
+      "id": "Output buy bertipe",
+      "en": "Typed buy output"
+     },
+     "kind": "contains",
+     "pattern": "@Output() buy = new EventEmitter<string>();"
+    },
+    {
+     "label": {
+      "id": "Emit nama produk",
+      "en": "Emit product name"
+     },
+     "kind": "contains",
+     "pattern": "buy.emit(name)"
+    },
+    {
+     "label": {
+      "id": "Smart merender kartu",
+      "en": "Smart renders cards"
+     },
+     "kind": "contains",
+     "pattern": "*ngFor=\"let product of products\""
+    },
+    {
+     "label": {
+      "id": "Smart menangani buy",
+      "en": "Smart handles buy"
+     },
+     "kind": "contains",
+     "pattern": "(buy)=\"onBuy($event)\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "Presentasional hanya Input/Output plus OnPush, tanpa service.",
+     "Smart memiliki products dan handler onBuy.",
+     "Payload buy cukup nama produk sebagai string.",
+     "Kartu melapor lewat output; halaman memutuskan tindak lanjutnya."
+    ],
+    "en": [
+     "Presentational means only Input/Output plus OnPush, no services.",
+     "The smart component owns products and the onBuy handler.",
+     "The buy payload is just the product name string.",
+     "The card reports through output; the page decides the follow-up."
+    ]
+   },
+   "versionNote": {
+    "id": "Pola arsitektur, bukan fitur versi; OnPush dan standalone membuatnya ringkas di Angular 14+.",
+    "en": "An architecture pattern, not a version feature; OnPush and standalone keep it lean in Angular 14+."
+   }
+  },
+  {
+   "id": 19,
+   "title": {
+    "id": "Komponen Dinamis & ViewContainerRef",
+    "en": "Dynamic Components & ViewContainerRef"
+   },
+   "minVersion": 14,
+   "type": "complete",
+   "xp": 160,
+   "minutes": 50,
+   "objectives": {
+    "id": [
+     "Membuat komponen saat runtime dengan ViewContainerRef.createComponent",
+     "Mengatur input komponen dinamis dan membersihkannya",
+     "Memakai ng-container sebagai jangkar penyisipan",
+     "Memakai registry bertipe dan daftar putih untuk komponen dari konfigurasi"
+    ],
+    "en": [
+     "Create components at runtime with ViewContainerRef.createComponent",
+     "Set dynamic component inputs and clean them up",
+     "Use ng-container as the insertion anchor",
+     "Use a typed registry and allowlist for configuration-driven components"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Tidak semua komponen diketahui saat kode ditulis. Dashboard membiarkan pengguna memilih widget, banner promosi ditentukan konfigurasi server, dan wizard menampilkan langkah berbeda menurut jenis akun. Template statis dengan *ngIf untuk setiap kemungkinan akan membengkak dan tetap gagal menghadapi jenis baru. Dynamic component adalah komponen yang dibuat saat runtime oleh kode, bukan ditulis sebagai tag di template. Angular menyediakan ViewContainerRef sebagai jangkar tempat komponen semacam itu disisipkan.",
+     "ViewContainerRef diperoleh lewat ViewChild dengan opsi read: @ViewChild('host', { read: ViewContainerRef }) host!: ViewContainerRef. Di template, jangkarnya biasanya <ng-container #host></ng-container>, yang tidak menghasilkan elemen DOM sendiri. Opsi read memberi tahu Angular bahwa yang diminta bukan elemen atau komponen pada referensi itu, melainkan wadah view-nya. Tanpa read, kamu mendapat ElementRef dan tidak bisa membuat komponen di dalamnya. Detail kecil ini adalah kunci seluruh stage.",
+     "Membuat komponen dinamis memakai host.createComponent(PromoBannerComponent). Hasilnya ComponentRef, pegangan untuk mengatur instance dan menghancurkannya. Input diatur dengan ref.setInput('message', text), cara resmi yang juga memicu ngOnChanges pada komponen dinamis. Mengatur properti langsung lewat ref.instance.message bisa bekerja untuk nilai awal, tetapi melewatkan mekanisme input Angular. Output didengarkan dengan berlangganan ref.instance.closed atau ref.instance.selected, dan langganan itu wajib dibersihkan. Sebelum membuat komponen baru di jangkar yang sama, panggil host.clear() agar komponen lama dihancurkan dan tidak menumpuk.",
+     "Contoh Widget host memperlihatkan alurnya: dashboard punya jangkar, method showChart membersihkan wadah, membuat ChartWidgetComponent, lalu mengatur inputnya. Pola yang sama dipakai sistem plugin, renderer blok konten dari CMS, dan dialog yang dibuat dari service. Di Angular lama, komponen dinamis membutuhkan entryComponents; sejak Ivy dan standalone component, kebutuhan itu hilang dan createComponent langsung menerima class komponen. Mengetahui sejarah ini membantu membaca kode lama tanpa meniru kerumitannya.",
+     "Kapan komponen dinamis tepat dan kapan berlebihan? Tepat bila jenis komponen benar-benar ditentukan data runtime: konfigurasi, plugin, konten dari server, atau pilihan pengguna yang terbuka. Berlebihan bila pilihannya hanya dua atau tiga dan sudah diketahui; *ngIf atau @switch lebih sederhana, lebih mudah dilacak, dan ramah terhadap pemeriksaan template. Komponen dinamis juga kehilangan sebagian keamanan tipe template, karena nama input diberikan sebagai string ke setInput. Gunakan secukupnya di titik yang memang dinamis, bukan sebagai gaya umum.",
+     "Kesalahan umum meliputi lupa opsi read, lupa clear sehingga widget menumpuk setiap klik, mengatur input lewat instance setelah komponen dirender tanpa memicu change detection, dan lupa menghancurkan ComponentRef atau berhenti berlangganan outputnya. Kesalahan lain adalah membuat komponen dinamis di ngOnInit padahal ViewChild dinamis belum terisi; tunggu ngAfterViewInit atau gunakan jangkar yang tersedia lebih awal dengan hati-hati. Bila komponen dinamis membutuhkan service khusus, createComponent menerima opsi injector dan environmentInjector untuk menyediakan dependensi tambahan.",
+     "Hubungannya dengan stage lain sangat jelas: ViewChild memberi jangkar, lifecycle mengatur kapan jangkar siap, input-output tetap menjadi kontrak komponen dinamis, dan OnDestroy membersihkan langganannya. Komponen dinamis bukan dunia terpisah; ia memakai semua aturan yang sama, hanya kelahirannya diperintah kode.",
+     "Di aplikasi profesional, pemetaan dari nama jenis ke class komponen biasanya disimpan dalam registry bertipe, misalnya Record<string, Type<unknown>>, dan divalidasi agar konfigurasi server yang salah tidak membuat aplikasi runtuh. Keamanan juga penting: jangan pernah membuat komponen dari string sembarangan tanpa daftar putih, karena itu membuka pintu perilaku tak terduga.",
+     "Karena komponen dinamis lahir dari kode, jejak pemakaiannya tidak terlihat dari pencarian tag di template. Dokumentasikan di mana registry pemetaannya, jenis apa saja yang didukung, dan input apa yang wajib diberikan setiap jenis. Tanpa dokumentasi itu, anggota tim berikutnya akan kesulitan melacak mengapa sebuah widget muncul. Beri juga nama method yang menjelaskan maksudnya, seperti showBanner atau openWidget, bukan createComponent generik yang menyembunyikan keputusan bisnis di balik istilah teknis Angular semata. Catatan singkat di dekat jangkar template juga membantu pembaca memahami bahwa area itu memang sengaja dikosongkan untuk diisi saat runtime.",
+     "Oh ternyata, ViewContainerRef adalah lahan kosong resmi di template: Angular mengizinkan kode menanam komponen di sana, asalkan kita membersihkan lahan itu dan menghormati kontrak input-output tanamannya.",
+     "Di latihan BannerHost, sediakan jangkar #host sebagai ViewContainerRef, lalu method showBanner() yang membersihkan wadah, membuat PromoBannerComponent, dan mengatur input message lewat setInput. Periksa opsi read pada ViewChild dan urutan clear sebelum create. Bila banner bisa diganti berulang tanpa menumpuk, komponen dinamis pertamamu berhasil."
+    ],
+    "en": [
+     "Not every component is known when code is written. A dashboard lets users choose widgets, a promotional banner is decided by server configuration, and a wizard shows different steps by account type. A static template with *ngIf for every possibility bloats and still fails against new types. A dynamic component is created at runtime by code rather than written as a template tag. Angular provides ViewContainerRef as the anchor where such components are inserted.",
+     "ViewContainerRef is obtained through ViewChild with a read option: @ViewChild('host', { read: ViewContainerRef }) host!: ViewContainerRef. In the template, the anchor is usually <ng-container #host></ng-container>, producing no DOM element of its own. The read option tells Angular you want not the element or component at that reference, but its view container. Without read, you receive an ElementRef and cannot create components inside it. That small detail is the key to the whole stage.",
+     "Creating a dynamic component uses host.createComponent(PromoBannerComponent). The result is a ComponentRef, a handle for configuring the instance and destroying it. Inputs are set with ref.setInput('message', text), the official route that also triggers ngOnChanges on the dynamic component. Assigning ref.instance.message directly can work for initial values but bypasses Angular's input mechanism. Outputs are heard by subscribing to ref.instance.closed or similar, and that subscription needs cleanup. Before creating a new component in the same anchor, call host.clear() so the old one is destroyed instead of stacking.",
+     "The Widget host example shows the flow: the dashboard has an anchor, showChart clears the container, creates ChartWidgetComponent, then sets its inputs. The same pattern powers plugin systems, CMS block renderers, and service-created dialogs. Older Angular required entryComponents for dynamic components; since Ivy and standalone components, that need vanished and createComponent accepts the component class directly. Knowing this history helps when reading old code without copying its complexity.",
+     "Dynamic components suit cases where the component type is genuinely decided by runtime data: configuration, plugins, server content, or open-ended user choice. They are excessive when only two or three known options exist; *ngIf or @switch is simpler, easier to trace, and friendlier to template checking. Dynamic components also lose some template type safety because input names reach setInput as strings. Use them sparingly at genuinely dynamic points, not as a general style.",
+     "Common mistakes include forgetting the read option, forgetting clear so widgets stack on every click, setting inputs through the instance after rendering without triggering change detection, and forgetting to destroy the ComponentRef or unsubscribe from its outputs. Another is creating dynamic components in ngOnInit before a dynamic ViewChild is assigned; wait for ngAfterViewInit or use an earlier-available anchor carefully. When a dynamic component needs special services, createComponent accepts injector options for extra dependencies.",
+     "The connections to other stages are clear: ViewChild supplies the anchor, lifecycle governs when it is ready, inputs and outputs remain the dynamic component's contract, and OnDestroy cleans its subscriptions. Dynamic components are not a separate world; they follow every rule, only their birth is commanded by code.",
+     "In professional applications, the mapping from type name to component class usually lives in a typed registry, such as Record<string, Type<unknown>>, validated so bad server configuration cannot crash the app. Security matters too: never create components from arbitrary strings without an allowlist, because that invites unexpected behavior.",
+     "So ViewContainerRef is an official empty plot in the template: Angular lets code plant components there, provided we clear the plot and respect the planting's input-output contract.",
+     "In the BannerHost exercise, provide a #host anchor as ViewContainerRef, then a showBanner() method that clears the container, creates PromoBannerComponent, and sets the message input through setInput. Check the read option on ViewChild and the clear-before-create order. If the banner can be replaced repeatedly without stacking, your first dynamic component works."
+    ]
+   },
+   "example": {
+    "title": "Widget host",
+    "code": "export class DashboardComponent {\n  @ViewChild('host', { read: ViewContainerRef }) host!: ViewContainerRef;\n  showChart() {\n    this.host.clear();\n    const ref = this.host.createComponent(ChartWidgetComponent);\n    ref.setInput('title', 'Sales');\n  }\n}\n// template: <ng-container #host></ng-container>",
+    "explain": {
+     "id": "Jangkar ng-container menerima ChartWidget yang dibuat saat runtime dengan input title.",
+     "en": "The ng-container anchor receives a ChartWidget created at runtime with a title input."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memakai komponen dinamis untuk kasus yang cukup dengan *ngIf",
+     "Lupa clear/destroy sehingga widget lama menumpuk",
+     "Mengatur input lewat instance tanpa setInput sehingga OnChanges tidak jalan",
+     "Lupa host.clear() sehingga komponen dinamis menumpuk"
+    ],
+    "en": [
+     "Using dynamic components where *ngIf would do",
+     "Forgetting clear/destroy so old widgets pile up",
+     "Setting inputs via instance without setInput so OnChanges never fires",
+     "Forgetting host.clear() so dynamic components stack"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi BannerHost: jangkar #host sebagai ViewContainerRef, method showBanner() membersihkan wadah lalu membuat PromoBannerComponent dan mengatur input message lewat setInput.",
+    "en": "Complete BannerHost: a #host anchor as ViewContainerRef, and showBanner() clearing the container, creating PromoBannerComponent, and setting its message input via setInput."
+   },
+   "starter": "import { Component, ViewChild, ViewContainerRef } from '@angular/core';\n@Component({ selector: 'app-promo-banner', standalone: true, template: `<p>{{ message }}</p>` })\nexport class PromoBannerComponent { message = ''; }\n@Component({ selector: 'app-banner-host', standalone: true, template: `\n  <ng-container #host></ng-container>\n  <button (click)=\"showBanner()\">Show banner</button>\n`})\nexport class BannerHostComponent {\n  // TODO: ViewChild host as ViewContainerRef\n  showBanner() {\n    // TODO: clear, create PromoBannerComponent, setInput message\n  }\n}",
+   "solution": "import { Component, ViewChild, ViewContainerRef } from '@angular/core';\n@Component({ selector: 'app-promo-banner', standalone: true, template: `<p>{{ message }}</p>` })\nexport class PromoBannerComponent { message = ''; }\n@Component({ selector: 'app-banner-host', standalone: true, template: `\n  <ng-container #host></ng-container>\n  <button (click)=\"showBanner()\">Show banner</button>\n`})\nexport class BannerHostComponent {\n  @ViewChild('host', { read: ViewContainerRef }) host!: ViewContainerRef;\n  showBanner() {\n    this.host.clear();\n    const ref = this.host.createComponent(PromoBannerComponent);\n    ref.setInput('message', 'Sale ends tonight!');\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Jangkar ViewContainerRef",
+      "en": "ViewContainerRef anchor"
+     },
+     "kind": "contains",
+     "pattern": "@ViewChild('host', { read: ViewContainerRef }) host!: ViewContainerRef;"
+    },
+    {
+     "label": {
+      "id": "Wadah dibersihkan",
+      "en": "Container cleared"
+     },
+     "kind": "contains",
+     "pattern": "this.host.clear();"
+    },
+    {
+     "label": {
+      "id": "Komponen dibuat dinamis",
+      "en": "Component created dynamically"
+     },
+     "kind": "contains",
+     "pattern": "this.host.createComponent(PromoBannerComponent)"
+    },
+    {
+     "label": {
+      "id": "Input lewat setInput",
+      "en": "Input via setInput"
+     },
+     "kind": "contains",
+     "pattern": "ref.setInput('message', 'Sale ends tonight!');"
+    }
+   ],
+   "hints": {
+    "id": [
+     "read: ViewContainerRef mengubah referensi menjadi wadah view.",
+     "clear() membuang banner lama sebelum membuat yang baru.",
+     "setInput mengatur input sekaligus memicu ngOnChanges.",
+     "Opsi read: ViewContainerRef adalah kunci jangkar dinamis."
+    ],
+    "en": [
+     "read: ViewContainerRef turns the reference into a view container.",
+     "clear() removes the old banner before creating a new one.",
+     "setInput sets the input and triggers ngOnChanges.",
+     "The read: ViewContainerRef option is the key to the dynamic anchor."
+    ]
+   },
+   "versionNote": {
+    "id": "createComponent langsung tanpa factory sejak Angular 13; setInput sejak Angular 14.",
+    "en": "Direct createComponent without factories since Angular 13; setInput since Angular 14."
+   }
+  },
+  {
+   "id": 20,
+   "title": {
+    "id": "BOSS: Pustaka Komponen Kartu + Modal",
+    "en": "BOSS: Card + Modal Component Library"
+   },
+   "minVersion": 14,
+   "type": "boss",
+   "xp": 320,
+   "minutes": 70,
+   "objectives": {
+    "id": [
+     "Membangun kartu presentasional dengan proyeksi konten dan Output",
+     "Membangun modal dengan slot, Output tutup, dan ViewChild",
+     "Mengorkestrasi keduanya dari komponen smart induk",
+     "Menelusuri rantai klik buka dan tutup modal dari ujung ke ujung"
+    ],
+    "en": [
+     "Build a presentational card with content projection and an Output",
+     "Build a modal with slots, a close Output, and ViewChild",
+     "Orchestrate both from a smart parent component",
+     "Trace the modal open and close click chain end to end"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Boss dunia kedua adalah membangun pustaka komponen mini: kartu yang bisa diklik, modal dengan slot judul dan isi, dan halaman pintar yang merangkai keduanya menjadi daftar produk dengan detail. Ini bukan tiga latihan terpisah, melainkan satu sistem kecil tempat setiap keputusan kontrak berdampak ke bagian lain. Kartu yang salah kontrak membuat halaman kotor; modal yang salah slot membuat isi hilang; halaman yang memegang state dengan benar membuat keduanya terasa sederhana.",
+     "UiCard adalah komponen presentasional murni. Ia menerima @Input title, memproyeksikan isi bebas lewat ng-content, memancarkan @Output selected bertipe EventEmitter<void> saat diklik, dan memakai OnPush karena tampilannya hanya fungsi dari input dan isi proyeksinya. Perhatikan pilihan payload kosong: kartu tidak perlu mengirim produk, karena halaman yang merender daftar sudah tahu kartu mana yang diklik lewat konteks *ngFor, misalnya (selected)=\"openDetails(p)\". Mengirim id juga sah, tetapi payload kosong lebih jujur bila induk sudah memegang datanya. Inilah penilaian kontrak yang membedakan desain rapi dari asal jalan.",
+     "UiModal adalah komponen kerangka dengan dua slot: [modal-title] untuk judul dan slot bawaan untuk isi. Ia menerima @Input open untuk menentukan tampil atau tidak, dan memancarkan @Output closed saat tombol Close atau latar belakang diklik. Modal tidak memutuskan sendiri apakah ia boleh tertutup; ia melaporkan permintaan tutup dan induk mengubah open menjadi false. Pola terkendali ini disebut controlled component, sama seperti input form yang nilainya dimiliki induk. Keuntungannya, induk bisa menolak penutupan, misalnya saat formulir di dalam modal belum disimpan, atau menjalankan animasi dan pencatatan sebelum menutup.",
+     "LibraryPage adalah komponen smart pemilik state. Ia memegang daftar produk, produk terpilih yang bisa null, dan status modal terbuka. Ia merender kartu untuk setiap produk dengan trackBy, mendengarkan selected untuk membuka modal berisi produk itu, dan mendengarkan closed untuk menutupnya. Safe navigation menjaga selectedProduct yang mungkin null saat modal belum pernah dibuka. Seluruh pengetahuan tentang data dan keputusan tinggal di halaman; kartu dan modal tidak tahu apa-apa tentang produk. Bila besok daftar produk datang dari API, hanya LibraryPage yang berubah.",
+     "Detail yang sering menggagalkan boss ini tersebar di semua stage dunia kedua. Lupa OnPush pada kartu, output tanpa tipe generik, slot modal-title tidak cocok ejaannya, modal mengubah open sendiri, halaman membaca selectedProduct.name tanpa safe navigation, dan kartu memanggil service. Cara memeriksanya adalah menelusuri satu klik dari awal sampai akhir: klik kartu, selected terpancar, openDetails menerima produk, state halaman berubah, input open dan isi modal terbarui, modal tampil. Lalu klik Close: closed terpancar, halaman menutup, modal hilang. Bila rantai itu bisa diceritakan tanpa lompatan ajaib, arsitekturnya sehat.",
+     "Ada pertimbangan aksesibilitas dan pengalaman yang layak dipikirkan walau checker tidak menuntutnya. Modal sungguhan harus memerangkap fokus keyboard, menutup dengan tombol Escape, memberi peran dialog dan label yang benar, serta mengembalikan fokus ke kartu yang membukanya. Kartu yang bisa diklik sebaiknya berupa button atau memiliki peran dan tabindex yang tepat agar bisa dioperasikan keyboard. Pustaka komponen profesional dinilai dari hal-hal ini, bukan hanya dari tampilannya di tangkapan layar.",
+     "Hubungan ke dunia berikutnya juga terlihat. Service akan mengambil daftar produk untuk LibraryPage, routing akan menentukan halaman mana yang tampil, dan formulir akan hidup di dalam modal. Fondasi kontrak komponen dari dunia ini membuat semua itu bisa ditambahkan tanpa membongkar kartu dan modal. Inilah alasan perusahaan berinvestasi pada pustaka komponen: kerangka yang stabil dipakai bertahun-tahun sementara halaman dan data terus berubah.",
+     "Setelah boss ini bekerja, bayangkan menambah kartu ketiga jenisnya, misalnya kartu artikel, dan modal konfirmasi hapus. Kartu dan modal yang kontraknya bersih bisa dipakai ulang tanpa diubah, halaman hanya menambah state dan handler baru. Bila penambahan sederhana itu memaksa membongkar komponen lama, kontraknya belum cukup umum. Uji bayangan seperti ini adalah cara murah menilai kualitas pustaka komponen sebelum benar-benar tumbuh besar dan mahal untuk diubah di kemudian hari oleh tim mana pun.",
+     "Oh ternyata, pustaka komponen bukan kumpulan tampilan cantik, melainkan kumpulan kontrak yang jelas: kartu melaporkan pilihan, modal melaporkan permintaan tutup, halaman memiliki state dan keputusan.",
+     "Kerjakan boss ini dengan urutan kontrak dulu, baru tampilan: UiCard dengan input, output, proyeksi, dan OnPush; UiModal dengan open, closed, dan dua slot; terakhir LibraryPage yang merangkai state-nya. Uji rantai klik buka dan tutup sampai tuntas. Bila ketiganya bekerja sebagai satu sistem, kamu lulus dunia komponen dan siap masuk ke service serta routing."
+    ],
+    "en": [
+     "The second world boss builds a miniature component library: a clickable card, a modal with title and body slots, and a smart page wiring them into a product list with details. These are not three separate exercises but one small system where every contract decision affects the others. A card with a poor contract dirties the page; a modal with wrong slots loses content; a page holding state correctly makes both feel simple.",
+     "UiCard is a purely presentational component. It receives an @Input title, projects free-form content through ng-content, emits an @Output selected typed as EventEmitter<void> when clicked, and uses OnPush because its view is only a function of its input and projected content. Notice the empty payload choice: the card need not send the product, because the page rendering the list already knows which card was clicked through the *ngFor context, such as (selected)=\"openDetails(p)\". Sending an id is also valid, but an empty payload is more honest when the parent already holds the data. This contract judgment separates tidy design from merely working code.",
+     "UiModal is a frame component with two slots: [modal-title] for the heading and a default slot for the body. It receives an @Input open deciding visibility and emits an @Output closed when the Close button or backdrop is clicked. The modal does not decide by itself whether it may close; it reports the close request and the parent sets open to false. This controlled component pattern mirrors form inputs whose values are owned by the parent. The benefit is that the parent can refuse closing, such as when a form inside the modal is unsaved, or run animation and logging before closing.",
+     "LibraryPage is the smart state owner. It holds the product list, a possibly null selected product, and the modal open status. It renders a card per product with trackBy, listens to selected to open the modal with that product, and listens to closed to shut it. Safe navigation guards selectedProduct, which may be null before the modal ever opens. All knowledge of data and decisions lives in the page; card and modal know nothing about products. If the product list later comes from an API, only LibraryPage changes.",
+     "Details that fail this boss are scattered across the whole second world. Forgetting OnPush on the card, an output without a generic type, a misspelled modal-title slot, the modal mutating open itself, the page reading selectedProduct.name without safe navigation, and the card calling a service. Inspect by tracing one click end to end: card clicked, selected emitted, openDetails receives the product, page state changes, modal inputs and content update, modal appears. Then Close: closed emitted, page closes, modal disappears. If that chain can be narrated without magical leaps, the architecture is healthy.",
+     "Accessibility and experience deserve thought even when the checker does not demand them. A real modal traps keyboard focus, closes with Escape, carries dialog role and labeling, and returns focus to the card that opened it. A clickable card should be a button or carry proper role and tabindex for keyboard operation. Professional component libraries are judged by these things, not only by screenshots.",
+     "The next worlds are already visible. Services will fetch the product list for LibraryPage, routing will decide which page displays, and forms will live inside the modal. This world's component contracts let all of that be added without dismantling card and modal. That is why companies invest in component libraries: stable frames serve for years while pages and data keep changing.",
+     "So a component library is not a collection of pretty views but a collection of clear contracts: the card reports selection, the modal reports close requests, and the page owns state and decisions.",
+     "Build this boss contract-first, appearance second: UiCard with input, output, projection, and OnPush; UiModal with open, closed, and two slots; finally LibraryPage wiring the state. Test the open and close click chain completely. If all three work as one system, you pass the components world and are ready for services and routing."
+    ]
+   },
+   "example": {
+    "title": "Library sketch",
+    "code": "<app-card [title]=\"p.name\" (selected)=\"openDetails(p)\">\n  <p>Rp{{ p.price }}</p>\n</app-card>\n<app-modal *ngIf=\"showModal\" (closed)=\"showModal = false\">\n  <h3 modal-title>{{ selected?.name }}</h3>\n  <p>Details here</p>\n</app-modal>",
+    "explain": {
+     "id": "Kartu memancarkan selected, induk membuka modal, modal memancarkan closed untuk menutup.",
+     "en": "The card emits selected, the parent opens the modal, the modal emits closed to shut."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Kartu presentasional mengimpor service atau router",
+     "Modal dirender terus walau tertutup sehingga state-nya basi",
+     "Induk mengubah Input anak langsung alih-alih lewat binding",
+     "Modal mengubah input open sendiri alih-alih memancarkan closed"
+    ],
+    "en": [
+     "A presentational card importing services or the router",
+     "A modal rendered while closed so its state goes stale",
+     "The parent mutating child Inputs instead of using bindings",
+     "The modal mutating its open input instead of emitting closed"
+    ]
+   },
+   "task": {
+    "id": "Bangun pustaka mini: UiCard OnPush (@Input title, @Output selected, ng-content isi), UiModal (@Input open, @Output closed, slot [modal-title] dan isi, tombol Close), dan LibraryPage smart yang merender daftar kartu produk dan membuka modal berisi produk terpilih saat kartu dipilih, menutupnya saat closed diterima.",
+    "en": "Build a mini library: an OnPush UiCard (@Input title, @Output selected, body ng-content), a UiModal (@Input open, @Output closed, [modal-title] and body slots, Close button), and a smart LibraryPage rendering product cards and opening a modal with the selected product when a card is chosen, closing it on closed."
+   },
+   "starter": "import { Component } from '@angular/core';\n// TODO: UiCard, UiModal, and smart LibraryPage\n@Component({ selector: 'app-library-page', standalone: true, template: `<p>TODO</p>` })\nexport class LibraryPageComponent {}",
+   "solution": "import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';\nimport { CommonModule } from '@angular/common';\n@Component({ selector: 'app-ui-card', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush, template: `\n  <article (click)=\"selected.emit()\">\n    <h3>{{ title }}</h3>\n    <ng-content></ng-content>\n  </article>\n`})\nexport class UiCardComponent {\n  @Input() title = '';\n  @Output() selected = new EventEmitter<void>();\n}\n@Component({ selector: 'app-ui-modal', standalone: true, imports: [CommonModule], template: `\n  <div class=\"backdrop\" *ngIf=\"open\">\n    <div class=\"dialog\">\n      <header><ng-content select=\"[modal-title]\"></ng-content></header>\n      <section><ng-content></ng-content></section>\n      <button (click)=\"closed.emit()\">Close</button>\n    </div>\n  </div>\n`})\nexport class UiModalComponent {\n  @Input() open = false;\n  @Output() closed = new EventEmitter<void>();\n}\ninterface Product { id: number; name: string; price: number; }\n@Component({ selector: 'app-library-page', standalone: true,\n  imports: [CommonModule, UiCardComponent, UiModalComponent], template: `\n  <app-ui-card *ngFor=\"let product of products; trackBy: trackById\"\n    [title]=\"product.name\" (selected)=\"openDetails(product)\">\n    <p>Rp{{ product.price }}</p>\n  </app-ui-card>\n  <app-ui-modal [open]=\"showModal\" (closed)=\"showModal = false\">\n    <h3 modal-title>{{ selectedProduct?.name }}</h3>\n    <p>Price: Rp{{ selectedProduct?.price }}</p>\n  </app-ui-modal>\n`})\nexport class LibraryPageComponent {\n  products: Product[] = [\n    { id: 1, name: 'Keyboard', price: 749000 },\n    { id: 2, name: 'Mouse', price: 299000 },\n  ];\n  selectedProduct: Product | null = null;\n  showModal = false;\n  trackById(index: number, product: Product) { return product.id; }\n  openDetails(product: Product) {\n    this.selectedProduct = product;\n    this.showModal = true;\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Kartu OnPush",
+      "en": "OnPush card"
+     },
+     "kind": "contains",
+     "pattern": "changeDetection: ChangeDetectionStrategy.OnPush"
+    },
+    {
+     "label": {
+      "id": "Output selected kartu",
+      "en": "Card selected output"
+     },
+     "kind": "contains",
+     "pattern": "@Output() selected = new EventEmitter<void>();"
+    },
+    {
+     "label": {
+      "id": "Proyeksi isi kartu",
+      "en": "Card body projection"
+     },
+     "kind": "contains",
+     "pattern": "<ng-content></ng-content>"
+    },
+    {
+     "label": {
+      "id": "Slot judul modal",
+      "en": "Modal title slot"
+     },
+     "kind": "contains",
+     "pattern": "<ng-content select=\"[modal-title]\"></ng-content>"
+    },
+    {
+     "label": {
+      "id": "Induk membuka detail",
+      "en": "Parent opens details"
+     },
+     "kind": "contains",
+     "pattern": "(selected)=\"openDetails(product)\""
+    },
+    {
+     "label": {
+      "id": "Induk menutup modal",
+      "en": "Parent closes modal"
+     },
+     "kind": "contains",
+     "pattern": "(closed)=\"showModal = false\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "Kartu dan modal presentasional; induk smart memegang state.",
+     "selected dan closed adalah EventEmitter<void> tanpa payload.",
+     "Safe navigation menjaga selectedProduct yang bisa null.",
+     "Halaman memiliki state; kartu dan modal hanya melapor."
+    ],
+    "en": [
+     "Card and modal are presentational; the smart parent holds state.",
+     "selected and closed are payload-free EventEmitter<void>.",
+     "Safe navigation guards the nullable selectedProduct.",
+     "The page owns state; card and modal only report."
+    ]
+   },
+   "versionNote": {
+    "id": "Komponen standalone Angular 14+; semua pola komunikasi di sini klasik dan stabil.",
+    "en": "Standalone components in Angular 14+; every communication pattern here is classic and stable."
+   }
+  }
+ ]
+}

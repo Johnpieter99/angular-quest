@@ -1,0 +1,527 @@
+/* Diagnostics: turns failed criteria + version rules + light structural
+   analysis into located problems (file + line/column/range) so the editor can
+   underline them in red, mark the gutter, and list clickable problems.
+   Pure logic, unit-tested in Node. This is TypeScript-like structural
+   analysis, NOT a full Angular compiler (no type checking, no template
+   type-check, no AOT) — the UI and README state that limit honestly. */
+(function (global) {
+  'use strict';
+  var Checker = global.AQChecker ||
+    (typeof module !== 'undefined' && typeof require !== 'undefined'
+      ? require('./checker.js') : null);
+
+  /* Feature -> first Angular major that supports it, plus the major where it
+     became stable when it shipped experimental first. Verified against
+     angular.dev release/support info (Angular 22 stable 2026-06-03, active
+     until 2027-06): Signal Forms + Angular Aria + resource stable in 22,
+     zoneless stable 20.2 and default for new apps in 21, OnPush default in
+     22 with ChangeDetectionStrategy.Eager replacing Default. */
+  var FEATURE_VERSIONS = [
+    { re: /\bsignal\s*\(|\bcomputed\s*\(|\beffect\s*\(/, min: 16, name: 'Signals' },
+    { re: /\binput\s*\(|\bmodel\s*\(|\boutput\s*\(/, min: 17, name: 'Signal inputs/outputs' },
+    { re: /@if\s*\(|@for\s*\(|@switch\s*\(|@empty\b/, min: 17, name: 'Built-in control flow' },
+    { re: /@defer\b/, min: 17, name: '@defer blocks' },
+    { re: /\bstandalone\s*:\s*true/, min: 14, name: 'Standalone components' },
+    { re: /\binject\s*\(/, min: 14, name: 'inject()' },
+    { re: /bootstrapApplication\s*\(/, min: 14, name: 'bootstrapApplication' },
+    { re: /\brequired\s*:\s*true/, min: 16, name: 'Required inputs' },
+    { re: /NgOptimizedImage|ngSrc/, min: 15, name: 'NgOptimizedImage' },
+    { re: /\blinkedSignal\s*\(/, min: 19, name: 'linkedSignal' },
+    { re: /\bresource\s*\(|\brxResource\s*\(|\bhttpResource\s*\(/, min: 19, stable: 22, name: 'resource()' },
+    { re: /provideExperimentalZonelessChangeDetection/, min: 18, stable: 21,
+      name: 'provideExperimentalZonelessChangeDetection (zoneless eksperimental)' },
+    { re: /provideZonelessChangeDetection/, min: 20, name: 'provideZonelessChangeDetection',
+      note: { id: 'Zoneless stabil sejak Angular 20.2 dan jadi default aplikasi baru di Angular 21; di Angular 20 pastikan minor 20.2+.',
+              en: 'Zoneless is stable since Angular 20.2 and the default for new apps in Angular 21; on Angular 20 make sure it is 20.2+.' } },
+    { re: /takeUntilDestroyed\s*\(/, min: 16, name: 'takeUntilDestroyed' },
+    { re: /DestroyRef/, min: 16, name: 'DestroyRef' },
+    { re: /@angular\/forms\/signals|\[formField\]|\bFormField\b/, min: 21, stable: 22, name: 'Signal Forms' },
+    { re: /@angular\/aria\b/, min: 21, stable: 22, name: 'Angular Aria' },
+    { re: /ChangeDetectionStrategy\.Eager/, min: 22, name: 'ChangeDetectionStrategy.Eager' },
+    { re: /\bloadComponent\s*:/, min: 14, name: 'loadComponent',
+      alternative: { id: 'Alternatif lama: loadChildren ke NgModule/feature route.',
+                     en: 'Older alternative: loadChildren to an NgModule/feature route.' } },
+    { re: /@let\b/, min: 19, name: '@let',
+      alternative: { id: 'Alternatif lama: hitung nilai di class/computed atau ng-container dengan alias lama.',
+                     en: 'Older alternative: compute in the class/computed or use older template aliasing.' } },
+    { re: /\bFormGroup\s*</, min: 14, name: 'Typed forms (FormGroup<...>)',
+      alternative: { id: 'Alternatif lama: FormGroup tanpa generic (typed forms mulai Angular 14).',
+                     en: 'Older alternative: FormGroup without generics (typed forms start in Angular 14).' } }
+  ];
+
+  function lineCol(code, index) {
+    var before = code.slice(0, index);
+    var line = before.split('\n').length;
+    var col = index - before.lastIndexOf('\n');
+    return { line: line, column: col };
+  }
+
+  function rangeAt(code, start, end) {
+    var lc = lineCol(code, start);
+    return { start: start, end: Math.max(end, start + 1), line: lc.line, column: lc.column };
+  }
+
+  function findRange(code, needle) {
+    if (!needle) return null;
+    var idx = code.indexOf(needle);
+    if (idx === -1) return null;
+    return rangeAt(code, idx, idx + needle.length);
+  }
+
+  function firstMeaningfulRange(code) {
+    var lines = code.split('\n');
+    var offset = 0;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].trim()) {
+        var col = lines[i].search(/\S/);
+        return rangeAt(code, offset + col, offset + col + 1);
+      }
+      offset += lines[i].length + 1;
+    }
+    return { start: 0, end: 1, line: 1, column: 1 };
+  }
+
+  function checkToken(check) {
+    var words = String(check.pattern).match(/[A-Za-z_$][\w$]{2,}/g);
+    return words ? words.sort(function (a, b) { return b.length - a.length; })[0] : check.pattern;
+  }
+
+  function msg(lang, id, en) { return lang === 'en' ? en : id; }
+
+  /* ---- light structural analysis per file ---- */
+  var VOID_TAGS = { area: 1, base: 1, br: 1, col: 1, embed: 1, hr: 1, img: 1,
+    input: 1, link: 1, meta: 1, param: 1, source: 1, track: 1, wbr: 1 };
+
+  function analyzeHtml(file, lang, problems, codeOverride, offset) {
+    var code = codeOverride != null ? codeOverride : file.code;
+    offset = offset || 0;
+    var fullCode = file.code;
+    var clean = Checker ? Checker.blankNonCode(code, false) : code;
+    var tagRe = /<\/?([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
+    var stack = [], m;
+    while ((m = tagRe.exec(clean)) !== null) {
+      var full = m[0], tag = m[1].toLowerCase(), attrs = m[2] || '';
+      var closing = full.charAt(1) === '/';
+      var selfClose = m[3] === '/' || VOID_TAGS[tag];
+      if (tag === 'img' && !/\balt\s*=/.test(attrs)) {
+        problems.push({ severity: 'warning', source: 'a11y', file: file.name,
+          range: rangeAt(fullCode, offset + m.index, offset + m.index + full.length),
+          message: msg(lang, '<img> tanpa alt: pembaca layar tidak tahu isi gambar. Tambahkan alt yang menjelaskan, atau alt="" bila dekoratif.',
+                             '<img> without alt: screen readers cannot describe it. Add descriptive alt, or alt="" if decorative.') });
+      }
+      if (/\bon(click|submit|change|input|keydown|keyup)\s*=/.test(attrs)) {
+        problems.push({ severity: 'error', source: 'security', file: file.name,
+          range: rangeAt(fullCode, offset + m.index, offset + m.index + full.length),
+          message: msg(lang, 'Handler inline on* di HTML tidak dipakai di Angular. Pakai event binding, misalnya (click)="save()".',
+                             'Inline on* handlers are not Angular. Use event binding, e.g. (click)="save()".') });
+      }
+      if (closing) {
+        if (stack.length && stack[stack.length - 1].tag === tag) stack.pop();
+        else if (!VOID_TAGS[tag] && !/^(p|li|dt|dd|tr|td|th|option)$/.test(tag)) {
+          problems.push({ severity: 'error', source: 'structure', file: file.name,
+            range: rangeAt(fullCode, offset + m.index, offset + m.index + full.length),
+            message: msg(lang, 'Tag penutup </' + tag + '> tidak punya pasangan pembuka yang cocok.',
+                               'Closing tag </' + tag + '> has no matching opening tag.') });
+        }
+      } else if (!selfClose && !/^(p|li|dt|dd|tr|td|th|option)$/.test(tag)) {
+        stack.push({ tag: tag, index: m.index, length: full.length });
+      }
+    }
+    stack.forEach(function (open) {
+      problems.push({ severity: 'error', source: 'structure', file: file.name,
+        range: rangeAt(fullCode, offset + open.index, offset + open.index + open.length),
+        message: msg(lang, 'Tag <' + open.tag + '> belum ditutup. Tambahkan </' + open.tag + '>.',
+                           'Tag <' + open.tag + '> is never closed. Add </' + open.tag + '>.') });
+    });
+    var assign = clean.match(/\{\{[^}]*[^=!<>]=[^=][^}]*\}\}/);
+    if (assign) {
+      problems.push({ severity: 'error', source: 'structure', file: file.name,
+        range: rangeAt(fullCode, offset + assign.index, offset + assign.index + assign[0].length),
+        message: msg(lang, 'Interpolasi {{ }} hanya untuk menampilkan nilai, tidak boleh assignment (=). Pakai ternary atau pindahkan logika ke class.',
+                           'Interpolation {{ }} only displays a value; assignment (=) is not allowed. Use a ternary or move logic to the class.') });
+    }
+    var ids = {}, idRe = /\bid\s*=\s*"([^"]+)"/g, im;
+    while ((im = idRe.exec(clean)) !== null) {
+      if (ids[im[1]]) {
+        problems.push({ severity: 'warning', source: 'a11y', file: file.name,
+          range: rangeAt(fullCode, offset + im.index, offset + im.index + im[0].length),
+          message: msg(lang, 'id "' + im[1] + '" dipakai dua kali; label/aria akan menunjuk elemen yang salah.',
+                             'id "' + im[1] + '" is used twice; labels/aria will point at the wrong element.') });
+      }
+      ids[im[1]] = 1;
+    }
+  }
+
+  function analyzeCss(file, lang, problems) {
+    var code = file.code;
+    var fixed = code.match(/(^|[^-])\bwidth\s*:\s*(\d{3,})px/);
+    if (fixed && +fixed[2] >= 600) {
+      var idx = code.indexOf(fixed[0]);
+      problems.push({ severity: 'warning', source: 'responsive', file: file.name,
+        range: rangeAt(code, idx, idx + fixed[0].length),
+        message: msg(lang, 'Lebar tetap ' + fixed[2] + 'px akan meluber di HP. Pakai max-width + width:100% / grid responsif.',
+                           'Fixed width ' + fixed[2] + 'px will overflow on phones. Use max-width + width:100% / responsive grid.') });
+    }
+    var imp = code.match(/!important/);
+    if (imp) {
+      problems.push({ severity: 'warning', source: 'style', file: file.name,
+        range: rangeAt(code, imp.index, imp.index + imp[0].length),
+        message: msg(lang, '!important menyembunyikan masalah specificity; perbaiki selector-nya bila bisa.',
+                           '!important hides a specificity problem; fix the selector if you can.') });
+    }
+  }
+
+  function analyzeTs(file, allFiles, lang, problems) {
+    var code = file.code;
+    var joined = allFiles.map(function (f) { return f.code; }).join('\n');
+    var clean = Checker ? Checker.blankNonCode(code, true) : code;
+
+    /* duplicate class names in one file */
+    var classRe = /\bclass\s+([A-Za-z_$][\w$]*)/g, seen = {}, cm;
+    while ((cm = classRe.exec(clean)) !== null) {
+      if (seen[cm[1]]) {
+        problems.push({ severity: 'error', source: 'structure', file: file.name,
+          range: rangeAt(code, cm.index, cm.index + cm[0].length),
+          message: msg(lang, 'Class ' + cm[1] + ' dideklarasikan dua kali di file ini.',
+                             'Class ' + cm[1] + ' is declared twice in this file.') });
+      }
+      seen[cm[1]] = 1;
+    }
+
+    /* used Angular symbols that are never imported/declared in the workspace.
+       Only symbols with an unambiguous Angular home; fragments that define
+       the symbol locally are exempt. */
+    var SYMBOLS = [
+      ['signal', /(?<![\w$.])signal\s*\(/], ['computed', /(?<![\w$.])computed\s*\(/],
+      ['inject', /(?<![\w$.])inject\s*\(/], ['input', /(?<![\w$.])input\s*[<(]/],
+      ['output', /(?<![\w$.])output\s*[<(]/], ['model', /(?<![\w$.])model\s*[<(]/],
+      ['ChangeDetectionStrategy', /ChangeDetectionStrategy\./],
+      ['FormsModule', /\[\(ngModel\)\]/, 'FormsModule'],
+      ['ReactiveFormsModule', /formControlName|formGroupName|\[formGroup\]/, 'ReactiveFormsModule'],
+      ['CommonModule', /\*ngIf|\*ngFor|\*ngSwitch/, 'CommonModule']
+    ];
+    SYMBOLS.forEach(function (entry) {
+      var symbol = entry[0], useRe = entry[1], importName = entry[2] || symbol;
+      var use = joined.match(useRe);
+      if (!use) return;
+      var imported = new RegExp('import\\s*\\{[^}]*\\b' + importName + '\\b[^}]*\\}').test(joined) ||
+        new RegExp('\\b(class|function|const|let|interface)\\s+' + importName + '\\b').test(joined) ||
+        new RegExp('imports\\s*:\\s*\\[[^\\]]*\\b' + importName + '\\b').test(joined);
+      if (imported) return;
+      /* locate in this file if possible, else skip (another file reports it) */
+      var local = code.match(useRe);
+      if (!local) return;
+      problems.push({ severity: 'warning', source: 'import', file: file.name,
+        range: rangeAt(code, local.index, local.index + local[0].length),
+        message: msg(lang, symbol + ' dipakai tetapi ' + importName + ' belum di-import di workspace ini. Di proyek nyata ini error compile; tambahkan import-nya.',
+                           symbol + ' is used but ' + importName + ' is never imported in this workspace. In a real project this is a compile error; add the import.') });
+    });
+
+    /* templateUrl / styleUrls must point at a file that exists in the tabs */
+    var refRe = /(templateUrl|styleUrls?)\s*:\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/g, rm;
+    while ((rm = refRe.exec(code)) !== null) {
+      var names = rm[2].match(/[\w.-]+\.(html|css|scss)/g) || [];
+      names.forEach(function (n) {
+        if (!allFiles.some(function (f) { return f.name === n; })) {
+          problems.push({ severity: 'error', source: 'structure', file: file.name,
+            range: rangeAt(code, rm.index, rm.index + rm[0].length),
+            message: msg(lang, rm[1] + ' menunjuk "' + n + '" tetapi file itu tidak ada di tab workspace.',
+                               rm[1] + ' points at "' + n + '" but that file is not in the workspace tabs.') });
+        }
+      });
+    }
+
+    if (/\.spec\.ts$/.test(file.name)) {
+      var focused = clean.match(/\b(fdescribe|fit)\s*\(/);
+      if (focused) {
+        problems.push({ severity: 'error', source: 'test', file: file.name,
+          range: rangeAt(code, focused.index, focused.index + focused[0].length),
+          message: msg(lang, focused[1] + ' membuat test lain dilewati diam-diam. Ganti kembali ke describe/it sebelum selesai.',
+                             focused[1] + ' silently skips other tests. Change it back to describe/it before finishing.') });
+      }
+      var skipped = clean.match(/\b(xdescribe|xit)\s*\(/);
+      if (skipped) {
+        problems.push({ severity: 'warning', source: 'test', file: file.name,
+          range: rangeAt(code, skipped.index, skipped.index + skipped[0].length),
+          message: msg(lang, skipped[1] + ' melewati test. Pastikan ini disengaja dan tercatat, bukan lupa.',
+                             skipped[1] + ' skips a test. Make sure that is intentional and tracked, not forgotten.') });
+      }
+      if (/\bdescribe\s*\(/.test(clean) && !/\b(it|test)\s*\(/.test(clean)) {
+        problems.push({ severity: 'warning', source: 'test', file: file.name,
+          range: firstMeaningfulRange(code),
+          message: msg(lang, 'describe tanpa it/test: suite kosong tidak membuktikan apa pun.',
+                             'describe without it/test: an empty suite proves nothing.') });
+      }
+    }
+  }
+
+  function analyzeFile(file, allFiles, lang, problems) {
+    var code = file.code || '';
+    if (Checker) {
+      var bp = Checker.bracketProblem(code);
+      if (bp) {
+        problems.push({ severity: 'error', source: 'structure', file: file.name,
+          range: rangeAt(code, bp.index, bp.index + 1),
+          message: bp.kind === 'unclosed'
+            ? msg(lang, 'Kurung "' + bp.ch + '" di sini belum ditutup; pasangannya "' + bp.expected + '" hilang.',
+                        'Bracket "' + bp.ch + '" here is never closed; its pair "' + bp.expected + '" is missing.')
+            : msg(lang, 'Kurung penutup "' + bp.ch + '" di sini tidak cocok' +
+                        (bp.expected ? '; yang diharapkan "' + bp.expected + '".' : ' (tidak ada pembukanya).'),
+                        'Closing bracket "' + bp.ch + '" here does not match' +
+                        (bp.expected ? '; expected "' + bp.expected + '".' : ' (nothing opens it).')) });
+      }
+      var scan = Checker.scanCode(code);
+      if (scan.unterminated) {
+        problems.push({ severity: 'error', source: 'structure', file: file.name,
+          range: rangeAt(code, scan.unterminated.start, scan.unterminated.start + 1),
+          message: msg(lang, (scan.unterminated.kind === 'comment' ? 'Komentar' :
+                              scan.unterminated.kind === 'template' ? 'Template literal (`)' : 'String') +
+                             ' di sini tidak ditutup.',
+                             'Unterminated ' + scan.unterminated.kind + ' starting here.') });
+      }
+      Checker.dangerousHits(code).forEach(function (hit) {
+        problems.push({ severity: 'error', source: 'security', file: file.name,
+          range: rangeAt(code, hit.index, hit.index + hit.text.length),
+          message: msg(lang, 'Pola berbahaya: ' + hit.name + '. Ganti dengan cara Angular yang aman (binding/interpolasi/sanitize).',
+                             'Dangerous pattern: ' + hit.name + '. Use the safe Angular way (binding/interpolation/sanitize).') });
+      });
+    }
+    if (/\.html$/.test(file.name)) analyzeHtml(file, lang, problems);
+    else if (/\.css$/.test(file.name)) analyzeCss(file, lang, problems);
+    else analyzeTs(file, allFiles, lang, problems);
+    /* template markup living inside a .ts file gets the HTML checks too,
+       scoped to template string literals so generics like Observable<User[]>
+       are never mistaken for tags */
+    if (/\.ts$/.test(file.name) && Checker) {
+      Checker.scanCode(code).strings.forEach(function (str) {
+        var before = code.slice(Math.max(0, str.start - 40), str.start);
+        if (/template\s*:\s*$/.test(before) || (/^\s*\+\s*$/.test(before.slice(-4)) &&
+            /template\s*:/.test(code.slice(Math.max(0, str.start - 300), str.start)))) {
+          analyzeHtml(file, lang, problems, str.content, str.start + 1);
+        }
+      });
+    }
+    if (/\.ts$/.test(file.name) && /styles\s*:/.test(code)) analyzeCss(file, lang, problems);
+  }
+
+  var ALTERNATIVES = {
+    'Signals': { id: 'Alternatif lama: property biasa atau BehaviorSubject/RxJS.',
+      en: 'Older alternative: plain properties or BehaviorSubject/RxJS.' },
+    'Signal inputs/outputs': { id: 'Alternatif lama: @Input() dan @Output() EventEmitter.',
+      en: 'Older alternative: @Input() and @Output() EventEmitter.' },
+    'Built-in control flow': { id: 'Alternatif lama: *ngIf, *ngFor + trackBy, *ngSwitch.',
+      en: 'Older alternative: *ngIf, *ngFor + trackBy, *ngSwitch.' },
+    '@defer blocks': { id: 'Alternatif lama: lazy route/loadChildren atau muat komponen manual saat dibutuhkan.',
+      en: 'Older alternative: lazy routes/loadChildren or manual component loading when needed.' },
+    'Standalone components': { id: 'Alternatif lama: deklarasikan komponen di NgModule.',
+      en: 'Older alternative: declare the component in an NgModule.' },
+    'inject()': { id: 'Alternatif lama: constructor injection.',
+      en: 'Older alternative: constructor injection.' },
+    'bootstrapApplication': { id: 'Alternatif lama: bootstrapModule(AppModule).',
+      en: 'Older alternative: bootstrapModule(AppModule).' },
+    'Signal Forms': { id: 'Alternatif stabil: typed reactive forms (Angular 14+) atau reactive forms klasik.',
+      en: 'Stable alternative: typed reactive forms (Angular 14+) or classic reactive forms.' },
+    'ChangeDetectionStrategy.Eager': { id: 'Alternatif lama: ChangeDetectionStrategy.Default, atau OnPush eksplisit.',
+      en: 'Older alternative: ChangeDetectionStrategy.Default, or explicit OnPush.' }
+  };
+  function alternativeText(feature, lang) {
+    var alt = feature.alternative || ALTERNATIVES[feature.name];
+    return alt ? ' ' + (alt[lang] || alt.id) : '';
+  }
+
+  function versionProblems(stage, files, lang, selectedVersion, problems) {
+    if (!selectedVersion) return;
+    files.forEach(function (file) {
+      FEATURE_VERSIONS.forEach(function (f) {
+        var m = file.code.match(f.re);
+        if (!m) return;
+        var range = rangeAt(file.code, m.index, m.index + m[0].length);
+        if (selectedVersion < f.min) {
+          problems.push({ severity: 'error', source: 'version', file: file.name, range: range,
+            message: msg(lang,
+              f.name + ' butuh Angular ' + f.min + '+, tetapi yang dipilih Angular ' + selectedVersion +
+                '.' + alternativeText(f, lang),
+              f.name + ' needs Angular ' + f.min + '+, but Angular ' + selectedVersion +
+                ' is selected.' + alternativeText(f, lang)) });
+        } else if (f.stable && selectedVersion < f.stable) {
+          problems.push({ severity: 'warning', source: 'version', file: file.name, range: range,
+            message: msg(lang,
+              f.name + ' di Angular ' + selectedVersion + ' masih eksperimental/preview; stabil di Angular ' +
+                f.stable + '. Boleh dipakai untuk belajar, hati-hati untuk produksi.',
+              f.name + ' is still experimental/preview in Angular ' + selectedVersion +
+                '; it is stable in Angular ' + f.stable + '. Fine for learning, careful in production.') });
+        } else if (f.note) {
+          problems.push({ severity: 'info', source: 'version', file: file.name, range: range,
+            message: f.note[lang] || f.note.id });
+        }
+      });
+      var dynamicLazy = file.code.match(/loadChildren\s*:\s*\(\s*\)\s*=>\s*import\s*\(/);
+      if (dynamicLazy && selectedVersion < 8) {
+        problems.push({ severity: 'error', source: 'version', file: file.name,
+          range: rangeAt(file.code, dynamicLazy.index,
+            dynamicLazy.index + dynamicLazy[0].length),
+          message: msg(lang,
+            'loadChildren dengan dynamic import() butuh Angular 8+, tetapi yang dipilih Angular ' +
+              selectedVersion + '. Alternatif Angular 7: string loadChildren lama, misalnya \'./admin/admin.module#AdminModule\'.',
+            'loadChildren with dynamic import() needs Angular 8+, but Angular ' +
+              selectedVersion + ' is selected. Angular 7 alternative: the old string loadChildren, e.g. \'./admin/admin.module#AdminModule\'.') });
+      }
+      var stringLazy = file.code.match(/loadChildren\s*:\s*['"][^'"]+#[A-Za-z_$][\w$]*['"]/);
+      if (stringLazy && selectedVersion >= 8) {
+        problems.push({ severity: selectedVersion >= 13 ? 'error' : 'warning',
+          source: 'version', file: file.name,
+          range: rangeAt(file.code, stringLazy.index,
+            stringLazy.index + stringLazy[0].length),
+          message: msg(lang,
+            'String loadChildren lama di Angular ' + selectedVersion +
+              (selectedVersion >= 13 ? ' sudah dihapus. ' : ' sudah deprecated. ') +
+              'Alternatif: loadChildren: () => import(\'./feature/feature.routes\').then(m => m.FEATURE_ROUTES), atau loadComponent untuk satu halaman standalone (Angular 14+).',
+            'Old string loadChildren in Angular ' + selectedVersion +
+              (selectedVersion >= 13 ? ' is removed. ' : ' is deprecated. ') +
+              'Alternative: loadChildren: () => import(\'./feature/feature.routes\').then(m => m.FEATURE_ROUTES), or loadComponent for one standalone page (Angular 14+).') });
+      }
+      if (selectedVersion >= 20) {
+        var structural = file.code.match(/\*(ngIf|ngFor|ngSwitch)\b/);
+        if (structural) {
+          problems.push({ severity: 'warning', source: 'version', file: file.name,
+            range: rangeAt(file.code, structural.index,
+              structural.index + structural[0].length),
+            message: msg(lang,
+              '*' + structural[1] + ' deprecated untuk kode baru di Angular ' + selectedVersion +
+                ' (masih jalan). Alternatif modern: @if/@for dengan track/@switch.',
+              '*' + structural[1] + ' is deprecated for new code in Angular ' + selectedVersion +
+                ' (still works). Modern alternative: @if/@for with track/@switch.') });
+        }
+      }
+      /* Angular 22 change-detection rename/default */
+      if (selectedVersion >= 22) {
+        var def = file.code.match(/ChangeDetectionStrategy\.Default/);
+        if (def) {
+          problems.push({ severity: 'warning', source: 'version', file: file.name,
+            range: rangeAt(file.code, def.index, def.index + def[0].length),
+            message: msg(lang,
+              'Di Angular 22, ChangeDetectionStrategy.Default diganti nama menjadi Eager, dan default komponen adalah OnPush. Pakai Eager hanya bila memang sengaja opt-out dari OnPush.',
+              'In Angular 22, ChangeDetectionStrategy.Default is renamed to Eager, and OnPush is the component default. Use Eager only as a deliberate opt-out from OnPush.') });
+        }
+        var onpush = file.code.match(/changeDetection\s*:\s*ChangeDetectionStrategy\.OnPush/);
+        if (onpush) {
+          problems.push({ severity: 'info', source: 'version', file: file.name,
+            range: rangeAt(file.code, onpush.index, onpush.index + onpush[0].length),
+            message: msg(lang,
+              'Di Angular 22 OnPush sudah jadi default, jadi baris ini boleh dihapus (tetap valid bila ditulis eksplisit).',
+              'In Angular 22 OnPush is already the default, so this line can be removed (explicit is still valid).') });
+        }
+      }
+    });
+    var stageMin = stage ? parseFloat(stage.minVersion) : NaN;
+    if (stage && !isNaN(stageMin) && stageMin > selectedVersion) {
+      var first = files[0] || { name: 'challenge.ts', code: '' };
+      problems.push({ severity: 'warning', source: 'version', file: first.name,
+        range: firstMeaningfulRange(first.code),
+        message: msg(lang,
+          'Stage ini mengajarkan fitur Angular ' + stage.minVersion + '+. Di Angular ' + selectedVersion +
+            ' fitur itu belum ada; baca catatan versi untuk migrasi/alternatifnya.',
+          'This stage teaches an Angular ' + stage.minVersion + '+ feature. On Angular ' + selectedVersion +
+            ' it is not available yet; read the version note for the migration/alternative.') });
+    }
+  }
+
+  function diagnoseFiles(stage, files, lang, selectedVersion, evaluation) {
+    files = (files || []).map(function (f) {
+      return typeof f === 'string' ? { name: 'challenge.ts', code: f } : { name: f.name, code: f.code || '' };
+    });
+    if (!files.length) files = [{ name: 'challenge.ts', code: '' }];
+    var problems = [];
+
+    versionProblems(stage, files, lang, selectedVersion, problems);
+    files.forEach(function (file) { analyzeFile(file, files, lang, problems); });
+
+    /* TODO / placeholder, located per file */
+    files.forEach(function (file) {
+      var todo = file.code.match(/\bTODO\b/) || file.code.match(/your code here/i);
+      if (todo) {
+        problems.push({ severity: 'error', source: 'placeholder', file: file.name,
+          range: rangeAt(file.code, todo.index, todo.index + todo[0].length),
+          message: msg(lang, 'Placeholder TODO masih ada. Ganti dengan kode sungguhan.',
+                             'TODO placeholder is still here. Replace it with real code.') });
+      }
+      /* answer hidden in a comment: warn precisely (criteria already fail) */
+      if (Checker && stage) {
+        var scan = Checker.scanCode(file.code);
+        scan.comments.forEach(function (cm) {
+          var matched = (stage.checks || []).filter(function (c) {
+            return c.kind !== 'notContains' &&
+              (c.kind === 'contains' ? cm.content.indexOf(c.pattern) !== -1
+                : safeTest(c.pattern, cm.content));
+          }).length;
+          if (matched >= 2) {
+            problems.push({ severity: 'warning', source: 'cheat', file: file.name,
+              range: rangeAt(file.code, cm.start, Math.min(cm.end, cm.start + 40)),
+              message: msg(lang, 'Jawaban di dalam komentar tidak dihitung checker. Tulis sebagai kode sungguhan di luar komentar.',
+                                 'Answers inside comments do not count. Write real code outside the comment.') });
+          }
+        });
+        (/\.ts$/.test(file.name) ? Checker.cheatStrings(stage, file.code) : []).forEach(function (s) {
+          problems.push({ severity: 'error', source: 'cheat', file: file.name,
+            range: rangeAt(file.code, s.start, Math.min(s.end, s.start + 40)),
+            message: msg(lang, 'Jawaban disembunyikan di dalam string tidak dihitung. Tulis sebagai kode sungguhan.',
+                               'An answer hidden inside a string does not count. Write real code.') });
+        });
+      }
+    });
+
+    /* Failed criteria -> located problems in the most relevant file */
+    if (evaluation && stage) {
+      var checks = stage.checks || [];
+      evaluation.results.forEach(function (r, i) {
+        if (r.pass || r.structural) return;
+        var check = checks[typeof r.checkIndex === 'number' ? r.checkIndex : i];
+        if (!check) return;
+        var scoped = check.file ? [check.file] : (check.files || null);
+        var candidates = scoped
+          ? files.filter(function (f) { return scoped.indexOf(f.name) !== -1; })
+          : files;
+        if (!candidates.length) candidates = files;
+        var found = null;
+        candidates.forEach(function (file) {
+          if (found) return;
+          var range = null;
+          if (check.kind === 'notContains') range = findRange(file.code, check.pattern);
+          if (!range) range = findRange(file.code, checkToken(check));
+          if (range) found = { file: file.name, range: range };
+        });
+        if (!found) {
+          found = { file: candidates[0].name, range: firstMeaningfulRange(candidates[0].code) };
+        }
+        problems.push({ severity: 'error', source: 'check', file: found.file,
+          range: found.range, message: r.label });
+      });
+    }
+
+    var seen = {}, out = [];
+    problems.forEach(function (p) {
+      var k = p.file + ':' + p.range.line + ':' + p.range.column + ':' + p.message;
+      if (!seen[k]) { seen[k] = 1; out.push(p); }
+    });
+    var rank = { error: 0, warning: 1, info: 2 };
+    out.sort(function (a, b) {
+      return (rank[a.severity] - rank[b.severity]) ||
+        String(a.file).localeCompare(String(b.file)) || a.range.line - b.range.line;
+    });
+    return out;
+  }
+
+  function safeTest(pattern, text) {
+    try { return new RegExp(pattern).test(text); } catch (e) { return false; }
+  }
+
+  function diagnose(stage, code, lang, selectedVersion, evaluation) {
+    return diagnoseFiles(stage, [{ name: 'challenge.ts', code: code || '' }],
+      lang, selectedVersion, evaluation);
+  }
+
+  var api = { diagnose: diagnose, diagnoseFiles: diagnoseFiles, lineCol: lineCol,
+    FEATURE_VERSIONS: FEATURE_VERSIONS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.AQDiagnostics = api;
+})(typeof window !== 'undefined' ? window : globalThis);

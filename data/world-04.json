@@ -1,0 +1,1307 @@
+{
+ "world": {
+  "id": 4,
+  "title": {
+   "id": "Routing dan Forms",
+   "en": "Routing and Forms"
+  },
+  "description": {
+   "id": "Kuasai navigasi dan formulir Angular: parameter route, child route dan lazy loading, guard, resolver, template-driven dan reactive forms, validator kustom, FormArray dinamis, dan typed forms.",
+   "en": "Master Angular navigation and forms: route parameters, child routes and lazy loading, guards, resolvers, template-driven and reactive forms, custom validators, dynamic FormArray, and typed forms."
+  }
+ },
+ "stages": [
+  {
+   "id": 31,
+   "title": {
+    "id": "Routes, parameter, dan query string",
+    "en": "Routes, parameters, and query strings"
+   },
+   "minVersion": 7,
+   "type": "fix",
+   "xp": 110,
+   "minutes": 18,
+   "objectives": {
+    "id": [
+     "Mendefinisikan route dengan path parameter seperti products/:id",
+     "Membaca param dan queryParam secara reaktif",
+     "Menavigasi dengan routerLink dan queryParams"
+    ],
+    "en": [
+     "Define a route with a path parameter such as products/:id",
+     "Read params and queryParams reactively",
+     "Navigate with routerLink and queryParams"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Aplikasi satu halaman tetap butuh alamat. Pengguna ingin membagikan tautan ke produk tertentu, menekan tombol Back dan kembali ke halaman sebelumnya, serta membuka tab yang sama setelah memuat ulang. Router Angular memetakan URL ke komponen lewat array Routes yang didaftarkan dengan provideRouter. Setiap entri route menyatakan: bila URL cocok dengan path ini, tampilkan komponen itu di router-outlet. Memahami pemetaan ini adalah fondasi semua yang berikut — guard menjaga route, resolver menyiapkan datanya, dan child route menyusunnya bertingkat.",
+     "Segmen dinamis ditulis dengan titik dua: products/:id cocok dengan products/1, products/42, maupun products/abc, dan nilai segmen itu ditangkap sebagai parameter bernama id. Satu route melayani semua produk; tanpa parameter kamu akan butuh satu route per produk, yang mustahil. Route kosong '' biasanya redirect ke halaman awal, dan di sinilah pathMatch: 'full' wajib: tanpa itu, path kosong cocok sebagai awalan semua URL dan redirect berputar tanpa akhir. Wildcard '**' menangkap URL apa pun yang belum cocok dan dipakai untuk halaman 404 atau redirect aman. Urutan array menentukan segalanya karena router memakai kecocokan pertama: wildcard yang ditaruh di awal menelan semua route di bawahnya, dan products/new harus didaftarkan sebelum products/:id bila 'new' bukan id produk yang sah.",
+     "Contoh stage ini memperlihatkan susunan sehatnya: '' redirect ke products dengan pathMatch full, products menampilkan daftar, products/:id menampilkan detail, dan '**' terakhir redirect ke products. Perhatikan tidak ada garis miring di awal path route; path ditulis relatif terhadap induknya. Komponen detail kemudian membaca id dari ActivatedRoute, object yang mewakili route yang sedang aktif beserta parameter, query, dan datanya. Cara membacanya menentukan apakah halaman tetap benar saat pengguna berpindah antarproduk tanpa meninggalkan halaman detail.",
+     "Snapshot adalah cara membaca sekali: route.snapshot.paramMap.get('id') memberi nilai saat komponen dibuat. Itu cukup untuk halaman yang selalu dibuat ulang setiap kunjungan. Tetapi bila pengguna berpindah dari products/1 ke products/2 — misalnya mengklik produk terkait — Angular memakai ulang komponen detail yang sama demi efisiensi, dan snapshot lama tidak berubah. Halaman akan terus menampilkan produk 1 padahal URL sudah products/2: bug klasik yang lolos pengujian manual karena penguji biasanya membuka halaman dari daftar. Cara yang benar adalah membaca secara reaktif: berlangganan route.paramMap, atau mengubahnya menjadi signal dengan toSignal(route.paramMap) lalu menurunkan id dengan computed. Setiap perubahan URL mengalir masuk dan halaman memuat produk yang sesuai.",
+     "Query string adalah bagian URL setelah tanda tanya, misalnya products/42?tab=reviews&sort=new. Ia cocok untuk keadaan tampilan yang layak dibagikan lewat tautan — tab aktif, urutan sortir, kata pencarian, halaman pagination — sedangkan parameter path menyatakan identitas sumber daya itu sendiri. Aturan praktisnya: bila mengganti nilai berarti sumber daya berbeda, taruh di path; bila sumber daya sama dengan tampilan berbeda, taruh di query. Query dibaca dari queryParamMap dengan pola reaktif yang sama seperti paramMap, karena berpindah tab mengubah query tanpa membuat ulang komponen. Nilai parameter dan query selalu string; id '42' harus diubah menjadi number secara sadar bila API atau perbandinganmu mengharapkan angka, dan nilai yang tidak valid harus ditangani, bukan dibiarkan menjadi NaN yang mengalir ke permintaan HTTP.",
+     "Navigasi deklaratif di template memakai routerLink. Bentuk array ['/products', product.id] membiarkan Angular membangun URL dan meng-encode segmen dengan benar, jauh lebih aman daripada merangkai string '/products/' + id yang rusak oleh karakter khusus. Query ditambahkan lewat [queryParams]=\"{ tab: 'reviews' }\". Navigasi programatik dari kode memakai router.navigate(['/products', id], { queryParams: { tab: 'reviews' } }) dengan bentuk segmen yang sama. Opsi queryParamsHandling: 'merge' mempertahankan query yang ada saat berpindah, berguna agar filter dan tab tidak hilang saat pengguna membuka detail lalu kembali. Untuk tautan aktif, routerLinkActive menandai menu yang sedang dibuka tanpa kamu membandingkan URL manual.",
+     "Kesalahan umum stage ini: wildcard di urutan awal, redirect kosong tanpa pathMatch full, membaca snapshot untuk halaman yang komponennya dipakai ulang, merangkai URL dengan string, dan mengira parameter sudah berupa number. Hubungannya dengan world sebelumnya: id dari paramMap biasanya diteruskan ke service API bertipe untuk mengambil detail, dan perubahan id yang reaktif dipasangkan dengan switchMap agar permintaan lama dibatalkan saat id berganti cepat. Oh ternyata, route bukan sekadar daftar halaman; ia adalah kontrak alamat aplikasi, dan parameter adalah bagian dari kontrak itu yang berubah tanpa komponen dibuat ulang. Latihan memintamu memperbaiki route products/:id, wildcard terakhir yang redirect ke products, komponen yang membaca id secara reaktif dari paramMap sebagai signal, dan tab query dari queryParamMap — persis empat keputusan yang dibahas."
+    ],
+    "en": [
+     "A single-page application still needs addresses. Users want to share a link to a specific product, press Back and return to the previous page, and reopen the same tab after a reload. The Angular router maps URLs to components through a Routes array registered with provideRouter. Each route entry states: when the URL matches this path, show that component in the router-outlet. Understanding this mapping is the foundation for everything after — guards protect routes, resolvers prepare their data, and child routes nest them.",
+     "A dynamic segment is written with a colon: products/:id matches products/1, products/42, and products/abc, capturing that segment as a parameter named id. One route serves every product; without parameters you would need a route per product, which is impossible. The empty route '' usually redirects to the home page, and pathMatch: 'full' is mandatory there: without it, the empty path matches as a prefix of every URL and the redirect loops forever. The '**' wildcard catches any URL not yet matched and serves a 404 page or a safe redirect. Array order decides everything because the router uses the first match: a wildcard placed early swallows every route below it, and products/new must be registered before products/:id if 'new' is not a valid product id.",
+     "This stage's example shows a healthy arrangement: '' redirects to products with pathMatch full, products shows the list, products/:id shows the detail, and '**' comes last redirecting to products. Note there is no leading slash in route paths; paths are written relative to their parent. The detail component then reads the id from ActivatedRoute, the object representing the currently active route with its parameters, query, and data. How it reads determines whether the page stays correct when the user moves between products without leaving the detail page.",
+     "The snapshot is the read-once way: route.snapshot.paramMap.get('id') gives the value from when the component was created. That suffices for pages always recreated per visit. But when a user moves from products/1 to products/2 — clicking a related product, say — Angular reuses the same detail component for efficiency, and the old snapshot does not change. The page keeps showing product 1 while the URL says products/2: a classic bug that survives manual testing because testers usually enter from the list. The correct approach is reactive reading: subscribe to route.paramMap, or convert it to a signal with toSignal(route.paramMap) and derive the id with computed. Every URL change flows in and the page loads the matching product.",
+     "The query string is the part of the URL after the question mark, such as products/42?tab=reviews&sort=new. It suits view state worth sharing by link — active tab, sort order, search term, pagination page — while a path parameter states the resource's identity itself. Rule of thumb: if changing the value means a different resource, put it in the path; if it is the same resource shown differently, put it in the query. Query values are read from queryParamMap with the same reactive pattern as paramMap, because switching tabs changes the query without recreating the component. Parameter and query values are always strings; the id '42' must be consciously converted to a number if your API or comparisons expect one, and invalid values must be handled rather than left as NaN flowing into an HTTP request.",
+     "Declarative navigation in templates uses routerLink. The array form ['/products', product.id] lets Angular build the URL and encode segments correctly, far safer than concatenating '/products/' + id, which breaks on special characters. Query values are added with [queryParams]=\"{ tab: 'reviews' }\". Programmatic navigation from code uses router.navigate(['/products', id], { queryParams: { tab: 'reviews' } }) with the same segment shape. The queryParamsHandling: 'merge' option preserves existing query params while navigating, useful so filters and tabs survive opening a detail and coming back. For active links, routerLinkActive marks the menu item currently open without manual URL comparison.",
+     "This stage's common mistakes: wildcard early in the array, an empty redirect without pathMatch full, reading the snapshot on a page whose component gets reused, building URLs by string concatenation, and assuming parameters arrive as numbers. The link to the previous world: the id from paramMap usually goes to a typed API service to fetch the detail, and reactive id changes pair with switchMap so stale requests cancel when the id changes quickly. So routes are not just a page list; they are the app's address contract, and parameters are the part of that contract that changes without component recreation. The exercise asks you to fix the products/:id route, the last-position wildcard redirecting to products, a component reading id reactively from paramMap as a signal, and the tab query from queryParamMap — exactly the four decisions discussed."
+    ]
+   },
+   "example": {
+    "title": "Route detail dengan param",
+    "code": "import { Routes } from '@angular/router';\nimport { ProductDetailComponent } from './product-detail.component';\nimport { ProductListComponent } from './product-list.component';\n\nexport const routes: Routes = [\n  { path: '', redirectTo: 'products', pathMatch: 'full' },\n  { path: 'products', component: ProductListComponent },\n  { path: 'products/:id', component: ProductDetailComponent },\n  { path: '**', redirectTo: 'products' }\n];",
+    "explain": {
+     "id": "Wildcard ditaruh terakhir; products/:id menangkap id apa pun dan komponen detail membacanya dari paramMap.",
+     "en": "The wildcard goes last; products/:id captures any id and the detail component reads it from paramMap."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Wildcard '**' ditaruh di awal sehingga menelan semua route lain",
+     "Membaca snapshot sekali lalu heran saat id berubah tanpa komponen dibuat ulang",
+     "Merangkai URL manual dengan string sehingga karakter khusus tidak ter-encode"
+    ],
+    "en": [
+     "Placing the '**' wildcard first so it swallows every other route",
+     "Reading the snapshot once then wondering why the id changes without recreation",
+     "Building URLs manually with strings so special characters stay unencoded"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki kode: route products/:id untuk detail, wildcard terakhir redirect ke products, komponen membaca id reaktif dari paramMap sebagai signal, dan membaca query tab dari queryParamMap.",
+    "en": "Fix the code: a products/:id route for detail, the wildcard last redirecting to products, the component reading id reactively from paramMap as a signal, and reading the tab query from queryParamMap."
+   },
+   "starter": "import { Component, inject } from '@angular/core';\nimport { ActivatedRoute, Routes } from '@angular/router';\nimport { toSignal } from '@angular/core/rxjs-interop';\nimport { map } from 'rxjs';\n\n@Component({ selector: 'app-product-list', standalone: true, template: '<p>List</p>' })\nexport class ProductListComponent {}\n\n@Component({ selector: 'app-product-detail', standalone: true, template: '<p>Detail</p>' })\nexport class ProductDetailComponent {\n  private readonly route = inject(ActivatedRoute);\n  // TODO: id signal from paramMap, tab from queryParamMap\n}\n\nexport const routes: Routes = [\n  { path: '**', redirectTo: 'products' },\n  { path: 'products', component: ProductListComponent }\n];\n",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { ActivatedRoute, Routes } from '@angular/router';\nimport { toSignal } from '@angular/core/rxjs-interop';\nimport { map } from 'rxjs';\n\n@Component({ selector: 'app-product-list', standalone: true, template: '<p>List</p>' })\nexport class ProductListComponent {}\n\n@Component({ selector: 'app-product-detail', standalone: true, template: '<p>Detail</p>' })\nexport class ProductDetailComponent {\n  private readonly route = inject(ActivatedRoute);\n  readonly id = toSignal(\n    this.route.paramMap.pipe(map(params => params.get('id'))),\n    { initialValue: null }\n  );\n  readonly tab = toSignal(\n    this.route.queryParamMap.pipe(map(params => params.get('tab') ?? 'overview')),\n    { initialValue: 'overview' }\n  );\n}\n\nexport const routes: Routes = [\n  { path: 'products', component: ProductListComponent },\n  { path: 'products/:id', component: ProductDetailComponent },\n  { path: '**', redirectTo: 'products' }\n];\n",
+   "checks": [
+    {
+     "label": {
+      "id": "route products/:id",
+      "en": "products/:id route"
+     },
+     "kind": "contains",
+     "pattern": "{ path: 'products/:id', component: ProductDetailComponent }"
+    },
+    {
+     "label": {
+      "id": "wildcard terakhir",
+      "en": "wildcard last"
+     },
+     "kind": "regex",
+     "pattern": "ProductDetailComponent \\},\\s*\\n\\s*\\{ path: '\\*\\*', redirectTo: 'products' \\}"
+    },
+    {
+     "label": {
+      "id": "id reaktif dari paramMap",
+      "en": "reactive id from paramMap"
+     },
+     "kind": "contains",
+     "pattern": "this.route.paramMap.pipe(map(params => params.get('id')))"
+    },
+    {
+     "label": {
+      "id": "tab dari queryParamMap",
+      "en": "tab from queryParamMap"
+     },
+     "kind": "contains",
+     "pattern": "params.get('tab') ?? 'overview'"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Urutan route: spesifik dulu, wildcard paling akhir.",
+     "toSignal mengubah paramMap Observable menjadi signal.",
+     "queryParamMap terpisah dari paramMap; tab ada di query string."
+    ],
+    "en": [
+     "Route order: specific first, wildcard last.",
+     "toSignal converts the paramMap Observable into a signal.",
+     "queryParamMap is separate from paramMap; tab lives in the query string."
+    ]
+   },
+   "versionNote": {
+    "id": "provideRouter dan toSignal sejak Angular 15/16; ActivatedRoute paramMap berlaku Angular 7-21.",
+    "en": "provideRouter and toSignal since Angular 15/16; ActivatedRoute paramMap applies across Angular 7-21."
+   }
+  },
+  {
+   "id": 32,
+   "title": {
+    "id": "Child routes dan lazy loading",
+    "en": "Child routes and lazy loading"
+   },
+   "minVersion": 15,
+   "type": "complete",
+   "xp": 130,
+   "minutes": 22,
+   "objectives": {
+    "id": [
+     "Menyusun child route di bawah layout dengan router-outlet bersarang",
+     "Memuat fitur secara lazy dengan loadComponent dan loadChildren",
+     "Memahami manfaat bundle awal yang lebih kecil"
+    ],
+    "en": [
+     "Nest child routes under a layout with a nested router-outlet",
+     "Lazy-load features with loadComponent and loadChildren",
+     "Understand the smaller initial bundle benefit"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Area admin punya kerangka sendiri: menu samping, judul bagian, dan isi yang berganti antara pengguna, laporan, dan pengaturan. Menyalin kerangka itu ke setiap halaman admin berarti mengubah menu di tiga tempat. Child route menyelesaikan penyusunan ini: route induk menampilkan layout, route anak menampilkan isi di dalam router-outlet milik layout itu. Masalah kedua adalah ukuran: pengguna toko tidak seharusnya mengunduh seluruh kode admin, editor laporan, dan halaman pengaturan hanya untuk melihat daftar produk. Lazy loading memecah bundle agar fitur diunduh saat pertama kali dibuka, bukan di awal.",
+     "Struktur child route ditulis dengan array children di dalam route induk. Contoh stage ini: path 'admin' menampilkan AdminLayoutComponent, dan di dalamnya children berisi 'users' serta 'reports', sehingga URL-nya menjadi admin/users dan admin/reports. Syarat yang sering terlupa: komponen layout harus memiliki <router-outlet> sendiri di templatenya; tanpa itu route anak cocok tetapi tidak punya tempat tampil, dan halaman terlihat kosong tanpa error yang jelas. Path anak ditulis tanpa garis miring awal karena ia relatif terhadap induknya — '/users' tidak akan cocok sebagai anak admin. Route anak kosong '' di dalam induk biasanya redirect ke anak bawaan, misalnya admin membuka langsung admin/users, dengan pathMatch: 'full' seperti redirect kosong pada stage sebelumnya.",
+     "Lazy loading memakai dua bentuk. loadComponent memuat satu komponen standalone secara malas: loadComponent: () => import('./admin-users.component').then(m => m.AdminUsersComponent). Fungsi import() dinamis memberi tahu bundler untuk memisahkan kode itu menjadi chunk tersendiri yang diunduh browser saat route pertama dibuka. loadChildren memuat sekumpulan route anak dari file lain: loadChildren: () => import('./reports.routes').then(m => m.REPORT_ROUTES), cocok untuk fitur besar yang punya banyak halaman dan route-nya sendiri. Perbedaan praktisnya: satu halaman pakai loadComponent, satu kawasan fitur pakai loadChildren. Keduanya menggantikan component: pada route yang sama; route tidak bisa sekaligus eager dan lazy.",
+     "Manfaatnya terukur pada bundle awal. Aplikasi yang memuat semua fitur di depan bisa mengirim megabita JavaScript sebelum halaman pertama tampil, dan pengguna ponsel dengan jaringan lambat membayar biaya itu untuk fitur yang mungkin tidak pernah dibuka. Dengan lazy loading, bundle awal hanya berisi kerangka aplikasi dan halaman pertama; chunk admin baru diunduh saat admin masuk. Angular juga bisa melakukan preloading: setelah aplikasi tenang, chunk lazy diunduh di latar belakang dengan strategi seperti PreloadAllModules atau strategi kustom, sehingga perpindahan berikutnya terasa seketika tanpa membebani muatan pertama. Keseimbangan profesionalnya: lazy untuk fitur besar dan jarang dibuka, eager untuk halaman yang hampir pasti dibuka semua orang, dan preloading untuk fitur yang kemungkinan besar dibuka setelah halaman awal.",
+     "Satu kesalahpahaman harus diluruskan: lazy loading bukan keamanan. Chunk admin tetap bisa diunduh siapa pun yang tahu alamatnya; kode frontend selalu publik seperti konfigurasi pada stage 28. Yang menjaga area admin adalah guard di sisi tampilan dan, yang menentukan, otorisasi di server untuk setiap permintaan API. Lazy loading menghemat unduhan, bukan menyembunyikan rahasia. Kesalahan lain: path anak berawalan garis miring, lupa router-outlet di layout, redirect anak kosong tanpa pathMatch full, dan mengimpor komponen lazy secara statis di tempat lain sehingga bundler menariknya kembali ke bundle awal dan pemisahan chunk batal diam-diam. Periksa hasil build bila ragu: chunk terpisah harus benar-benar muncul.",
+     "Child route juga membawa konsekuensi injector yang sudah kamu kenal. Provider yang didaftarkan pada route induk berlaku untuk subtree anaknya, sehingga fitur admin bisa punya service atau token konfigurasi sendiri tanpa mencemari aplikasi. Parameter route induk bisa dibaca anak lewat ActivatedRoute induknya, dan data route menurun ke anak sesuai strategi pewarisan parameter. Ini membuat kawasan fitur menjadi unit yang rapi: layout sendiri, route sendiri, provider sendiri, chunk sendiri. Hubungannya dengan guard dan resolver berikutnya: guard yang dipasang di induk melindungi semua anak sekaligus, dan resolver anak menyiapkan data halamannya masing-masing.",
+     "Oh ternyata, child route dan lazy loading adalah dua keputusan berbeda yang sering datang bersama: child route menyusun tampilan bertingkat, lazy loading menentukan kapan kode diunduh. Keduanya bertemu pada kawasan fitur seperti admin atau checkout. Latihan stage ini memintamu melengkapi route shop dengan ShopLayoutComponent, anak '' yang redirect ke products, anak products dengan loadComponent ProductListComponent, dan anak checkout dengan loadChildren dari checkout.routes yang mengekspor CHECKOUT_ROUTES. Saat menulisnya periksa: layout punya router-outlet, path anak tanpa garis miring awal, redirect kosong memakai pathMatch full, dan import() menunjuk file yang benar."
+    ],
+    "en": [
+     "An admin area has its own frame: sidebar menu, section title, and content switching between users, reports, and settings. Copying that frame into every admin page means editing the menu in three places. Child routes solve this composition: the parent route renders the layout, child routes render content inside the layout's own router-outlet. The second problem is size: shop customers should not download the entire admin code, report editor, and settings pages just to see a product list. Lazy loading splits the bundle so features download when first opened, not up front.",
+     "Child routes are written as a children array inside the parent route. This stage's example: path 'admin' renders AdminLayoutComponent, with children 'users' and 'reports', producing URLs admin/users and admin/reports. The often-forgotten requirement: the layout component must contain its own <router-outlet> in its template; without it the child route matches but has nowhere to render, and the page looks empty with no clear error. Child paths are written without a leading slash because they are relative to the parent — '/users' will never match as an admin child. An empty '' child usually redirects to a default child, so admin opens straight into admin/users, using pathMatch: 'full' like the empty redirect in the previous stage.",
+     "Lazy loading has two forms. loadComponent loads one standalone component lazily: loadComponent: () => import('./admin-users.component').then(m => m.AdminUsersComponent). The dynamic import() tells the bundler to split that code into its own chunk, downloaded by the browser when the route first opens. loadChildren loads a set of child routes from another file: loadChildren: () => import('./reports.routes').then(m => m.REPORT_ROUTES), fitting a large feature with many pages and its own routes. Practically: one page uses loadComponent, one feature area uses loadChildren. Both replace component: on the same route; a route cannot be eager and lazy at once.",
+     "The benefit is measurable in the initial bundle. An app loading every feature up front can ship megabytes of JavaScript before the first page appears, and phone users on slow networks pay that cost for features they may never open. With lazy loading, the initial bundle holds only the app shell and first page; the admin chunk downloads when an admin actually enters. Angular can also preload: once the app settles, lazy chunks download in the background via a strategy such as PreloadAllModules or a custom one, making later navigation feel instant without burdening first load. The professional balance: lazy for large, rarely opened features; eager for pages nearly everyone opens; preloading for features likely to follow the first page.",
+     "One misunderstanding must be corrected: lazy loading is not security. The admin chunk can still be downloaded by anyone who knows its address; frontend code is always public, like configuration in stage 28. What guards the admin area is a route guard on the display side and, decisively, server authorization on every API request. Lazy loading saves downloads; it hides no secrets. Other mistakes: child paths with a leading slash, a missing router-outlet in the layout, an empty-child redirect without pathMatch full, and statically importing a lazy component elsewhere so the bundler pulls it back into the initial bundle and chunk splitting silently cancels. Check the build output when in doubt: separate chunks must actually appear.",
+     "Child routes also carry injector consequences you already know. Providers registered on a parent route apply to its child subtree, so an admin feature can have its own services or config tokens without polluting the app. Parent route parameters can be read by children through the parent ActivatedRoute, and route data inherits downward according to the parameter inheritance strategy. This makes a feature area a tidy unit: its own layout, routes, providers, and chunk. The link to guards and resolvers next: a guard placed on the parent protects all children at once, and each child resolver prepares its own page data.",
+     "So child routes and lazy loading are two different decisions that often arrive together: child routes compose nested views, lazy loading decides when code downloads. They meet in feature areas like admin or checkout. The exercise asks you to complete a shop route with ShopLayoutComponent, an '' child redirecting to products, a products child using loadComponent for ProductListComponent, and a checkout child using loadChildren from checkout.routes exporting CHECKOUT_ROUTES. While writing, verify: the layout has a router-outlet, child paths have no leading slash, the empty redirect uses pathMatch full, and import() points at the right file."
+    ]
+   },
+   "example": {
+    "title": "Admin lazy dengan anak",
+    "code": "import { Routes } from '@angular/router';\nimport { AdminLayoutComponent } from './admin-layout.component';\n\nexport const routes: Routes = [\n  {\n    path: 'admin',\n    component: AdminLayoutComponent,\n    children: [\n      {\n        path: 'users',\n        loadComponent: () =>\n          import('./admin-users.component').then(m => m.AdminUsersComponent)\n      },\n      {\n        path: 'reports',\n        loadChildren: () =>\n          import('./reports.routes').then(m => m.REPORT_ROUTES)\n      }\n    ]\n  }\n];",
+    "explain": {
+     "id": "Layout admin dimuat langsung, tetapi halaman users dan reports baru diunduh saat route masing-masing dikunjungi.",
+     "en": "The admin layout loads immediately, but the users and reports pages download only when their routes are visited."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Path anak ditulis dengan garis miring awal sehingga tidak pernah cocok",
+     "Lupa router-outlet di layout induk sehingga anak tidak tampil",
+     "Mengira lazy loading menyembunyikan kode dari pengguna yang belum login"
+    ],
+    "en": [
+     "Writing child paths with a leading slash so they never match",
+     "Forgetting the router-outlet in the parent layout so children never render",
+     "Assuming lazy loading hides code from users who are not logged in"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi kode: route shop dengan ShopLayoutComponent, anak '' redirect ke products, anak products loadComponent ProductListComponent, dan anak checkout loadChildren dari checkout.routes yang mengekspor CHECKOUT_ROUTES.",
+    "en": "Complete the code: a shop route with ShopLayoutComponent, an '' child redirecting to products, a products child loadComponent ProductListComponent, and a checkout child loadChildren from checkout.routes exporting CHECKOUT_ROUTES."
+   },
+   "starter": "import { Routes } from '@angular/router';\nimport { ShopLayoutComponent } from './shop-layout.component';\n\nexport const routes: Routes = [\n  {\n    path: 'shop',\n    component: ShopLayoutComponent,\n    children: [\n      // TODO: default redirect, lazy products, lazy checkout\n    ]\n  }\n];\n",
+   "solution": "import { Routes } from '@angular/router';\nimport { ShopLayoutComponent } from './shop-layout.component';\n\nexport const routes: Routes = [\n  {\n    path: 'shop',\n    component: ShopLayoutComponent,\n    children: [\n      { path: '', redirectTo: 'products', pathMatch: 'full' },\n      {\n        path: 'products',\n        loadComponent: () =>\n          import('./product-list.component').then(m => m.ProductListComponent)\n      },\n      {\n        path: 'checkout',\n        loadChildren: () =>\n          import('./checkout.routes').then(m => m.CHECKOUT_ROUTES)\n      }\n    ]\n  }\n];\n",
+   "checks": [
+    {
+     "label": {
+      "id": "anak default redirect",
+      "en": "default child redirect"
+     },
+     "kind": "contains",
+     "pattern": "{ path: '', redirectTo: 'products', pathMatch: 'full' }"
+    },
+    {
+     "label": {
+      "id": "loadComponent products",
+      "en": "loadComponent products"
+     },
+     "kind": "contains",
+     "pattern": "import('./product-list.component').then(m => m.ProductListComponent)"
+    },
+    {
+     "label": {
+      "id": "loadChildren checkout",
+      "en": "loadChildren checkout"
+     },
+     "kind": "contains",
+     "pattern": "import('./checkout.routes').then(m => m.CHECKOUT_ROUTES)"
+    },
+    {
+     "label": {
+      "id": "path anak relatif",
+      "en": "relative child paths"
+     },
+     "kind": "regex",
+     "pattern": "path: 'products',\\s*\\n\\s*loadComponent"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Path anak relatif: 'products', bukan '/products'.",
+     "loadComponent untuk satu komponen, loadChildren untuk array route.",
+     "Redirect anak kosong butuh pathMatch: 'full'."
+    ],
+    "en": [
+     "Child paths are relative: 'products', not '/products'.",
+     "loadComponent for one component, loadChildren for a route array.",
+     "The empty child redirect needs pathMatch: 'full'."
+    ]
+   },
+   "versionNote": {
+    "id": "loadComponent sejak Angular 14; loadChildren dengan Routes standalone sejak 14, bentuk modul lama berlaku Angular 7-13.",
+    "en": "loadComponent since Angular 14; loadChildren returning standalone Routes since 14, the old module form applies to Angular 7-13."
+   }
+  },
+  {
+   "id": 33,
+   "title": {
+    "id": "Guard: canActivate, canDeactivate, canMatch",
+    "en": "Guards: canActivate, canDeactivate, canMatch"
+   },
+   "minVersion": 15,
+   "type": "write",
+   "xp": 140,
+   "minutes": 24,
+   "objectives": {
+    "id": [
+     "Menulis functional guard canActivate yang redirect ke login",
+     "Mencegah kehilangan perubahan dengan canDeactivate",
+     "Memakai canMatch agar route tidak cocok sama sekali",
+     "Menjelaskan guard adalah UX, sedangkan otorisasi wajib ditegakkan backend"
+    ],
+    "en": [
+     "Write a functional canActivate guard redirecting to login",
+     "Prevent losing changes with canDeactivate",
+     "Use canMatch so a route does not match at all",
+     "Explain guards are UX while authorization must be enforced by the backend"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Tiga masalah navigasi muncul di setiap aplikasi serius. Pengguna yang belum login membuka halaman akun dan harus diarahkan ke login. Pengguna mengisi formulir panjang lalu tidak sengaja mengklik menu lain dan kehilangan isian. Route admin seharusnya tidak ada sama sekali bagi pengguna biasa, bukan sekadar ditolak. Guard adalah fungsi yang dipanggil router sebelum navigasi diteruskan, dan jawabannya menentukan apakah navigasi boleh lanjut, dibatalkan, atau dialihkan. Tiga jenis guard pada stage ini menjawab tiga masalah itu: canActivate, canDeactivate, dan canMatch.",
+     "canActivate menjaga pintu masuk route. Bentuk fungsionalnya CanActivateFn: fungsi yang mengembalikan true untuk mengizinkan, false untuk membatalkan, atau UrlTree untuk mengalihkan. Contoh authGuard membaca AuthService.isLoggedIn() — signal dari stage 29 — dan bila belum login mengembalikan router.createUrlTree(['/login']). Mengembalikan UrlTree jauh lebih baik daripada false polos: false membuat klik terasa tidak bereaksi dan pengguna bingung, sedangkan redirect ke login menjelaskan keadaan dan memberi jalan lanjut. Lebih baik lagi, sertakan alamat tujuan awal sebagai query returnUrl agar setelah login pengguna kembali ke halaman yang tadi ia tuju, bukan terlempar ke beranda. Guard fungsional berjalan dalam injection context, jadi inject(AuthService) dan inject(Router) di dalamnya sah.",
+     "canDeactivate menjaga pintu keluar. Ia dipanggil saat pengguna hendak meninggalkan route yang sedang aktif, dan menerima komponen yang akan ditinggalkan. Contoh unsavedGuard bertipe CanDeactivateFn<CanLeave>: komponen menyatakan kontrak canLeave(): boolean, dan guard mengembalikan component.canLeave() || confirm('Discard unsaved changes?'). Artinya, bila formulir bersih, pergi tanpa bertanya; bila kotor, minta konfirmasi. Kontrak interface CanLeave membuat guard bisa dipakai ulang di formulir mana pun yang bisa menjawab pertanyaan itu. Detail yang menentukan rasa profesional: setelah submit berhasil, formulir ditandai pristine kembali, sehingga guard tidak bertanya pada pengguna yang baru saja menyimpan — pertanyaan yang muncul tanpa perubahan adalah cara tercepat membuat pengguna mengabaikan semua konfirmasi.",
+     "canMatch bekerja lebih awal dan lebih tegas: ia menentukan apakah route itu cocok sama sekali. Contoh adminMatchGuard mengembalikan inject(AuthService).isAdmin(); bila false, router menganggap route admin tidak ada dan melanjutkan pencocokan ke route berikutnya, yang bisa berupa wildcard 404. Perbedaan dengan canActivate terasa pada lazy loading: canMatch yang menolak mencegah chunk fitur bahkan diunduh, sedangkan canActivate berjalan setelah route cocok. canMatch juga memungkinkan dua route dengan path sama untuk peran berbeda — misalnya dashboard versi admin dan versi pengguna — karena router memilih yang pertama yang canMatch-nya lolos. Pakai canActivate untuk 'kamu harus login dulu', canMatch untuk 'route ini bukan untukmu dan tidak perlu kamu ketahui'.",
+     "Guard bisa mengembalikan Promise atau Observable untuk pemeriksaan asinkron, misalnya bertanya ke server apakah sesi masih sah. Router menunggu jawabannya sebelum melanjutkan navigasi. Kekuatan ini harus dipakai hemat: guard yang lambat membuat setiap klik terasa macet, jadi periksa keadaan yang sudah ada di memori bila bisa, dan cache hasil pemeriksaan server. Guard juga bisa dirangkai dalam array dan semuanya harus lolos; urutan array adalah urutan pemeriksaan. Menaruh guard di route induk melindungi semua anaknya sekaligus, cara rapi menjaga kawasan admin dari stage sebelumnya.",
+     "Batas guard harus diucapkan terang-terangan: guard adalah pengalaman pengguna, bukan keamanan. Ia menyembunyikan halaman dan mengarahkan alur, tetapi siapa pun bisa memanggil API langsung dari luar aplikasi. Otorisasi sesungguhnya selalu diperiksa server pada setiap permintaan, seperti ditekankan pada lazy loading. Kesalahan umum lainnya: guard mengembalikan false tanpa redirect, canDeactivate yang bertanya walau tidak ada perubahan, lupa menandai form pristine setelah simpan, dan menaruh logika berat atau panggilan HTTP berulang di guard yang berjalan di setiap navigasi. Guard yang baik cepat, jelas jawabannya, dan tidak punya efek samping selain redirect yang disengaja.",
+     "Route guard membantu pengalaman pengguna: orang yang belum login diarahkan ke halaman login dan menu yang tidak relevan dapat disembunyikan. Guard bukan batas keamanan. Pengguna dapat mengubah JavaScript di browser, memanggil API langsung, atau memakai token dari sesi lain. Karena itu backend wajib memeriksa autentikasi dan otorisasi pada setiap request, termasuk kepemilikan data dan peran pengguna. Frontend boleh menampilkan atau menyembunyikan tombol berdasarkan peran untuk kejelasan UI, tetapi keputusan akhir selalu dibuat server. Bila API mengembalikan 401 atau 403, Angular harus menanganinya dengan aman tanpa membocorkan data yang tidak berhak dilihat pengguna.",
+     "Hubungannya dengan stage lain rapat: AuthService menyediakan isLoggedIn, child route membuat guard induk melindungi sekawasan, dan boss world ini memasang authGuard serta unsavedGuard pada route checkout. Oh ternyata, tiga guard itu bukan tiga nama untuk hal yang sama: canActivate bertanya boleh masuk atau tidak, canDeactivate bertanya boleh pergi atau tidak, canMatch bertanya route ini ada untukmu atau tidak. Latihan memintamu menulis authGuard dengan redirect UrlTree ke /login, unsavedGuard CanDeactivateFn<CanLeave> dengan confirm 'Discard unsaved changes?', lalu memasang keduanya pada route account dan account/edit. Perhatikan kontrak canLeave pada komponen edit; di situlah guard tahu apakah ada perubahan yang belum disimpan."
+    ],
+    "en": [
+     "Three navigation problems appear in every serious app. A logged-out user opens the account page and must be sent to login. A user fills a long form, accidentally clicks another menu, and loses everything typed. The admin route should not exist at all for ordinary users, not merely refuse them. A guard is a function the router calls before navigation proceeds, and its answer decides whether navigation continues, cancels, or redirects. This stage's three guard kinds answer those three problems: canActivate, canDeactivate, and canMatch.",
+     "canActivate guards a route's entrance. Its functional form is CanActivateFn: a function returning true to allow, false to cancel, or a UrlTree to redirect. The authGuard example reads AuthService.isLoggedIn() — the signal from stage 29 — and returns router.createUrlTree(['/login']) when logged out. Returning a UrlTree beats plain false: false makes the click feel dead and confuses the user, while redirecting to login explains the situation and offers a way forward. Better still, include the original destination as a returnUrl query so after login the user lands where they were headed instead of being dumped on the home page. Functional guards run in an injection context, so inject(AuthService) and inject(Router) inside them are legitimate.",
+     "canDeactivate guards the exit. It runs when the user is about to leave the currently active route and receives the component being left. The unsavedGuard example is typed CanDeactivateFn<CanLeave>: the component declares a canLeave(): boolean contract, and the guard returns component.canLeave() || confirm('Discard unsaved changes?'). If the form is clean, leaving is silent; if dirty, it asks. The CanLeave interface makes the guard reusable on any form that can answer that question. A detail that decides the professional feel: after a successful submit, mark the form pristine again so the guard does not interrogate a user who just saved — a confirmation appearing with no changes is the fastest way to teach users to ignore all confirmations.",
+     "canMatch works earlier and more firmly: it decides whether the route matches at all. The adminMatchGuard example returns inject(AuthService).isAdmin(); when false, the router treats the admin route as nonexistent and continues matching to the next route, which may be the 404 wildcard. The difference from canActivate shows with lazy loading: a rejecting canMatch prevents the feature chunk from even downloading, while canActivate runs after the route has matched. canMatch also allows two routes with the same path for different roles — an admin dashboard and a user dashboard — because the router picks the first whose canMatch passes. Use canActivate for 'you must log in first', canMatch for 'this route is not for you and you need not know it exists'.",
+     "Guards may return a Promise or Observable for asynchronous checks, such as asking the server whether the session is still valid. The router waits for the answer before continuing navigation. Use that power sparingly: a slow guard makes every click feel stuck, so check in-memory state when possible and cache server check results. Guards can also be chained in an array where all must pass, checked in array order. Placing a guard on a parent route protects all its children at once, a tidy way to guard the admin area from the previous stage.",
+     "A guard's limit must be stated plainly: guards are user experience, not security. They hide pages and steer flow, but anyone can call the API directly from outside the app. Real authorization is always checked by the server on every request, as emphasized with lazy loading. Other common mistakes: returning false with no redirect, a canDeactivate that asks despite no changes, forgetting to mark the form pristine after saving, and putting heavy logic or repeated HTTP calls in a guard that runs on every navigation. A good guard is fast, clear in its answer, and free of side effects beyond a deliberate redirect.",
+     "A route guard improves user experience: signed-out users are sent to login and irrelevant menus can be hidden. A guard is not a security boundary. Users can modify browser JavaScript, call the API directly, or use a token from another session. The backend must therefore check authentication and authorization on every request, including data ownership and user role. The frontend may show or hide buttons by role for UI clarity, but the server always makes the final decision. When the API returns 401 or 403, Angular should handle it safely without revealing data the user may not see.",
+     "The links to other stages are tight: AuthService supplies isLoggedIn, child routes let a parent guard protect a whole area, and this world's boss attaches authGuard and unsavedGuard to the checkout route. So the three guards are not three names for one thing: canActivate asks whether you may enter, canDeactivate whether you may leave, canMatch whether this route exists for you at all. The exercise asks you to write authGuard with a UrlTree redirect to /login, unsavedGuard as CanDeactivateFn<CanLeave> with confirm 'Discard unsaved changes?', and attach both to the account and account/edit routes. Watch the canLeave contract on the edit component; that is how the guard knows whether unsaved changes exist."
+    ]
+   },
+   "example": {
+    "title": "Tiga guard fungsional",
+    "code": "import { CanActivateFn, CanDeactivateFn, CanMatchFn, Router } from '@angular/router';\nimport { inject } from '@angular/core';\nimport { AuthService } from './auth.service';\n\nexport const authGuard: CanActivateFn = () => {\n  const auth = inject(AuthService);\n  const router = inject(Router);\n  return auth.isLoggedIn() ? true : router.createUrlTree(['/login']);\n};\n\nexport interface CanLeave {\n  canLeave(): boolean;\n}\n\nexport const unsavedGuard: CanDeactivateFn<CanLeave> = component =>\n  component.canLeave() || confirm('Discard unsaved changes?');\n\nexport const adminMatchGuard: CanMatchFn = () =>\n  inject(AuthService).isAdmin();",
+    "explain": {
+     "id": "authGuard redirect rapi lewat UrlTree, unsavedGuard bertanya sebelum pergi, adminMatchGuard membuat route admin tidak cocok bagi non-admin.",
+     "en": "authGuard redirects cleanly via UrlTree, unsavedGuard asks before leaving, adminMatchGuard makes the admin route not match for non-admins."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Guard mengembalikan false tanpa redirect sehingga pengguna bingung halaman tidak berubah",
+     "Mengandalkan guard sebagai keamanan padahal API tetap harus memeriksa otorisasi",
+     "canDeactivate lupa memeriksa dirty sehingga konfirmasi muncul walau tidak ada perubahan"
+    ],
+    "en": [
+     "A guard returning false without redirect so users wonder why nothing changed",
+     "Relying on guards as security while the API must still check authorization",
+     "canDeactivate forgetting the dirty check so confirmation appears with no changes"
+    ]
+   },
+   "task": {
+    "id": "Tulis authGuard (CanActivateFn, redirect UrlTree ke /login bila belum login), unsavedGuard (CanDeactivateFn<CanLeave> dengan confirm 'Discard unsaved changes?'), dan pasang keduanya pada route account dan account/edit.",
+    "en": "Write authGuard (CanActivateFn, UrlTree redirect to /login when not logged in), unsavedGuard (CanDeactivateFn<CanLeave> with confirm 'Discard unsaved changes?'), and attach both to the account and account/edit routes."
+   },
+   "starter": "import { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router';\nimport { inject } from '@angular/core';\nimport { AuthService } from './auth.service';\nimport { AccountComponent } from './account.component';\nimport { AccountEditComponent } from './account-edit.component';\n\nexport interface CanLeave {\n  canLeave(): boolean;\n}\n\n// TODO: authGuard and unsavedGuard\n\nexport const routes: Routes = [\n  // TODO: account guarded, account/edit with canDeactivate\n];\n",
+   "solution": "import { CanActivateFn, CanDeactivateFn, Router, Routes } from '@angular/router';\nimport { inject } from '@angular/core';\nimport { AuthService } from './auth.service';\nimport { AccountComponent } from './account.component';\nimport { AccountEditComponent } from './account-edit.component';\n\nexport interface CanLeave {\n  canLeave(): boolean;\n}\n\nexport const authGuard: CanActivateFn = () => {\n  const auth = inject(AuthService);\n  const router = inject(Router);\n  return auth.isLoggedIn() ? true : router.createUrlTree(['/login']);\n};\n\nexport const unsavedGuard: CanDeactivateFn<CanLeave> = component =>\n  component.canLeave() || confirm('Discard unsaved changes?');\n\nexport const routes: Routes = [\n  { path: 'account', component: AccountComponent, canActivate: [authGuard] },\n  {\n    path: 'account/edit',\n    component: AccountEditComponent,\n    canActivate: [authGuard],\n    canDeactivate: [unsavedGuard]\n  }\n];\n",
+   "checks": [
+    {
+     "label": {
+      "id": "authGuard CanActivateFn",
+      "en": "authGuard CanActivateFn"
+     },
+     "kind": "contains",
+     "pattern": "export const authGuard: CanActivateFn"
+    },
+    {
+     "label": {
+      "id": "redirect UrlTree login",
+      "en": "UrlTree login redirect"
+     },
+     "kind": "contains",
+     "pattern": "router.createUrlTree(['/login'])"
+    },
+    {
+     "label": {
+      "id": "unsavedGuard confirm",
+      "en": "unsavedGuard confirm"
+     },
+     "kind": "contains",
+     "pattern": "confirm('Discard unsaved changes?')"
+    },
+    {
+     "label": {
+      "id": "canActivate terpasang",
+      "en": "canActivate attached"
+     },
+     "kind": "contains",
+     "pattern": "canActivate: [authGuard]"
+    },
+    {
+     "label": {
+      "id": "canDeactivate terpasang",
+      "en": "canDeactivate attached"
+     },
+     "kind": "contains",
+     "pattern": "canDeactivate: [unsavedGuard]"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Kembalikan UrlTree, bukan navigate manual di dalam guard.",
+     "canLeave() true berarti boleh pergi tanpa bertanya.",
+     "Guard dipasang sebagai array di definisi route."
+    ],
+    "en": [
+     "Return a UrlTree, not manual navigate inside the guard.",
+     "canLeave() true means leaving without asking is fine.",
+     "Guards attach as arrays in the route definition."
+    ]
+   },
+   "versionNote": {
+    "id": "Functional guard sejak Angular 14/15; class guard CanActivate untuk Angular 7-13 dengan perilaku sama.",
+    "en": "Functional guards since Angular 14/15; class guards such as CanActivate for Angular 7-13 with the same behavior."
+   }
+  },
+  {
+   "id": 34,
+   "title": {
+    "id": "Resolver dan prefetch data route",
+    "en": "Resolvers and route data prefetching"
+   },
+   "minVersion": 15,
+   "type": "fix",
+   "xp": 130,
+   "minutes": 22,
+   "objectives": {
+    "id": [
+     "Mengambil data sebelum route aktif dengan ResolveFn",
+     "Membaca data resolver dari ActivatedRoute.data",
+     "Menangani error resolver agar navigasi tidak menggantung"
+    ],
+    "en": [
+     "Fetch data before a route activates with ResolveFn",
+     "Read resolver data from ActivatedRoute.data",
+     "Handle resolver errors so navigation never hangs"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Halaman detail produk yang membuka dengan kerangka kosong lalu berkedip menjadi isi terasa murah. Sebaliknya, halaman yang menunggu data sebelum tampil terasa mantap, terutama untuk halaman yang memang tidak berarti tanpa datanya — detail produk tanpa produk bukanlah halaman. Resolver adalah fungsi yang router jalankan sebelum route diaktifkan; navigasi menunggu resolver selesai, lalu komponen menerima data yang sudah siap. Stage ini mengajarkan kapan penantian itu layak, bagaimana membaca hasilnya, dan bagaimana kegagalan resolver tidak boleh membuat navigasi menggantung atau hilang tanpa penjelasan.",
+     "Bentuk fungsionalnya ResolveFn<T>: fungsi menerima ActivatedRouteSnapshot dan mengembalikan nilai, Promise, atau Observable<T>. Contoh productResolver bertipe ResolveFn<Product | null>: ia membaca id dari route.paramMap, menginjeksi ProductApi, dan mengembalikan getById(id) dengan catchError yang mengubah kegagalan menjadi of(null). Resolver didaftarkan pada route lewat properti resolve: { product: productResolver }. Kunci 'product' adalah nama tempat data disimpan; komponen membacanya dari ActivatedRoute.data, misalnya mengubah route.data menjadi signal lalu mengambil data['product']. Kunci yang salah ketik di salah satu sisi menghasilkan undefined tanpa error — salah satu bug resolver paling sunyi, jadi perlakukan kunci itu seperti kontrak dan tulis konsisten.",
+     "Penanganan error adalah bagian yang tidak boleh dilewatkan. Bila Observable resolver error tanpa catchError, navigasi dibatalkan diam-diam: pengguna mengklik tautan, tidak terjadi apa-apa, dan tidak ada pesan. Contoh stage ini memilih jalan tengah: catchError mengembalikan null, komponen menerima product null dan menampilkan pesan 'produk tidak ditemukan' beserta jalan kembali. Alternatif lain adalah mengalihkan ke halaman error dari dalam resolver, atau membiarkan error naik ke penanganan global. Yang tidak boleh adalah tidak memutuskan. Perhatikan juga tipe kembalian Product | null menyatakan kemungkinan gagal itu secara jujur di tipe, sehingga komponen dipaksa menangani keadaan null oleh compiler.",
+     "Kapan resolver cocok dan kapan merugikan? Cocok untuk data kecil yang menentukan isi halaman: detail satu produk, profil pengguna, pengaturan akun. Di sana menunggu sebentar lebih baik daripada berkedip. Merugikan untuk daftar besar atau data lambat: halaman terasa beku karena pengguna sudah mengklik tetapi layar lama tidak berubah, tanpa indikator apa yang terjadi. Untuk daftar, pola yang lebih baik biasanya membuka halaman segera, menampilkan skeleton atau spinner, lalu mengisi data saat tiba — keadaan loading yang kamu bangun pada boss world sebelumnya. Aturan praktisnya: resolver untuk data yang tanpanya halaman tidak punya makna, loading state untuk data yang halamannya tetap bermakna selagi menunggu. Resolver juga bisa dipakai menyiapkan data formulir edit agar formulir tidak berkedip kosong lalu terisi.",
+     "Beberapa perilaku resolver layak diketahui. Resolver berjalan ulang saat parameter route berubah, jadi berpindah dari products/1 ke products/2 mengambil data produk 2 — berpadu dengan pembacaan data yang reaktif, halaman tetap benar. Beberapa resolver pada satu route berjalan bersamaan, bukan berurutan, sehingga total waktu tunggu adalah yang terlambat, bukan jumlahnya. Resolver juga berjalan setelah guard lolos; urutan router adalah canMatch, lalu canActivate, lalu resolver, baru komponen dibuat. Urutan ini masuk akal: jangan mengambil data untuk pengguna yang ternyata tidak berhak masuk. Data statis route, seperti judul halaman, bisa ditaruh di properti data tanpa resolver dan dibaca dari tempat yang sama.",
+     "Resolver juga mudah diuji justru karena ia fungsi. Beri snapshot palsu dengan paramMap berisi id, sediakan ProductApi palsu lewat provider test, lalu periksa Observable hasilnya: produk yang benar untuk id sah, null untuk kegagalan. Pengujian seperti ini menangkap kunci data dan penanganan error tanpa perlu menjalankan seluruh router. Di aplikasi nyata, resolver bisa dipadukan dengan cache service dari world sebelumnya: bila data produk baru saja diambil untuk daftar, resolver membaca cache dan navigasi terasa seketika; bila belum ada, ia mengambil dari jaringan. Prefetch semacam itu membuat penantian resolver hampir tidak terasa, asalkan aturan kesegaran cache tetap dihormati dan data basi tidak disajikan sebagai data baru.",
+     "Kesalahan umum merangkum stage ini: resolver tanpa catchError sehingga navigasi batal tanpa suara, resolver untuk daftar raksasa sehingga halaman terasa membeku, kunci data yang berbeda ejaan antara route dan komponen, dan mengira resolver menggantikan penanganan loading untuk semua keadaan. Hubungannya dengan stage sebelumnya: guard memutuskan boleh masuk, resolver menyiapkan isi, dan service API bertipe dari world 3 melakukan pengambilan datanya dengan retry dan cache bila perlu. Oh ternyata, resolver adalah keputusan tentang waktu tampil: data dulu baru halaman, atau halaman dulu baru data. Latihan memintamu memperbaiki productResolver ResolveFn<Product | null> yang membaca id dari paramMap, memanggil ProductApi.getById, catchError ke of(null), memasangnya pada resolve route, dan komponen membaca data['product'] sebagai signal. Periksa kunci 'product' di kedua sisi; di situlah kontraknya."
+    ],
+    "en": [
+     "A product detail page that opens as an empty frame and then flickers into content feels cheap. A page that waits for its data before appearing feels solid, especially when the page means nothing without that data — a product detail without a product is not a page. A resolver is a function the router runs before a route activates; navigation waits for the resolver to finish, then the component receives ready data. This stage teaches when that wait is worth it, how to read the result, and why resolver failure must never leave navigation hanging or silently vanished.",
+     "The functional form is ResolveFn<T>: a function receiving an ActivatedRouteSnapshot and returning a value, Promise, or Observable<T>. The productResolver example is typed ResolveFn<Product | null>: it reads the id from route.paramMap, injects ProductApi, and returns getById(id) with a catchError converting failure into of(null). The resolver is registered on the route through the resolve property: { product: productResolver }. The key 'product' names where the data is stored; the component reads it from ActivatedRoute.data, for example by turning route.data into a signal and taking data['product']. A key mistyped on either side yields undefined with no error — one of the quietest resolver bugs, so treat that key as a contract and write it consistently.",
+     "Error handling is the part that must not be skipped. If a resolver Observable errors without catchError, navigation is cancelled silently: the user clicks a link, nothing happens, and no message appears. This stage's example takes the middle path: catchError returns null, the component receives a null product and shows a 'product not found' message with a way back. Alternatives include redirecting to an error page from inside the resolver or letting the error rise to global handling. What is not allowed is not deciding. Note also that the return type Product | null states the failure possibility honestly in the type, so the compiler forces the component to handle the null case.",
+     "When do resolvers fit and when do they hurt? They fit small data that defines the page: one product's detail, a user profile, account settings. There, waiting briefly beats flickering. They hurt for large lists or slow data: the page feels frozen because the user clicked but the old screen does not change, with no indication of what is happening. For lists, the better pattern is usually opening the page immediately, showing a skeleton or spinner, and filling data when it arrives — the loading state you built in the previous world's boss. Rule of thumb: resolver for data without which the page has no meaning, loading state for data whose page still makes sense while waiting. Resolvers also prepare edit-form data so the form does not flicker empty then fill in.",
+     "Several resolver behaviors are worth knowing. A resolver reruns when route parameters change, so moving from products/1 to products/2 fetches product 2's data — paired with reactive data reading, the page stays correct. Multiple resolvers on one route run concurrently, not sequentially, so total wait is the slowest one, not their sum. Resolvers also run after guards pass; the router's order is canMatch, then canActivate, then resolvers, then component creation. That order makes sense: do not fetch data for a user who turns out to have no right to enter. Static route data, such as a page title, can sit in the data property without a resolver and be read from the same place.",
+     "Resolvers are also easy to test precisely because they are functions. Hand one a fake snapshot whose paramMap holds an id, provide a fake ProductApi through test providers, and check the resulting Observable: the right product for a valid id, null on failure. Such tests catch data-key and error-handling bugs without running the whole router. In a real app, a resolver can pair with the previous world's service cache: if product data was just fetched for the list, the resolver reads the cache and navigation feels instant; if not, it fetches from the network. That kind of prefetch makes the resolver wait nearly invisible, as long as cache freshness rules are respected and stale data is not served as new.",
+     "The common mistakes summarize this stage: a resolver without catchError so navigation cancels without a sound, a resolver for a huge list so the page feels frozen, a data key spelled differently in route and component, and assuming resolvers replace loading handling for every case. The link to earlier stages: guards decide entry, resolvers prepare content, and the typed API service from world 3 performs the fetch with retry and caching when needed. So a resolver is a decision about display timing: data first then page, or page first then data. The exercise asks you to fix a productResolver ResolveFn<Product | null> reading id from paramMap, calling ProductApi.getById, catchError to of(null), attached in the route resolve, with the component reading data['product'] as a signal. Check the 'product' key on both sides; that is where the contract lives."
+    ]
+   },
+   "example": {
+    "title": "Resolver detail produk",
+    "code": "import { ResolveFn } from '@angular/router';\nimport { inject } from '@angular/core';\nimport { catchError, of } from 'rxjs';\nimport { Product, ProductApi } from './product-api.service';\n\nexport const productResolver: ResolveFn<Product | null> = route => {\n  const id = route.paramMap.get('id') ?? '';\n  return inject(ProductApi).getById(id).pipe(\n    catchError(() => of(null))\n  );\n};",
+    "explain": {
+     "id": "Komponen menerima Product atau null; null ditampilkan sebagai pesan tidak ditemukan, navigasi tidak pernah menggantung.",
+     "en": "The component receives a Product or null; null renders as a not-found message and navigation never hangs."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Resolver tanpa catchError sehingga error membatalkan navigasi diam-diam",
+     "Memakai resolver untuk daftar raksasa sehingga halaman terasa macet",
+     "Kunci data di route dan di komponen berbeda ejaan sehingga data undefined"
+    ],
+    "en": [
+     "A resolver without catchError so errors silently cancel navigation",
+     "Using a resolver for a huge list so the page feels frozen",
+     "The data key spelled differently in route and component so data is undefined"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki kode: productResolver ResolveFn<Product | null> membaca id dari paramMap, memanggil ProductApi.getById, catchError menjadi of(null), pasang di route resolve, dan komponen membaca data['product'] sebagai signal.",
+    "en": "Fix the code: a productResolver ResolveFn<Product | null> reading id from paramMap, calling ProductApi.getById, catchError to of(null), attached in the route resolve, and the component reading data['product'] as a signal."
+   },
+   "starter": "import { Component, inject } from '@angular/core';\nimport { ActivatedRoute, ResolveFn, Routes } from '@angular/router';\nimport { toSignal } from '@angular/core/rxjs-interop';\nimport { catchError, map, of } from 'rxjs';\nimport { Product, ProductApi } from './product-api.service';\n\n@Component({ selector: 'app-product-detail', standalone: true, template: '<p>Detail</p>' })\nexport class ProductDetailComponent {\n  private readonly route = inject(ActivatedRoute);\n  // TODO: product signal from route.data\n}\n\n// TODO: productResolver\n\nexport const routes: Routes = [\n  { path: 'products/:id', component: ProductDetailComponent }\n];\n",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { ActivatedRoute, ResolveFn, Routes } from '@angular/router';\nimport { toSignal } from '@angular/core/rxjs-interop';\nimport { catchError, map, of } from 'rxjs';\nimport { Product, ProductApi } from './product-api.service';\n\n@Component({ selector: 'app-product-detail', standalone: true, template: '<p>Detail</p>' })\nexport class ProductDetailComponent {\n  private readonly route = inject(ActivatedRoute);\n  readonly product = toSignal(\n    this.route.data.pipe(map(data => data['product'] as Product | null)),\n    { initialValue: null }\n  );\n}\n\nexport const productResolver: ResolveFn<Product | null> = route => {\n  const id = route.paramMap.get('id') ?? '';\n  return inject(ProductApi).getById(id).pipe(\n    catchError(() => of(null))\n  );\n};\n\nexport const routes: Routes = [\n  {\n    path: 'products/:id',\n    component: ProductDetailComponent,\n    resolve: { product: productResolver }\n  }\n];\n",
+   "checks": [
+    {
+     "label": {
+      "id": "ResolveFn bertipe",
+      "en": "typed ResolveFn"
+     },
+     "kind": "contains",
+     "pattern": "ResolveFn<Product | null>"
+    },
+    {
+     "label": {
+      "id": "id dari paramMap",
+      "en": "id from paramMap"
+     },
+     "kind": "contains",
+     "pattern": "route.paramMap.get('id')"
+    },
+    {
+     "label": {
+      "id": "error menjadi null",
+      "en": "error becomes null"
+     },
+     "kind": "contains",
+     "pattern": "catchError(() => of(null))"
+    },
+    {
+     "label": {
+      "id": "resolver terpasang di route",
+      "en": "resolver attached to route"
+     },
+     "kind": "contains",
+     "pattern": "resolve: { product: productResolver }"
+    },
+    {
+     "label": {
+      "id": "komponen membaca data",
+      "en": "component reads data"
+     },
+     "kind": "contains",
+     "pattern": "data['product'] as Product | null"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Kunci resolve dan kunci data harus sama persis: product.",
+     "catchError of(null) menjaga navigasi tetap selesai.",
+     "toSignal mengubah route.data menjadi signal produk."
+    ],
+    "en": [
+     "The resolve key and data key must match exactly: product.",
+     "catchError of(null) keeps navigation completing.",
+     "toSignal turns route.data into a product signal."
+    ]
+   },
+   "versionNote": {
+    "id": "ResolveFn fungsional sejak Angular 14; class resolver Resolve<T> untuk Angular 7-13.",
+    "en": "Functional ResolveFn since Angular 14; class resolvers Resolve<T> for Angular 7-13."
+   }
+  },
+  {
+   "id": 35,
+   "title": {
+    "id": "Template-driven forms dan validasi ngModel",
+    "en": "Template-driven forms and ngModel validation"
+   },
+   "minVersion": 7,
+   "type": "complete",
+   "xp": 120,
+   "minutes": 22,
+   "objectives": {
+    "id": [
+     "Mengikat input dua arah dengan [(ngModel)] dan name",
+     "Memakai validator bawaan required, email, minlength",
+     "Menampilkan pesan error hanya setelah touched atau submitted"
+    ],
+    "en": [
+     "Bind inputs two-way with [(ngModel)] and name",
+     "Use built-in required, email, and minlength validators",
+     "Show error messages only after touched or submitted"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Formulir newsletter hanya punya satu kolom email dan satu tombol. Membangun model formulir lengkap di kode untuk kebutuhan sekecil itu terasa berlebihan. Template-driven form adalah pendekatan Angular di mana struktur formulir dinyatakan di template HTML, dan Angular membangun modelnya dari sana. Ia cocok untuk formulir sederhana seperti login, pencarian, dan newsletter. Stage ini mengajarkan ikatan dua arah ngModel, validator bawaan di atribut, dan cara menampilkan pesan error pada waktu yang sopan — bukan berteriak sebelum pengguna sempat mengetik.",
+     "Syarat pertama adalah mengimpor FormsModule pada komponen standalone. Tanpa itu, direktif ngModel dan ngForm tidak dikenal template. Ikatan dua arah ditulis [(ngModel)]=\"email\": tanda kurung siku dan kurung biasa itu gabungan property binding dan event binding, sehingga nilai input mengalir ke field email dan perubahan field mengalir kembali ke input. Di dalam elemen form, setiap input ngModel wajib punya atribut name, karena Angular memakai nama itu sebagai kunci kontrol di model formulir. Lupa name adalah kesalahan paling sering dan pesan errornya menyebut hal itu secara eksplisit. Alternatifnya adalah [ngModelOptions]=\"{ standalone: true }\" untuk input yang memang tidak ikut formulir, misalnya kolom pencarian di dalam form yang lebih besar.",
+     "Validator bawaan dinyatakan sebagai atribut HTML yang sudah dikenal: required menolak kosong, email memeriksa bentuk alamat, minlength dan maxlength membatasi panjang, pattern memeriksa pola regex. Contoh stage ini memasang required dan email pada input email. Di balik layar Angular membuat FormControl untuk input itu dan menjalankan validator setiap nilai berubah. Keadaan kontrol bisa dibaca lewat template reference variable: #emailCtrl=\"ngModel\" memberi akses ke object kontrolnya, termasuk valid, invalid, touched, dirty, dan errors yang merinci validator mana yang gagal. Form secara keseluruhan ditangkap dengan #form=\"ngForm\"; form.invalid bernilai true bila ada satu saja kontrol tidak valid, dan tombol submit lazimnya dinonaktifkan selama form.invalid agar pengguna tidak mengirim data yang jelas salah.",
+     "Menampilkan error adalah soal waktu. Menunjukkan 'email tidak valid' sejak halaman dibuka, sebelum pengguna menyentuh apa pun, terasa seperti dimarahi. Pola sopannya: tampilkan pesan hanya bila kontrol invalid dan touched — pengguna sudah masuk lalu keluar dari kolom itu — atau setelah percobaan submit. Contoh stage ini memakai @if (emailCtrl.invalid && emailCtrl.touched). Untuk pesan yang lebih membantu, bedakan sebabnya lewat emailCtrl.errors: bila errors?.['required'] tampilkan 'Email wajib diisi', bila errors?.['email'] tampilkan 'Bentuk email belum benar'. Pesan spesifik mengajari pengguna memperbaiki, sedangkan satu pesan umum untuk semua sebab membuat mereka menebak. Kaitkan pesan ke input dengan aria-describedby dan tandai aria-invalid agar pembaca layar ikut menyampaikan keadaan itu.",
+     "Submit ditangani lewat (ngSubmit)=\"submit()\" pada elemen form, bukan klik tombol, sehingga menekan Enter di kolom juga mengirim formulir seperti yang diharapkan pengguna. Di dalam submit, periksa lagi kevalidan sebelum memakai nilai; tombol yang dinonaktifkan bukan satu-satunya penjaga karena keadaan bisa berubah. Nilai dibaca dari field yang terikat ngModel atau dari form.value yang berisi object berdasarkan name tiap kontrol. Setelah berhasil, beri umpan balik yang jelas — pesan terima kasih pada latihan newsletter — dan kosongkan atau reset formulir bila memang alurnya begitu. form.resetForm() mengembalikan kontrol ke keadaan awal termasuk touched dan dirty, lebih bersih daripada mengosongkan field satu-satu.",
+     "Kapan template-driven tidak lagi cocok? Saat formulir membesar, aturan validasi saling bergantung antarfield, baris bisa ditambah-hapus, atau logika formulir perlu diuji terpisah dari template. Di titik itu reactive forms pada stage berikutnya mengambil alih: model dinyatakan di kode, template tinggal mengikuti. Memaksakan template-driven untuk formulir checkout dinamis menghasilkan template penuh kondisi yang sulit dilacak. Sebaliknya, memakai reactive forms untuk satu kolom pencarian juga berlebihan. Kesalahan umum lain: lupa FormsModule, lupa name, menampilkan error sejak awal, dan menonaktifkan tombol tanpa memberi tahu pengguna apa yang kurang — tombol abu-abu tanpa penjelasan adalah jalan buntu.",
+     "Hubungannya dengan stage berikut adalah kontras yang disengaja: di sini template yang memimpin dan model mengikuti; di reactive forms model yang memimpin dan template mengikuti. Keduanya memakai validator dan keadaan kontrol yang sama di balik layar. Oh ternyata, ngModel bukan sekadar ikatan dua arah; ia mendaftarkan kontrol ke model formulir lengkap dengan validasi dan keadaannya. Latihan memintamu melengkapi formulir newsletter: input email dengan name, [(ngModel)], required, email, referensi #emailCtrl, pesan error saat invalid dan touched, tombol nonaktif selama formulir invalid, dan submit() yang menyimpan pesan terima kasih. Periksa name dan syarat tampil error; dua detail itu yang paling menentukan rasa formulirnya."
+    ],
+    "en": [
+     "A newsletter form has one email field and one button. Building a complete form model in code for something that small feels excessive. Template-driven forms are Angular's approach where the form structure is declared in the HTML template and Angular builds the model from there. They suit simple forms such as login, search, and newsletter signup. This stage teaches two-way ngModel binding, built-in validators as attributes, and showing error messages at a polite moment — not shouting before the user has typed anything.",
+     "The first requirement is importing FormsModule in the standalone component. Without it, the ngModel and ngForm directives are unknown to the template. Two-way binding is written [(ngModel)]=\"email\": the banana-in-a-box combines property binding and event binding, so the input value flows into the email field and field changes flow back to the input. Inside a form element, every ngModel input must have a name attribute, because Angular uses that name as the control's key in the form model. Forgetting name is the most common mistake, and its error message says so explicitly. The alternative is [ngModelOptions]=\"{ standalone: true }\" for an input that genuinely does not belong to the form, such as a search box inside a larger form.",
+     "Built-in validators are declared as familiar HTML attributes: required rejects empty, email checks address shape, minlength and maxlength bound length, pattern checks a regex. This stage's example puts required and email on the email input. Behind the scenes Angular creates a FormControl for that input and runs validators on every value change. Control state is read through a template reference variable: #emailCtrl=\"ngModel\" exposes the control object, including valid, invalid, touched, dirty, and errors detailing which validator failed. The whole form is captured with #form=\"ngForm\"; form.invalid is true when any single control is invalid, and the submit button is typically disabled while form.invalid so users cannot send clearly wrong data.",
+     "Showing errors is a matter of timing. Displaying 'invalid email' from the moment the page opens, before the user touched anything, feels like being scolded. The polite pattern: show the message only when the control is invalid and touched — the user entered and left the field — or after a submit attempt. This stage's example uses @if (emailCtrl.invalid && emailCtrl.touched). For more helpful messages, distinguish the cause through emailCtrl.errors: if errors?.['required'] show 'Email is required', if errors?.['email'] show 'That email shape looks wrong'. Specific messages teach users how to fix things, while one generic message for every cause leaves them guessing. Connect the message to the input with aria-describedby and mark aria-invalid so screen readers convey the state too.",
+     "Submission is handled with (ngSubmit)=\"submit()\" on the form element, not a button click, so pressing Enter in the field also submits as users expect. Inside submit, check validity again before using values; a disabled button is not the only guard because state can change. Values are read from the ngModel-bound fields or from form.value, an object keyed by each control's name. After success, give clear feedback — the thank-you message in the newsletter exercise — and clear or reset the form if the flow calls for it. form.resetForm() returns controls to their initial state including touched and dirty, cleaner than emptying fields one by one.",
+     "When do template-driven forms stop fitting? When the form grows, validation rules depend on each other across fields, rows can be added and removed, or form logic needs testing apart from the template. At that point reactive forms in the next stage take over: the model is declared in code and the template follows. Forcing template-driven onto a dynamic checkout form produces a template full of conditions that are hard to trace. Conversely, reactive forms for a single search field are overkill. Other common mistakes: forgetting FormsModule, forgetting name, showing errors from the start, and disabling the button without telling the user what is missing — a grey button with no explanation is a dead end.",
+     "The link to the next stage is a deliberate contrast: here the template leads and the model follows; in reactive forms the model leads and the template follows. Both use the same validators and control states underneath. So ngModel is not just two-way binding; it registers a control into the form model complete with validation and state. The exercise asks you to complete the newsletter form: an email input with name, [(ngModel)], required, email, a #emailCtrl reference, an error message when invalid and touched, a button disabled while the form is invalid, and submit() storing a thank-you message. Check the name and the error-display condition; those two details most decide how the form feels."
+    ]
+   },
+   "example": {
+    "title": "Form login template-driven",
+    "code": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-login',\n  standalone: true,\n  imports: [FormsModule],\n  template: `\n    <form #form=\"ngForm\" (ngSubmit)=\"submit()\">\n      <input name=\"email\" type=\"email\" required email\n             [(ngModel)]=\"email\" #emailCtrl=\"ngModel\">\n      @if (emailCtrl.invalid && emailCtrl.touched) {\n        <p>Enter a valid email.</p>\n      }\n      <button [disabled]=\"form.invalid\">Sign in</button>\n    </form>\n  `\n})\nexport class LoginComponent {\n  email = '';\n  submit(): void {\n    console.log('login', this.email);\n  }\n}",
+    "explain": {
+     "id": "name mendaftarkan kontrol, required dan email memvalidasi, pesan hanya muncul setelah field disentuh.",
+     "en": "name registers the control, required and email validate, and the message appears only after the field is touched."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Lupa atribut name pada input ngModel di dalam form",
+     "Menampilkan error sejak awal sebelum pengguna menyentuh field",
+     "Memakai template-driven untuk form raksasa yang aturannya berubah dinamis"
+    ],
+    "en": [
+     "Forgetting the name attribute on an ngModel input inside a form",
+     "Showing errors from the start before the user touches the field",
+     "Using template-driven forms for a huge form with dynamic rules"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi form newsletter: input name email dengan [(ngModel)], required, email, referensi #emailCtrl, pesan error saat invalid dan touched, tombol disabled saat form invalid, dan submit() menyimpan pesan terima kasih.",
+    "en": "Complete the newsletter form: an email input with name, [(ngModel)], required, email, a #emailCtrl reference, an error message when invalid and touched, a button disabled while the form is invalid, and submit() storing a thank-you message."
+   },
+   "starter": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-newsletter',\n  standalone: true,\n  imports: [FormsModule],\n  template: `\n    <form #form=\"ngForm\" (ngSubmit)=\"submit()\">\n      <!-- TODO: email input with ngModel validation -->\n      <button>Subscribe</button>\n    </form>\n    @if (message) {\n      <p>{{ message }}</p>\n    }\n  `\n})\nexport class NewsletterComponent {\n  email = '';\n  message = '';\n\n  submit(): void {\n    // TODO: set thank-you message\n  }\n}\n",
+   "solution": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-newsletter',\n  standalone: true,\n  imports: [FormsModule],\n  template: `\n    <form #form=\"ngForm\" (ngSubmit)=\"submit()\">\n      <input name=\"email\" type=\"email\" required email\n             [(ngModel)]=\"email\" #emailCtrl=\"ngModel\">\n      @if (emailCtrl.invalid && emailCtrl.touched) {\n        <p>Enter a valid email address.</p>\n      }\n      <button [disabled]=\"form.invalid\">Subscribe</button>\n    </form>\n    @if (message) {\n      <p>{{ message }}</p>\n    }\n  `\n})\nexport class NewsletterComponent {\n  email = '';\n  message = '';\n\n  submit(): void {\n    this.message = `Thanks for subscribing, ${this.email}!`;\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "input ngModel bernama",
+      "en": "named ngModel input"
+     },
+     "kind": "contains",
+     "pattern": "name=\"email\""
+    },
+    {
+     "label": {
+      "id": "binding dua arah",
+      "en": "two-way binding"
+     },
+     "kind": "contains",
+     "pattern": "[(ngModel)]=\"email\""
+    },
+    {
+     "label": {
+      "id": "validator required email",
+      "en": "required email validators"
+     },
+     "kind": "contains",
+     "pattern": "required email"
+    },
+    {
+     "label": {
+      "id": "error saat touched",
+      "en": "error when touched"
+     },
+     "kind": "contains",
+     "pattern": "emailCtrl.invalid && emailCtrl.touched"
+    },
+    {
+     "label": {
+      "id": "tombol disabled saat invalid",
+      "en": "button disabled when invalid"
+     },
+     "kind": "contains",
+     "pattern": "[disabled]=\"form.invalid\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "Setiap ngModel di form butuh name unik.",
+     "#emailCtrl=\"ngModel\" membuka status kontrol ke template.",
+     "form.invalid merangkum semua kontrol di NgForm."
+    ],
+    "en": [
+     "Every ngModel in a form needs a unique name.",
+     "#emailCtrl=\"ngModel\" exposes control state to the template.",
+     "form.invalid summarizes all controls in the NgForm."
+    ]
+   },
+   "versionNote": {
+    "id": "FormsModule dan ngModel berlaku Angular 7-21; sintaks @if sejak Angular 17, *ngIf untuk versi sebelumnya.",
+    "en": "FormsModule and ngModel apply to Angular 7-21; @if syntax since Angular 17, *ngIf for earlier versions."
+   }
+  },
+  {
+   "id": 36,
+   "title": {
+    "id": "Reactive forms dengan FormBuilder",
+    "en": "Reactive forms with FormBuilder"
+   },
+   "minVersion": 7,
+   "type": "write",
+   "xp": 140,
+   "minutes": 26,
+   "objectives": {
+    "id": [
+     "Membangun FormGroup dengan FormBuilder dan validator",
+     "Menghubungkan template dengan formGroup dan formControlName",
+     "Membaca value, patchValue, dan status form"
+    ],
+    "en": [
+     "Build a FormGroup with FormBuilder and validators",
+     "Wire the template with formGroup and formControlName",
+     "Read value, patchValue, and form status"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Formulir registrasi punya aturan yang saling terkait, pesan error per field, dan nilai yang harus dikirim sebagai satu object rapi. Menyatakannya di template membuat aturan tersebar di HTML dan sulit diuji. Reactive forms membalik arahnya: model formulir dinyatakan eksplisit di kode TypeScript sebagai pohon FormGroup dan FormControl, lalu template dihubungkan ke model itu. Karena model adalah object biasa, ia bisa dibuat, diisi, divalidasi, dan diuji tanpa menggambar apa pun. Inilah pendekatan standar untuk formulir profesional di Angular.",
+     "FormBuilder adalah jalan pintas membangun pohon itu. Contoh stage ini menyuntik FormBuilder lalu membuat form dengan fb.group({ name: ['', [Validators.required, Validators.minLength(3)]], age: [0, [Validators.min(0), Validators.max(150)]] }). Setiap kunci menjadi FormControl dengan nilai awal dan daftar validator sinkron. Validators adalah kumpulan fungsi validator bawaan: required, email, minLength, maxLength, min, max, pattern. Perhatikan bentuk array-nya: elemen pertama nilai awal, elemen kedua validator atau array validator. Salah menaruh kurung membuat validator dianggap nilai awal — bug sunyi yang membuat formulir selalu valid. Model selesai dibangun sebelum template digambar, jadi keadaan awal formulir sepenuhnya ditentukan kode.",
+     "Template dihubungkan dengan dua direktif dari ReactiveFormsModule: [formGroup]=\"form\" pada elemen form, dan formControlName=\"name\" pada tiap input. Nama pada formControlName harus sama persis dengan kunci di model; salah eja menghasilkan error runtime yang menyebut tidak ada kontrol bernama itu. Tidak ada [(ngModel)] di sini dan tidak perlu name; model adalah sumber kebenaran, input hanya jendela ke kontrolnya. Mengimpor ReactiveFormsModule wajib, dan mencampurnya dengan ngModel pada kontrol yang sama adalah pola yang dilarang karena dua sumber kebenaran akan bertengkar. Nilai formulir dibaca sebagai object lewat form.value, misalnya { name: '...', age: 30 }, siap dikirim ke service API.",
+     "Mengisi formulir dari data yang ada punya dua cara dengan kontrak berbeda. setValue menuntut bentuk lengkap persis seperti model; kurang satu field saja ia melempar error. Itu berguna saat memuat object utuh dari server dan ingin jaminan tidak ada yang tertinggal. patchValue mengisi sebagian dan mengabaikan kunci yang tidak dikenal; cocok untuk mengisi beberapa field dari data profil atau nilai bawaan. Memakai setValue dengan data sebagian adalah kesalahan klasik yang meledak di runtime. Membaca satu kontrol dilakukan dengan form.get('name') atau form.controls.name pada typed forms, dan keadaannya — valid, touched, dirty, errors — sama seperti yang kamu kenal dari template-driven, hanya sekarang diakses dari kode.",
+     "Keadaan formulir secara keseluruhan menggerakkan antarmuka: form.valid untuk mengaktifkan tombol, form.dirty untuk tahu ada perubahan belum disimpan (dipakai canDeactivate pada boss), form.touched untuk waktu tampil error. Saat submit dengan formulir invalid, pola profesionalnya adalah form.markAllAsTouched() agar semua pesan error muncul sekaligus dan pengguna melihat apa yang harus diperbaiki, bukan tombol yang diam saja. Setelah simpan berhasil, form.markAsPristine() menandai tidak ada perubahan tertunda. Perubahan nilai bisa diamati lewat form.valueChanges, Observable yang mengalirkan nilai baru setiap ketikan — dasar untuk pencarian langsung, hitung total otomatis, dan validasi silang. Ingat berlangganan berarti mengurus berhenti berlangganan, atau memakai pola deklaratif dan toSignal.",
+     "Reactive forms unggul saat aturan rumit: validator kustom, validasi antarfield, baris dinamis FormArray, dan typed forms — tiga stage berikutnya semuanya berdiri di atas model ini. Pengujian pun mudah: buat komponen atau modelnya, setValue, lalu periksa form.valid dan errors tanpa DOM. Harganya adalah kode awal yang lebih banyak untuk formulir sepele; satu kolom newsletter tetap lebih ringkas dengan template-driven. Kesalahan umum: formControlName salah eja, lupa ReactiveFormsModule, setValue dengan bentuk tidak lengkap, dan membaca form.value padahal kontrol nonaktif tidak ikut di dalamnya — getRawValue() menyertakan kontrol disabled bila memang dibutuhkan.",
+     "Hubungannya dengan world data layer juga langsung: submit mengirim form.value lewat service API, error server dipetakan kembali ke kontrol dengan setErrors, dan keadaan submitting menonaktifkan tombol agar tidak terkirim dua kali. Oh ternyata, reactive form bukan soal sintaks fb.group, melainkan memindahkan kepemilikan formulir dari template ke model yang bisa diuji dan diubah programatis. Latihan memintamu menulis RegisterComponent: grup FormBuilder dengan name (required, minLength 3), email (required, email), password (required, minLength 8), template formGroup dengan tiga input formControlName, dan submit() yang markAllAsTouched bila invalid lalu menyimpan nilai ke submitted. Periksa ejaan formControlName terhadap kunci model; kontrak kecil itu menentukan formulir hidup atau error."
+    ],
+    "en": [
+     "A registration form has interlocking rules, per-field error messages, and values that must be sent as one tidy object. Declaring it in the template scatters rules through HTML and makes them hard to test. Reactive forms reverse the direction: the form model is declared explicitly in TypeScript as a tree of FormGroup and FormControl, and the template connects to that model. Because the model is a plain object, it can be built, filled, validated, and tested without rendering anything. This is the standard approach for professional Angular forms.",
+     "FormBuilder is the shortcut for building that tree. This stage's example injects FormBuilder and creates the form with fb.group({ name: ['', [Validators.required, Validators.minLength(3)]], age: [0, [Validators.min(0), Validators.max(150)]] }). Each key becomes a FormControl with an initial value and a list of synchronous validators. Validators is the built-in validator collection: required, email, minLength, maxLength, min, max, pattern. Mind the array shape: first element is the initial value, second is a validator or array of validators. Misplaced brackets make a validator be treated as the initial value — a quiet bug leaving the form always valid. The model is fully built before the template renders, so the form's initial state is entirely determined by code.",
+     "The template connects through two directives from ReactiveFormsModule: [formGroup]=\"form\" on the form element and formControlName=\"name\" on each input. The formControlName must match the model key exactly; a typo produces a runtime error saying no control with that name exists. There is no [(ngModel)] here and no name attribute needed; the model is the source of truth and inputs are windows onto its controls. Importing ReactiveFormsModule is mandatory, and mixing ngModel onto the same control is a forbidden pattern because two sources of truth will fight. Form values are read as an object through form.value, for example { name: '...', age: 30 }, ready to send to an API service.",
+     "Filling a form from existing data has two ways with different contracts. setValue demands the complete shape exactly as the model; one missing field and it throws. That is useful when loading a whole object from the server and wanting a guarantee nothing is left out. patchValue fills a subset and ignores unknown keys; it suits filling a few fields from profile data or defaults. Using setValue with partial data is the classic mistake that explodes at runtime. A single control is read with form.get('name') or form.controls.name in typed forms, and its state — valid, touched, dirty, errors — is the same as in template-driven forms, only now accessed from code.",
+     "Overall form state drives the interface: form.valid to enable the button, form.dirty to know there are unsaved changes (used by canDeactivate in the boss), form.touched for error timing. On submit with an invalid form, the professional pattern is form.markAllAsTouched() so every error message appears at once and the user sees what to fix, instead of a button that does nothing. After a successful save, form.markAsPristine() marks no pending changes. Value changes can be observed through form.valueChanges, an Observable emitting new values on every keystroke — the basis for live search, automatic totals, and cross-field validation. Remember subscribing means managing unsubscription, or use declarative patterns and toSignal.",
+     "Reactive forms shine when rules get complex: custom validators, cross-field validation, dynamic FormArray rows, and typed forms — the next three stages all stand on this model. Testing is easy too: build the component or model, setValue, then check form.valid and errors without a DOM. The price is more upfront code for trivial forms; a single newsletter field stays terser template-driven. Common mistakes: mistyped formControlName, forgetting ReactiveFormsModule, setValue with an incomplete shape, and reading form.value when disabled controls are excluded from it — getRawValue() includes disabled controls when truly needed.",
+     "The link to the data-layer world is direct as well: submit sends form.value through an API service, server errors are mapped back onto controls with setErrors, and a submitting state disables the button against double sends. So reactive forms are not about fb.group syntax but about moving form ownership from template to a model that can be tested and manipulated programmatically. The exercise asks you to write RegisterComponent: a FormBuilder group with name (required, minLength 3), email (required, email), password (required, minLength 8), a formGroup template with three formControlName inputs, and submit() marking all touched when invalid then storing the value in submitted. Check formControlName spelling against model keys; that small contract decides whether the form lives or errors."
+    ]
+   },
+   "example": {
+    "title": "Form profil reactive",
+    "code": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-profile',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"save()\">\n      <input formControlName=\"name\">\n      <input formControlName=\"age\" type=\"number\">\n      <button [disabled]=\"form.invalid\">Save</button>\n    </form>\n  `\n})\nexport class ProfileComponent {\n  private readonly fb = inject(FormBuilder);\n  readonly form = this.fb.group({\n    name: ['', [Validators.required, Validators.minLength(3)]],\n    age: [0, [Validators.min(0), Validators.max(150)]]\n  });\n\n  save(): void {\n    console.log(this.form.value);\n  }\n}",
+    "explain": {
+     "id": "Model dan validator hidup di TypeScript; template hanya menyebut nama kontrol, jadi logika mudah diuji.",
+     "en": "The model and validators live in TypeScript; the template only names controls, so the logic is easy to test."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "formControlName tidak sama ejaan dengan kunci model sehingga error runtime",
+     "setValue dengan bentuk tidak lengkap melempar error, seharusnya patchValue",
+     "Lupa import ReactiveFormsModule sehingga formGroup tidak dikenal"
+    ],
+    "en": [
+     "formControlName spelled differently from the model key, causing a runtime error",
+     "setValue with an incomplete shape throwing, when patchValue was intended",
+     "Forgetting to import ReactiveFormsModule so formGroup is unknown"
+    ]
+   },
+   "task": {
+    "id": "Tulis RegisterComponent: FormBuilder group berisi name (required, minLength 3), email (required, email), password (required, minLength 8), template formGroup dengan tiga formControlName, dan submit() menandai semua touched bila invalid lalu menyimpan value ke submitted.",
+    "en": "Write RegisterComponent: a FormBuilder group with name (required, minLength 3), email (required, email), password (required, minLength 8), a formGroup template with three formControlName inputs, and submit() marking all touched when invalid then storing the value in submitted."
+   },
+   "starter": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-register',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <!-- TODO: form with name, email, password -->\n  `\n})\nexport class RegisterComponent {\n  private readonly fb = inject(FormBuilder);\n  submitted: unknown = null;\n  // TODO: form group and submit()\n}\n",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-register',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"submit()\">\n      <input formControlName=\"name\" placeholder=\"Name\">\n      <input formControlName=\"email\" type=\"email\" placeholder=\"Email\">\n      <input formControlName=\"password\" type=\"password\" placeholder=\"Password\">\n      <button>Register</button>\n    </form>\n  `\n})\nexport class RegisterComponent {\n  private readonly fb = inject(FormBuilder);\n  submitted: unknown = null;\n\n  readonly form = this.fb.group({\n    name: ['', [Validators.required, Validators.minLength(3)]],\n    email: ['', [Validators.required, Validators.email]],\n    password: ['', [Validators.required, Validators.minLength(8)]]\n  });\n\n  submit(): void {\n    if (this.form.invalid) {\n      this.form.markAllAsTouched();\n      return;\n    }\n    this.submitted = this.form.value;\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "group FormBuilder",
+      "en": "FormBuilder group"
+     },
+     "kind": "contains",
+     "pattern": "this.fb.group({"
+    },
+    {
+     "label": {
+      "id": "validator name",
+      "en": "name validators"
+     },
+     "kind": "contains",
+     "pattern": "name: ['', [Validators.required, Validators.minLength(3)]]"
+    },
+    {
+     "label": {
+      "id": "validator email",
+      "en": "email validators"
+     },
+     "kind": "contains",
+     "pattern": "email: ['', [Validators.required, Validators.email]]"
+    },
+    {
+     "label": {
+      "id": "validator password",
+      "en": "password validators"
+     },
+     "kind": "contains",
+     "pattern": "password: ['', [Validators.required, Validators.minLength(8)]]"
+    },
+    {
+     "label": {
+      "id": "tiga formControlName",
+      "en": "three formControlName inputs"
+     },
+     "kind": "regex",
+     "pattern": "formControlName=\"name\"[\\s\\S]*formControlName=\"email\"[\\s\\S]*formControlName=\"password\""
+    },
+    {
+     "label": {
+      "id": "markAllAsTouched saat invalid",
+      "en": "markAllAsTouched when invalid"
+     },
+     "kind": "contains",
+     "pattern": "this.form.markAllAsTouched()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "fb.group menerima object kunci ke [nilaiAwal, validator].",
+     "Nama formControlName harus sama dengan kunci model.",
+     "markAllAsTouched membuat semua pesan error tampil sekaligus."
+    ],
+    "en": [
+     "fb.group takes an object of keys to [initialValue, validators].",
+     "formControlName names must match the model keys.",
+     "markAllAsTouched reveals all error messages at once."
+    ]
+   },
+   "versionNote": {
+    "id": "ReactiveFormsModule dan FormBuilder berlaku Angular 7-21; fb.nonNullable sejak Angular 14.",
+    "en": "ReactiveFormsModule and FormBuilder apply to Angular 7-21; fb.nonNullable since Angular 14."
+   }
+  },
+  {
+   "id": 37,
+   "title": {
+    "id": "Custom validator sinkron dan asinkron",
+    "en": "Custom sync and async validators"
+   },
+   "minVersion": 7,
+   "type": "fix",
+   "xp": 140,
+   "minutes": 26,
+   "objectives": {
+    "id": [
+     "Menulis ValidatorFn yang mengembalikan error object atau null",
+     "Memvalidasi lintas field di level FormGroup",
+     "Menulis AsyncValidatorFn dengan debounce untuk cek server"
+    ],
+    "en": [
+     "Write a ValidatorFn returning an error object or null",
+     "Validate across fields at the FormGroup level",
+     "Write an AsyncValidatorFn with debounce for server checks"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Validator bawaan tidak tahu aturan bisnismu. Nama pengguna tidak boleh mengandung kata terlarang, kata sandi dan konfirmasinya harus sama, dan nama pengguna yang dipilih tidak boleh sudah dipakai orang lain. Dua aturan pertama bisa diperiksa seketika di browser; aturan ketiga harus bertanya ke server. Validator kustom adalah fungsi yang kamu tulis sendiri untuk aturan seperti itu, dan Angular membedakannya menjadi validator sinkron yang menjawab langsung dan validator asinkron yang menjawab lewat Observable atau Promise. Stage ini mengajarkan kontrak keduanya.",
+     "Validator sinkron bertipe ValidatorFn: fungsi menerima AbstractControl dan mengembalikan ValidationErrors bila tidak valid, atau null bila valid. Contoh forbiddenWord adalah pabrik validator: forbiddenWord('spam') mengembalikan ValidatorFn yang memeriksa nilai kontrol dan menghasilkan { forbiddenWord: { word } } bila kata itu ditemukan, null bila bersih. Bentuk error object ini penting: kuncinya nama aturanmu, nilainya rincian yang berguna untuk pesan, dan template memeriksa errors?.['forbiddenWord'] untuk menampilkan pesan spesifik. Mengembalikan false atau string adalah kesalahan klasik — Angular mengharapkan null atau object, dan bentuk lain membuat keadaan valid tidak terbaca dengan benar. Nilai kontrol bisa null atau bukan string, jadi contoh mengubahnya dengan String(control.value ?? '') sebelum memeriksa; validator yang meledak pada nilai kosong akan merusak seluruh formulir.",
+     "Validasi antarfield tinggal di level FormGroup, bukan di satu kontrol. Memastikan password dan confirm sama membutuhkan membaca keduanya, jadi validatornya dipasang sebagai validator grup: fb.group({...}, { validators: passwordsMatch }). Di dalam validator, control yang diterima adalah grup itu sendiri; ambil nilainya dengan control.get('password')?.value dan control.get('confirm')?.value, bandingkan, dan kembalikan { passwordMismatch: true } bila berbeda, null bila sama. Error-nya menempel pada grup, sehingga template memeriksa form.errors?.['passwordMismatch'] dan menampilkannya di bawah kedua kolom. Memasang validator ini di kolom confirm saja adalah kesalahan umum: ia tidak bisa membaca password dengan bersih dan error-nya muncul di tempat yang membingungkan. Perhatikan juga validator grup berjalan setiap ada perubahan di anak mana pun, jadi ia selalu menilai pasangan terbaru.",
+     "Validator asinkron bertipe AsyncValidatorFn mengembalikan Observable<ValidationErrors | null>. Ia dipakai untuk pemeriksaan server seperti usernameTaken: apakah nama pengguna sudah dipakai. Selama pemeriksaan berjalan, kontrol berstatus PENDING — keadaan ketiga selain VALID dan INVALID — dan formulir ikut pending; tombol submit sebaiknya menunggu status itu selesai. Contoh pola latihannya: nilai kontrol dialirkan lewat debounceTime(300) agar pemeriksaan menunggu pengguna berhenti mengetik 300 milidetik, lalu switchMap memanggil checkUsername dan membatalkan pemeriksaan lama bila nilai berubah lagi, lalu map mengubah jawaban server menjadi { usernameTaken: true } atau null. Tanpa debounce, setiap ketikan menembak server; tanpa switchMap, jawaban lama yang datang belakangan bisa menimpa jawaban yang lebih baru dan menyatakan nama bebas padahal sudah dipakai, atau sebaliknya.",
+     "Validator asinkron dipasang terpisah dari yang sinkron: pada definisi kontrol, validator sinkron di posisi kedua dan asinkron di posisi ketiga, atau lewat opsi asyncValidators pada fb.group. Angular menjalankan validator asinkron hanya setelah validator sinkron lolos, jadi nama kosong tidak perlu ditanyakan ke server. Kegagalan jaringan saat pemeriksaan harus diputuskan sikapnya: mengembalikan null berarti membiarkan pengguna lanjut dan server memeriksa lagi saat submit — biasanya pilihan yang benar, karena submit tetap divalidasi server — sedangkan mengembalikan error memblokir pengguna karena jaringanmu yang bermasalah. Apa pun pilihannya, validasi klien tidak pernah menggantikan validasi server; ia hanya memberi umpan balik cepat.",
+     "Kapan validator kustom berlebihan? Bila aturan sudah dicakup validator bawaan atau kombinasi pattern sederhana, pakai itu; validator kustom yang meniru required hanya menambah permukaan bug. Validator juga harus murni dan cepat: fungsi sinkron yang melakukan pekerjaan berat berjalan setiap ketikan dan membuat formulir terasa lengket. Beri nama kunci error yang jelas dan konsisten, karena template, pengujian, dan pesan error bergantung padanya. Hubungannya dengan stage sebelumnya: validator adalah warga model reactive form, dan boss checkout akan memakai validasi asinkron cek email dengan pola yang sama seperti usernameTaken. Oh ternyata, kontrak validator hanya dua kemungkinan jawaban — null berarti lolos, object berarti gagal dengan alasan — dan seluruh kerumitan stage ini adalah menaruh pemeriksaan di level yang benar dan mengatur waktunya.",
+     "Latihan memintamu memperbaiki dua hal: passwordsMatch sebagai ValidatorFn level grup yang mengembalikan { passwordMismatch: true } saat password dan confirm berbeda, dan usernameTaken sebagai AsyncValidatorFn dengan debounceTime(300), switchMap ke checkUsername, dan map ke { usernameTaken: true } atau null. Saat menulisnya periksa tiga hal: validator grup membaca kedua field dari grup, error object bentuknya benar, dan rantai asinkron membatalkan pemeriksaan lama. Tiga pemeriksaan itu membedakan validator yang sekadar jalan dari validator yang bisa dipercaya."
+    ],
+    "en": [
+     "Built-in validators do not know your business rules. A username must not contain a forbidden word, password and confirmation must match, and a chosen username must not already be taken. The first two rules can be checked instantly in the browser; the third must ask the server. A custom validator is a function you write for rules like these, and Angular separates synchronous validators that answer immediately from asynchronous ones answering through an Observable or Promise. This stage teaches both contracts.",
+     "A synchronous validator has type ValidatorFn: a function receiving an AbstractControl and returning ValidationErrors when invalid, or null when valid. The forbiddenWord example is a validator factory: forbiddenWord('spam') returns a ValidatorFn that inspects the control value and produces { forbiddenWord: { word } } when the word is found, null when clean. The error object shape matters: its key is your rule's name, its value carries detail useful for the message, and the template checks errors?.['forbiddenWord'] to show a specific message. Returning false or a string is the classic mistake — Angular expects null or an object, and other shapes make validity unreadable. Control values can be null or non-string, so the example converts with String(control.value ?? '') before checking; a validator that explodes on empty values breaks the whole form.",
+     "Cross-field validation lives at FormGroup level, not on one control. Ensuring password and confirm match requires reading both, so the validator is attached as a group validator: fb.group({...}, { validators: passwordsMatch }). Inside, the received control is the group itself; read values with control.get('password')?.value and control.get('confirm')?.value, compare them, and return { passwordMismatch: true } when they differ, null when equal. The error attaches to the group, so the template checks form.errors?.['passwordMismatch'] and shows it beneath both fields. Attaching this validator to the confirm field alone is a common mistake: it cannot read password cleanly and its error appears in a confusing place. Note the group validator reruns whenever any child changes, so it always judges the latest pair.",
+     "An asynchronous validator has type AsyncValidatorFn and returns Observable<ValidationErrors | null>. It serves server checks such as usernameTaken: is this username already used. While the check runs, the control status is PENDING — a third state besides VALID and INVALID — and the form is pending too; the submit button should wait for that to settle. The exercise pattern: the control value flows through debounceTime(300) so checking waits until typing pauses for 300 milliseconds, then switchMap calls checkUsername and cancels the previous check if the value changes again, then map turns the server answer into { usernameTaken: true } or null. Without debounce, every keystroke hits the server; without switchMap, a stale answer arriving late can overwrite a newer one and declare a taken name free, or the reverse.",
+     "Async validators are attached separately from sync ones: in a control definition, sync validators sit in the second position and async in the third, or through the asyncValidators option on fb.group. Angular runs async validators only after sync ones pass, so an empty name never gets asked to the server. Network failure during the check needs a decided stance: returning null lets the user proceed while the server rechecks at submit — usually the right choice, since submit is server-validated anyway — while returning an error blocks the user because your network is at fault. Either way, client validation never replaces server validation; it only gives fast feedback.",
+     "When is a custom validator overkill? If a built-in validator or a simple pattern combination already covers the rule, use that; a custom validator mimicking required only adds bug surface. Validators must also stay pure and fast: a synchronous function doing heavy work runs on every keystroke and makes the form feel sticky. Name error keys clearly and consistently, because templates, tests, and messages depend on them. The link to the previous stage: validators are citizens of the reactive form model, and the checkout boss will use async email checking with the same pattern as usernameTaken. So the validator contract is just two possible answers — null means pass, an object means fail with a reason — and all this stage's complexity is placing the check at the right level and timing it well.",
+     "The exercise asks you to fix two things: passwordsMatch as a group-level ValidatorFn returning { passwordMismatch: true } when password and confirm differ, and usernameTaken as an AsyncValidatorFn with debounceTime(300), switchMap to checkUsername, and map to { usernameTaken: true } or null. While writing, check three things: the group validator reads both fields from the group, the error object shape is correct, and the async chain cancels stale checks. Those three checks separate a validator that merely runs from one that can be trusted."
+    ]
+   },
+   "example": {
+    "title": "Validator kata terlarang",
+    "code": "import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';\n\nexport function forbiddenWord(word: string): ValidatorFn {\n  return (control: AbstractControl): ValidationErrors | null => {\n    const value = String(control.value ?? '');\n    return value.toLowerCase().includes(word.toLowerCase())\n      ? { forbiddenWord: { word } }\n      : null;\n  };\n}",
+    "explain": {
+     "id": "Fungsi pabrik menerima kata, validatornya mengembalikan error berkunci forbiddenWord atau null bila bersih.",
+     "en": "The factory takes the word, and its validator returns a forbiddenWord-keyed error or null when clean."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengembalikan false atau string alih-alih null atau object error",
+     "Validator async tanpa debounce menembak server setiap ketikan",
+     "Validasi password sama dipasang di satu field sehingga tidak membaca field lain"
+    ],
+    "en": [
+     "Returning false or a string instead of null or an error object",
+     "An async validator without debounce hitting the server per keystroke",
+     "Password-match validation attached to one field so it cannot read the other"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki kode: passwordsMatch ValidatorFn di level grup mengembalikan { passwordMismatch: true } bila password dan confirm berbeda, dan usernameTaken AsyncValidatorFn memakai debounceTime(300), switchMap ke checkUsername, memetakan hasil menjadi { usernameTaken: true } atau null.",
+    "en": "Fix the code: a passwordsMatch ValidatorFn at group level returning { passwordMismatch: true } when password and confirm differ, and a usernameTaken AsyncValidatorFn using debounceTime(300), switchMap to checkUsername, mapping the result to { usernameTaken: true } or null."
+   },
+   "starter": "import { AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn } from '@angular/forms';\nimport { Observable, debounceTime, map, of, switchMap } from 'rxjs';\n\nexport const passwordsMatch: ValidatorFn = (control: AbstractControl) => {\n  // TODO: compare password and confirm\n  return null;\n};\n\nexport function usernameTaken(\n  checkUsername: (name: string) => Observable<boolean>\n): AsyncValidatorFn {\n  // TODO: debounce and switchMap to the server check\n  return () => of(null);\n}\n",
+   "solution": "import { AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn } from '@angular/forms';\nimport { Observable, debounceTime, map, of, switchMap } from 'rxjs';\n\nexport const passwordsMatch: ValidatorFn = (\n  control: AbstractControl\n): ValidationErrors | null => {\n  const password = control.get('password')?.value;\n  const confirm = control.get('confirm')?.value;\n  if (!password || !confirm) {\n    return null;\n  }\n  return password === confirm ? null : { passwordMismatch: true };\n};\n\nexport function usernameTaken(\n  checkUsername: (name: string) => Observable<boolean>\n): AsyncValidatorFn {\n  return (control: AbstractControl): Observable<ValidationErrors | null> => {\n    const name = String(control.value ?? '').trim();\n    if (!name) {\n      return of(null);\n    }\n    return of(name).pipe(\n      debounceTime(300),\n      switchMap(value => checkUsername(value)),\n      map(taken => (taken ? { usernameTaken: true } : null))\n    );\n  };\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "membaca password dan confirm",
+      "en": "reads password and confirm"
+     },
+     "kind": "regex",
+     "pattern": "control\\.get\\('password'\\)\\?\\.value;[\\s\\S]*control\\.get\\('confirm'\\)\\?\\.value;"
+    },
+    {
+     "label": {
+      "id": "error passwordMismatch",
+      "en": "passwordMismatch error"
+     },
+     "kind": "contains",
+     "pattern": "{ passwordMismatch: true }"
+    },
+    {
+     "label": {
+      "id": "debounce 300ms",
+      "en": "300ms debounce"
+     },
+     "kind": "contains",
+     "pattern": "debounceTime(300)"
+    },
+    {
+     "label": {
+      "id": "switchMap ke cek server",
+      "en": "switchMap to server check"
+     },
+     "kind": "contains",
+     "pattern": "switchMap(value => checkUsername(value))"
+    },
+    {
+     "label": {
+      "id": "error usernameTaken",
+      "en": "usernameTaken error"
+     },
+     "kind": "contains",
+     "pattern": "taken ? { usernameTaken: true } : null"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Validator grup menerima grup; ambil anak dengan control.get(...).",
+     "Nilai kosong kembalikan null, biar required yang menangani.",
+     "Async validator mengembalikan Observable<ValidationErrors | null>."
+    ],
+    "en": [
+     "A group validator receives the group; fetch children with control.get(...).",
+     "Return null for empty values and let required handle them.",
+     "An async validator returns Observable<ValidationErrors | null>."
+    ]
+   },
+   "versionNote": {
+    "id": "ValidatorFn dan AsyncValidatorFn berlaku Angular 7-21; status PENDING ada di semua versi itu.",
+    "en": "ValidatorFn and AsyncValidatorFn apply to Angular 7-21; the PENDING status exists across those versions."
+   }
+  },
+  {
+   "id": 38,
+   "title": {
+    "id": "FormArray dinamis: tambah dan hapus baris",
+    "en": "Dynamic FormArray: adding and removing rows"
+   },
+   "minVersion": 7,
+   "type": "complete",
+   "xp": 140,
+   "minutes": 26,
+   "objectives": {
+    "id": [
+     "Membangun FormArray berisi FormGroup berulang",
+     "Menambah dan menghapus baris dengan push dan removeAt",
+     "Merender baris dengan formArrayName dan indeks"
+    ],
+    "en": [
+     "Build a FormArray of repeated FormGroups",
+     "Add and remove rows with push and removeAt",
+     "Render rows with formArrayName and the index"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Pesanan bisa berisi satu barang atau dua puluh. Formulir checkout tidak tahu jumlah barisnya di muka, dan pengguna harus bisa menambah serta menghapus baris sambil mengisi. FormArray adalah jawaban reactive forms untuk daftar kontrol yang jumlahnya berubah: ia menampung array FormControl atau FormGroup, masing-masing baris adalah satu grup berisi nama, jumlah, dan harga. Stage ini mengajarkan membangun FormArray, menambah dan menghapus baris dengan aman, dan menggambar baris di template berdasarkan indeksnya.",
+     "Modelnya dibangun dengan fb.array. Contoh stage ini membuat formulir berisi phones: fb.array([this.createPhone()]), dimulai dengan satu baris. Method createPhone() adalah pabrik baris: ia mengembalikan fb.group({ number: ['', Validators.required] }) yang baru setiap dipanggil. Pabrik seperti ini penting karena tiap baris harus grupnya sendiri; memakai object grup yang sama untuk dua baris membuat keduanya berbagi nilai dan validasi. Akses ke array dilakukan lewat getter bertipe: get phones(): FormArray { return this.form.get('phones') as FormArray; }. Getter itu membuat kode template dan method membaca phones.controls, phones.length, dan phones.push(...) tanpa cast berulang di mana-mana. Nilai keseluruhan form.value.items akan berupa array object sesuai baris, siap dikirim ke API.",
+     "Menambah baris adalah phones.push(this.createPhone()); menghapus adalah phones.removeAt(index). Keduanya memperbarui model, dan template yang menggambar dari phones.controls ikut berubah. Aturan bisnis biasanya menjaga jumlah minimum: latihan OrderComponent hanya mengizinkan removeAt bila items.length > 1, karena pesanan tanpa barang tidak masuk akal dan formulir kosong membingungkan. Batas maksimum juga lazim, misalnya paling banyak sepuluh baris, dan tombol tambah dinonaktifkan saat batas tercapai. Setelah baris dihapus, indeks baris berikutnya bergeser; karena template menggambar berdasarkan indeks saat itu juga, ikatan tetap benar asalkan kamu tidak menyimpan indeks lama di tempat lain.",
+     "Template menggambar FormArray dengan tiga lapis penanda. Wadahnya memakai formArrayName=\"phones\". Di dalamnya, @for mengulang phones.controls dengan track $index, dan tiap baris dibungkus elemen dengan [formGroupName]=\"$index\" agar Angular tahu grup baris mana yang sedang digambar. Input di dalam baris memakai formControlName seperti biasa. Melupakan [formGroupName] indeks adalah kesalahan paling sering: semua baris menunjuk grup yang sama atau Angular error karena tidak tahu konteksnya. Tombol tambah dan hapus wajib type=\"button\"; tombol di dalam form secara bawaan adalah submit, jadi tombol 'Tambah baris' tanpa type akan mengirim formulir — bug yang sangat membingungkan karena halaman seperti memuat ulang saat menambah baris.",
+     "Validasi bekerja per baris dan keseluruhan. Validator pada field baris, misalnya qty min 1, membuat baris itu invalid dan formulir keseluruhan ikut invalid sampai diperbaiki. Pesan error per baris dibaca dari kontrol baris tersebut, dan syarat tampilnya sama seperti biasa: invalid dan touched. Untuk aturan lintas baris — misalnya total jumlah tidak boleh nol atau nama barang tidak boleh duplikat — validator level FormArray memeriksa seluruh isinya, pola yang sama dengan validator grup pada stage sebelumnya. Menghitung total adalah turunan dari nilai: jumlahkan qty dikali price dari form.value.items, atau dengarkan valueChanges agar total selalu segar. Total yang disimpan manual dan diperbarui di banyak tempat akan menyimpang; total yang dihitung dari nilai selalu benar.",
+     "Mengisi FormArray dari data server membutuhkan pembangunan ulang baris: kosongkan array, lalu push satu grup per item data dan patchValue isinya. setValue pada array menuntut jumlah baris sama persis, jadi untuk data yang jumlahnya berubah-ubah, bangun dulu barisnya sejumlah data. Kesalahan umum lain: mengulang template berdasarkan form.value alih-alih controls sehingga ikatan kontrol hilang, menghapus semua baris padahal minimal satu, dan lupa type button. Perhatian kecil yang terasa profesional adalah fokus: setelah baris baru ditambah, pindahkan fokus ke input pertamanya agar pengguna papan ketik bisa langsung mengetik; setelah baris dihapus, fokus jangan hilang ke awal halaman. Detail aksesibilitas seperti ini membedakan formulir dinamis yang sekadar berfungsi dari yang nyaman dipakai berulang kali.",
+     "Hubungannya dengan boss checkout langsung: items di sana adalah FormArray baris { name, qty, price } dengan addItem dan total. Oh ternyata, FormArray hanyalah FormGroup yang kuncinya angka dan jumlahnya hidup; semua aturan validator, touched, dan dirty yang kamu kenal berlaku per baris. Latihan memintamu melengkapi OrderComponent: items FormArray berisi grup { name required, qty min 1 }, getter items, addItem() yang push grup baru, removeItem(index) yang removeAt hanya bila items.length > 1, dan template dengan formArrayName items plus formGroupName indeks. Periksa tiga penanda template dan type tombolmu; bila ketiganya benar, menambah dan menghapus baris akan terasa membosankan — dan membosankan di sini berarti benar."
+    ],
+    "en": [
+     "An order can hold one item or twenty. A checkout form does not know its row count in advance, and users must add and remove rows while filling it in. FormArray is reactive forms' answer for a changing list of controls: it holds an array of FormControls or FormGroups, each row being one group with name, quantity, and price. This stage teaches building a FormArray, adding and removing rows safely, and rendering rows in the template by index.",
+     "The model is built with fb.array. This stage's example creates a form containing phones: fb.array([this.createPhone()]), starting with one row. The createPhone() method is a row factory: it returns a fresh fb.group({ number: ['', Validators.required] }) on every call. Such a factory matters because each row needs its own group; reusing one group object for two rows makes them share values and validation. Access goes through a typed getter: get phones(): FormArray { return this.form.get('phones') as FormArray; }. That getter lets template and methods read phones.controls, phones.length, and phones.push(...) without repeated casts everywhere. The overall form.value.items will be an array of objects matching the rows, ready to send to an API.",
+     "Adding a row is phones.push(this.createPhone()); removing is phones.removeAt(index). Both update the model, and a template rendering from phones.controls follows. Business rules usually guard a minimum count: the OrderComponent exercise allows removeAt only when items.length > 1, because an order with no items makes no sense and an empty form confuses. A maximum is also common, such as ten rows at most, with the add button disabled at the limit. After a row is removed, later rows' indexes shift; since the template renders by current index, bindings stay correct as long as you do not stash old indexes elsewhere.",
+     "The template renders a FormArray with three layers of markers. The container uses formArrayName=\"phones\". Inside, @for iterates phones.controls with track $index, and each row is wrapped in an element with [formGroupName]=\"$index\" so Angular knows which row group is being rendered. Inputs inside the row use formControlName as usual. Forgetting the index [formGroupName] is the most common mistake: all rows point at the same group or Angular errors for lack of context. Add and remove buttons must be type=\"button\"; a button inside a form defaults to submit, so an 'Add row' button without type sends the form — a deeply confusing bug where the page seems to reload when adding a row.",
+     "Validation works per row and overall. A validator on a row field, such as qty min 1, makes that row invalid and the whole form invalid until fixed. Per-row error messages read from that row's controls, with the usual display condition: invalid and touched. For cross-row rules — total quantity must not be zero, or item names must not duplicate — a FormArray-level validator inspects all contents, the same pattern as the group validator in the previous stage. Computing a total is a derivation from value: sum qty times price from form.value.items, or listen to valueChanges so the total stays fresh. A manually stored total updated in many places will drift; a total computed from value is always right.",
+     "Filling a FormArray from server data requires rebuilding rows: clear the array, then push one group per data item and patchValue its contents. setValue on an array demands an exactly matching row count, so for variable-length data, build the rows first to match the data. Other common mistakes: iterating the template over form.value instead of controls so control bindings are lost, removing every row when at least one is required, and forgetting button type. A small touch that feels professional is focus management: after adding a row, move focus to its first input so keyboard users can type immediately; after removing one, focus should not be lost to the top of the page. Accessibility details like these separate a dynamic form that merely works from one that stays pleasant through repeated use.",
+     "The link to the checkout boss is direct: its items are a FormArray of { name, qty, price } rows with addItem and a total. So a FormArray is just a FormGroup whose keys are numbers and whose size is alive; every validator, touched, and dirty rule you know applies per row. The exercise asks you to complete OrderComponent: an items FormArray of { name required, qty min 1 } groups, an items getter, addItem() pushing a new group, removeItem(index) using removeAt only when items.length > 1, and a template with formArrayName items plus index formGroupName. Check the three template markers and your button types; when those are right, adding and removing rows feels boring — and boring here means correct."
+    ]
+   },
+   "example": {
+    "title": "Baris telepon dinamis",
+    "code": "import { Component, inject } from '@angular/core';\nimport { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-phones',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <div formArrayName=\"phones\">\n        @for (phone of phones.controls; track $index) {\n          <div [formGroupName]=\"$index\">\n            <input formControlName=\"number\">\n            <button type=\"button\" (click)=\"removePhone($index)\">Remove</button>\n          </div>\n        }\n      </div>\n      <button type=\"button\" (click)=\"addPhone()\">Add phone</button>\n    </form>\n  `\n})\nexport class PhonesComponent {\n  private readonly fb = inject(FormBuilder);\n  readonly form = this.fb.group({\n    phones: this.fb.array([this.createPhone()])\n  });\n\n  get phones(): FormArray {\n    return this.form.get('phones') as FormArray;\n  }\n\n  createPhone() {\n    return this.fb.group({ number: ['', Validators.required] });\n  }\n\n  addPhone(): void {\n    this.phones.push(this.createPhone());\n  }\n\n  removePhone(index: number): void {\n    this.phones.removeAt(index);\n  }\n}",
+    "explain": {
+     "id": "Getter phones memberi akses bertipe; push dan removeAt mengubah model dan template mengikuti otomatis.",
+     "en": "The phones getter gives typed access; push and removeAt change the model and the template follows automatically."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Lupa [formGroupName] indeks sehingga baris saling menimpa",
+     "Tombol tambah tanpa type button ikut men-submit form",
+     "Menghapus semua baris padahal minimal satu wajib ada"
+    ],
+    "en": [
+     "Forgetting the index [formGroupName] so rows overwrite each other",
+     "An add button without type button also submitting the form",
+     "Removing every row when at least one is required"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi OrderComponent: FormArray items berisi grup { name required, qty min 1 }, getter items, addItem() push grup baru, removeItem(index) removeAt hanya bila items.length > 1, template formArrayName items dengan formGroupName indeks.",
+    "en": "Complete OrderComponent: an items FormArray of { name required, qty min 1 } groups, an items getter, addItem() pushing a new group, removeItem(index) using removeAt only when items.length > 1, and a template with formArrayName items plus index formGroupName."
+   },
+   "starter": "import { Component, inject } from '@angular/core';\nimport { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-order',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <!-- TODO: items FormArray rows -->\n      <button type=\"button\" (click)=\"addItem()\">Add item</button>\n    </form>\n  `\n})\nexport class OrderComponent {\n  private readonly fb = inject(FormBuilder);\n  // TODO: form, items getter, createItem, addItem, removeItem\n}\n",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-order',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <div formArrayName=\"items\">\n        @for (item of items.controls; track $index) {\n          <div [formGroupName]=\"$index\">\n            <input formControlName=\"name\" placeholder=\"Item name\">\n            <input formControlName=\"qty\" type=\"number\" min=\"1\">\n            <button type=\"button\" (click)=\"removeItem($index)\">Remove</button>\n          </div>\n        }\n      </div>\n      <button type=\"button\" (click)=\"addItem()\">Add item</button>\n    </form>\n  `\n})\nexport class OrderComponent {\n  private readonly fb = inject(FormBuilder);\n\n  readonly form = this.fb.group({\n    items: this.fb.array([this.createItem()])\n  });\n\n  get items(): FormArray {\n    return this.form.get('items') as FormArray;\n  }\n\n  createItem() {\n    return this.fb.group({\n      name: ['', Validators.required],\n      qty: [1, [Validators.required, Validators.min(1)]]\n    });\n  }\n\n  addItem(): void {\n    this.items.push(this.createItem());\n  }\n\n  removeItem(index: number): void {\n    if (this.items.length > 1) {\n      this.items.removeAt(index);\n    }\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "FormArray items",
+      "en": "items FormArray"
+     },
+     "kind": "contains",
+     "pattern": "items: this.fb.array([this.createItem()])"
+    },
+    {
+     "label": {
+      "id": "getter items bertipe",
+      "en": "typed items getter"
+     },
+     "kind": "contains",
+     "pattern": "return this.form.get('items') as FormArray"
+    },
+    {
+     "label": {
+      "id": "addItem push",
+      "en": "addItem pushes"
+     },
+     "kind": "contains",
+     "pattern": "this.items.push(this.createItem())"
+    },
+    {
+     "label": {
+      "id": "removeItem menjaga minimal satu",
+      "en": "removeItem keeps at least one"
+     },
+     "kind": "regex",
+     "pattern": "if \\(this\\.items\\.length > 1\\) \\{\\s*\\n\\s*this\\.items\\.removeAt\\(index\\);"
+    },
+    {
+     "label": {
+      "id": "formArrayName dan formGroupName",
+      "en": "formArrayName and formGroupName"
+     },
+     "kind": "regex",
+     "pattern": "formArrayName=\"items\"[\\s\\S]*\\[formGroupName\\]=\"\\$index\""
+    }
+   ],
+   "hints": {
+    "id": [
+     "Getter meng-cast get('items') sebagai FormArray.",
+     "createItem() dipakai ulang untuk baris awal dan baris baru.",
+     "Jaga items.length > 1 sebelum removeAt."
+    ],
+    "en": [
+     "The getter casts get('items') as FormArray.",
+     "createItem() is reused for the initial and new rows.",
+     "Guard items.length > 1 before removeAt."
+    ]
+   },
+   "versionNote": {
+    "id": "FormArray berlaku Angular 7-21; @for sejak Angular 17, *ngFor dengan index untuk versi sebelumnya.",
+    "en": "FormArray applies to Angular 7-21; @for since Angular 17, *ngFor with index for earlier versions."
+   }
+  },
+  {
+   "id": 39,
+   "title": {
+    "id": "Typed forms: FormGroup yang aman tipe",
+    "en": "Typed forms: type-safe FormGroup"
+   },
+   "minVersion": 14,
+   "type": "write",
+   "xp": 130,
+   "minutes": 24,
+   "objectives": {
+    "id": [
+     "Mendeklarasikan FormGroup dengan tipe kontrol eksplisit",
+     "Memakai nonNullable agar value tidak pernah null",
+     "Menikmati autocomplete dan error compile-time pada value"
+    ],
+    "en": [
+     "Declare a FormGroup with explicit control types",
+     "Use nonNullable so values are never null",
+     "Get autocomplete and compile-time errors on value"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Formulir reactive versi lama punya lubang tipe yang menyebalkan: form.value bertipe longgar, salah ketik nama field tidak ditandai editor, dan nilai kontrol bisa diam-diam menjadi null setelah reset sehingga kode yang memanggil .toUpperCase() meledak. Typed forms, tersedia sejak Angular 14, menutup lubang itu: FormGroup dan FormControl membawa tipe nilainya, sehingga compiler memeriksa nama field, tipe nilai, dan kemungkinan null sejak kamu menulis kode. Stage ini mengajarkan membaca tipe formulir dan memakai nonNullable agar nilai tidak pernah null tanpa alasan.",
+     "Contoh stage ini membangun formulir dengan fb.nonNullable.group({ displayName: ['', Validators.required], newsletter: [true] }). Kata nonNullable mengubah dua hal. Pertama, tipe kontrol menjadi FormControl<string> dan FormControl<boolean>, bukan FormControl<string | null>. Kedua, perilaku reset berubah: form.reset() mengembalikan kontrol ke nilai awalnya — string kosong dan true — bukan ke null. Tanpa nonNullable, reset mengosongkan kontrol menjadi null, dan setiap pembaca nilai harus berjaga-jaga. Untuk formulir yang field-nya memang selalu punya nilai, seperti nama tampilan dan pilihan newsletter, nonNullable adalah pilihan yang jujur. Field yang sungguh boleh kosong, misalnya tanggal lahir opsional, tetap memakai kontrol nullable dengan tipe yang menyatakan null secara eksplisit.",
+     "Manfaatnya terasa saat membaca nilai. const value = this.form.value memberi tipe { displayName: string; newsletter: boolean }, sehingga value.displayName.toUpperCase() aman dan editor menawarkan autocomplete nama field. Salah ketik value.displayname langsung error compile, bukan undefined saat runtime. Akses kontrol pun bertipe: form.controls.displayName adalah FormControl<string>, dan setValue serta patchValue memeriksa bentuk object yang kamu berikan — field asing atau tipe salah ditolak compiler. valueChanges mengalirkan tipe yang sama, jadi rantai pengolahan nilai tetap terjaga dari formulir sampai service API. Inilah bedanya dengan UntypedFormGroup lama yang nilainya any dan membiarkan semua kesalahan lewat.",
+     "Menyatakan tipe secara eksplisit juga bisa dilakukan tanpa FormBuilder, misalnya new FormGroup({ email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }) }). Bentuk ini berguna saat tipe kontrol perlu dinyatakan terang-terangan, misalnya FormControl<number> untuk kolom jumlah, atau saat membangun formulir dari interface data. FormArray bertipe mengikuti pola yang sama: FormArray<FormGroup<...>> menyatakan bentuk tiap baris, dan boss checkout memakai fb.nonNullable untuk grup bersarang customer dan address serta baris items. Untuk kunci yang dinamis — misalnya pengaturan per bahasa yang daftarnya berubah — FormRecord<FormControl<string>> menyatakan semua nilai kontrolnya string tanpa mengunci nama kuncinya. Semakin besar formulir, semakin besar imbalan tipenya, karena kesalahan bentuk tertangkap di editor, bukan di tangan pengguna.",
+     "Batas typed forms harus dipahami agar tidak memberi rasa aman palsu. Tipe adalah pemeriksaan compile-time; ia tidak memvalidasi data yang datang dari server. Respons API yang bentuknya berbeda tetap bisa masuk lewat patchValue bila kamu memaksanya dengan cast, dan validator tetap diperlukan untuk aturan nilai seperti email harus berbentuk email. Typed forms juga tidak mengubah perilaku runtime selain soal reset nonNullable. Kesalahan umum: mencampur UntypedFormGroup ke kode baru sehingga tipe hilang di tengah jalan, mengabaikan null pada kontrol nullable setelah reset, dan memakai cast as any untuk membungkam compiler padahal compiler sedang menunjuk bug sungguhan. Bila compiler protes pada formulir bertipe, biasanya model dan pemakaiannya memang tidak sepakat.",
+     "Memilih nullable atau nonNullable adalah keputusan desain per field. Tanyakan: apakah field ini punya nilai awal yang masuk akal dan selalu terisi? Nama, email, jumlah, pilihan boolean — nonNullable. Apakah kosong adalah keadaan sah yang berbeda dari nilai apa pun? Tanggal opsional, pilihan yang belum ditentukan — nullable dengan null sebagai penanda belum dipilih. Validator requiredTrue pada checkbox persetujuan, seperti latihan stage ini, adalah contoh bagus: agree mulai false, harus true untuk valid, dan tipenya boolean bersih tanpa null. Hubungannya dengan stage sebelumnya: validator, FormArray, dan guard dirty semua bekerja sama di atas model bertipe ini. Oh ternyata, typed forms bukan fitur kosmetik editor; ia memindahkan kelas bug formulir dari runtime ke compile-time, tempat bug paling murah diperbaiki.",
+     "Latihan memintamu menulis CheckoutContactComponent dengan fb.nonNullable.group: email (required, email), phone (required, minLength 9), agree (false, requiredTrue), dan method summary() yang mengembalikan string `${email} / ${phone}` dari form.value bertipe. Perhatikan summary tidak perlu memeriksa null atau menebak nama field; compiler sudah menjaganya. Bila kamu sengaja salah ketik nama field, editor menandainya seketika — pengalaman kecil itu adalah inti stage ini."
+    ],
+    "en": [
+     "Older reactive forms had an annoying type hole: form.value was loosely typed, mistyped field names went unflagged by the editor, and control values could silently become null after reset so code calling .toUpperCase() exploded. Typed forms, available since Angular 14, close that hole: FormGroup and FormControl carry their value types, so the compiler checks field names, value types, and null possibility as you write. This stage teaches reading form types and using nonNullable so values are never null without reason.",
+     "This stage's example builds the form with fb.nonNullable.group({ displayName: ['', Validators.required], newsletter: [true] }). The word nonNullable changes two things. First, control types become FormControl<string> and FormControl<boolean> instead of FormControl<string | null>. Second, reset behavior changes: form.reset() returns controls to their initial values — empty string and true — rather than null. Without nonNullable, reset empties controls to null and every value reader must stay on guard. For fields that genuinely always have a value, such as a display name and a newsletter choice, nonNullable is the honest choice. A field that may truly be empty, such as an optional birth date, keeps a nullable control whose type states null explicitly.",
+     "The benefit shows when reading values. const value = this.form.value has type { displayName: string; newsletter: boolean }, so value.displayName.toUpperCase() is safe and the editor autocompletes field names. A typo like value.displayname is an immediate compile error, not a runtime undefined. Control access is typed too: form.controls.displayName is a FormControl<string>, and setValue and patchValue check the shape of the object you pass — foreign fields or wrong types are rejected by the compiler. valueChanges emits the same type, so the value-processing chain stays guarded from form to API service. This is the difference from the old UntypedFormGroup whose value was any and let every mistake through.",
+     "Types can also be declared explicitly without FormBuilder, for example new FormGroup({ email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }) }). This form helps when a control type needs stating outright, such as FormControl<number> for a quantity field, or when building a form from a data interface. Typed FormArray follows the same pattern: FormArray<FormGroup<...>> declares each row's shape, and the checkout boss uses fb.nonNullable for nested customer and address groups plus item rows. For dynamic keys — per-language settings whose list changes, say — FormRecord<FormControl<string>> declares every control value a string without locking the key names. The larger the form, the larger the typing payoff, because shape mistakes are caught in the editor rather than in users' hands.",
+     "The limits of typed forms must be understood so they do not give false safety. Types are compile-time checks; they do not validate data arriving from the server. An API response with a different shape can still enter through patchValue if you force it with a cast, and validators remain necessary for value rules such as an email needing email shape. Typed forms also do not change runtime behavior beyond nonNullable reset. Common mistakes: mixing UntypedFormGroup into new code so types vanish midway, ignoring null on nullable controls after reset, and using an as any cast to silence the compiler when it is pointing at a real bug. When the compiler protests about a typed form, model and usage usually genuinely disagree.",
+     "Choosing nullable or nonNullable is a per-field design decision. Ask: does this field have a sensible initial value and is it always filled? Name, email, quantity, boolean choices — nonNullable. Is empty a legitimate state distinct from any value? An optional date, an unmade choice — nullable with null marking not-yet-chosen. The requiredTrue validator on an agreement checkbox, as in this stage's exercise, is a good example: agree starts false, must be true to be valid, and its type is a clean boolean without null. The link to earlier stages: validators, FormArray, and the dirty guard all work together on top of this typed model. So typed forms are not an editor cosmetic; they move a class of form bugs from runtime to compile time, where bugs are cheapest to fix.",
+     "The exercise asks you to write CheckoutContactComponent with fb.nonNullable.group: email (required, email), phone (required, minLength 9), agree (false, requiredTrue), and a summary() method returning the string `${email} / ${phone}` from the typed form.value. Notice summary needs no null checks or field-name guessing; the compiler already guards it. If you deliberately mistype a field name, the editor flags it instantly — that small experience is the heart of this stage."
+    ]
+   },
+   "example": {
+    "title": "Form bertipe nonNullable",
+    "code": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-settings',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: '<form [formGroup]=\"form\"><input formControlName=\"displayName\"></form>'\n})\nexport class SettingsComponent {\n  private readonly fb = inject(FormBuilder);\n  readonly form = this.fb.nonNullable.group({\n    displayName: ['', Validators.required],\n    newsletter: [true]\n  });\n\n  save(): void {\n    const value = this.form.value;\n    console.log(value.displayName.toUpperCase(), value.newsletter);\n  }\n}",
+    "explain": {
+     "id": "value.displayName bertipe string murni sehingga toUpperCase aman tanpa pemeriksaan null.",
+     "en": "value.displayName is a pure string, so toUpperCase is safe with no null check."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan null setelah reset pada kontrol nullable",
+     "Mencampur UntypedFormGroup di kode baru sehingga tipe hilang",
+     "Mengira typed forms memvalidasi data server, padahal hanya compile-time"
+    ],
+    "en": [
+     "Ignoring null after reset on nullable controls",
+     "Mixing UntypedFormGroup into new code so types vanish",
+     "Assuming typed forms validate server data, when they are compile-time only"
+    ]
+   },
+   "task": {
+    "id": "Tulis CheckoutContactComponent dengan fb.nonNullable.group: email (required, email), phone (required, minLength 9), agree (false, requiredTrue); method summary() mengembalikan string `${email} / ${phone}` dari form.value bertipe.",
+    "en": "Write CheckoutContactComponent with fb.nonNullable.group: email (required, email), phone (required, minLength 9), agree (false, requiredTrue); a summary() method returning the string `${email} / ${phone}` from the typed form.value."
+   },
+   "starter": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-checkout-contact',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <input formControlName=\"email\" type=\"email\">\n      <input formControlName=\"phone\">\n      <label><input formControlName=\"agree\" type=\"checkbox\"> Agree</label>\n    </form>\n  `\n})\nexport class CheckoutContactComponent {\n  private readonly fb = inject(FormBuilder);\n  // TODO: nonNullable form and summary()\n}\n",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-checkout-contact',\n  standalone: true,\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"form\">\n      <input formControlName=\"email\" type=\"email\">\n      <input formControlName=\"phone\">\n      <label><input formControlName=\"agree\" type=\"checkbox\"> Agree</label>\n    </form>\n  `\n})\nexport class CheckoutContactComponent {\n  private readonly fb = inject(FormBuilder);\n\n  readonly form = this.fb.nonNullable.group({\n    email: ['', [Validators.required, Validators.email]],\n    phone: ['', [Validators.required, Validators.minLength(9)]],\n    agree: [false, Validators.requiredTrue]\n  });\n\n  summary(): string {\n    const { email, phone } = this.form.value;\n    return `${email} / ${phone}`;\n  }\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "nonNullable group",
+      "en": "nonNullable group"
+     },
+     "kind": "contains",
+     "pattern": "this.fb.nonNullable.group({"
+    },
+    {
+     "label": {
+      "id": "validator email",
+      "en": "email validators"
+     },
+     "kind": "contains",
+     "pattern": "email: ['', [Validators.required, Validators.email]]"
+    },
+    {
+     "label": {
+      "id": "validator phone",
+      "en": "phone validators"
+     },
+     "kind": "contains",
+     "pattern": "phone: ['', [Validators.required, Validators.minLength(9)]]"
+    },
+    {
+     "label": {
+      "id": "agree requiredTrue",
+      "en": "agree requiredTrue"
+     },
+     "kind": "contains",
+     "pattern": "agree: [false, Validators.requiredTrue]"
+    },
+    {
+     "label": {
+      "id": "summary dari value bertipe",
+      "en": "summary from typed value"
+     },
+     "kind": "regex",
+     "pattern": "const \\{ email, phone \\} = this\\.form\\.value;\\s*\\n\\s*return `\\$\\{email\\} / \\$\\{phone\\}`;"
+    }
+   ],
+   "hints": {
+    "id": [
+     "fb.nonNullable.group membuat reset kembali ke nilai awal.",
+     "requiredTrue khusus checkbox persetujuan.",
+     "form.value kini bertipe, destrukturisasi aman tanpa null."
+    ],
+    "en": [
+     "fb.nonNullable.group makes reset return to initial values.",
+     "requiredTrue is made for agreement checkboxes.",
+     "form.value is now typed, so destructuring is null-safe."
+    ]
+   },
+   "versionNote": {
+    "id": "Typed forms dan nonNullable sejak Angular 14; Angular 7-13 memakai form tak bertipe.",
+    "en": "Typed forms and nonNullable since Angular 14; Angular 7-13 use untyped forms."
+   }
+  },
+  {
+   "id": 40,
+   "title": {
+    "id": "BOSS: form checkout dengan route terlindungi",
+    "en": "BOSS: checkout form with a protected route"
+   },
+   "minVersion": 15,
+   "type": "boss",
+   "xp": 250,
+   "minutes": 45,
+   "objectives": {
+    "id": [
+     "Menggabungkan reactive form, FormArray, dan validator kustom",
+     "Melindungi route checkout dengan authGuard",
+     "Mencegah keluar saat form kotor dengan canDeactivate"
+    ],
+    "en": [
+     "Combine a reactive form, FormArray, and custom validators",
+     "Protect the checkout route with authGuard",
+     "Prevent leaving with a dirty form via canDeactivate"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Boss terakhir world ini adalah halaman checkout utuh: route terlindungi login, formulir reactive bertipe dengan grup bersarang dan baris barang dinamis, validasi sinkron dan asinkron, total yang selalu benar, perlindungan dari kehilangan isian, dan submit lewat service API dengan keadaan loading dan error. Tidak ada konsep baru di sini; yang diuji adalah apakah semua stage sebelumnya dirangkai dengan kepemilikan yang benar. Checkout adalah formulir paling tidak pemaaf dalam aplikasi toko — kesalahan di sini langsung berarti pesanan hilang dan uang tidak masuk — jadi standar profesionalnya memang harus ketat.",
+     "Model formulirnya memakai fb.nonNullable.group dengan tiga bagian. Grup customer berisi name required dan email required plus email. Grup address berisi street dan city, keduanya required. Items adalah FormArray berisi satu baris awal { name required, qty min 1, price min 0 }, dan addItem() mendorong baris baru dengan pabrik baris seperti stage 38. Grup bersarang membuat form.value berbentuk object yang sama dengan payload API — { customer: {...}, address: {...}, items: [...] } — sehingga submit tidak perlu merakit ulang bentuk data dengan tangan. Tipe nonNullable menjaga nilai bersih dari null, dan validator tiap field menyatakan aturannya di model, bukan tersebar di template.",
+     "Total dihitung, bukan disimpan. Method total() menjumlahkan qty dikali price dari baris items saat dipanggil, atau diturunkan dari valueChanges menjadi signal. Total yang disimpan sebagai field terpisah dan diperbarui manual akan menyimpang begitu ada jalan perubahan yang terlupa — menghapus baris, mengisi dari patchValue, mengubah qty lewat keyboard. Total turunan tidak punya jalan untuk salah karena ia selalu membaca nilai terkini. Prinsip yang sama berlaku untuk keadaan lain: isLoggedIn diturunkan dari token, badge keranjang diturunkan dari daftar. Di aplikasi profesional, keadaan turunan dihitung, bukan disalin.",
+     "Route checkout dipasang dengan dua guard dari stage 33: canActivate authGuard memastikan hanya pengguna login yang masuk, dan canDeactivate unsavedGuard memastikan pengguna tidak kehilangan isian tanpa konfirmasi. Komponen memenuhi kontrak canLeave() dengan mengembalikan !form.dirty. Detail penentunya ada pada submit berhasil: setelah pesanan tersimpan, formulir ditandai pristine — markAsPristine atau reset — sehingga pengguna bisa pergi tanpa ditanya. Guard yang bertanya setelah pembayaran berhasil adalah bug pengalaman yang membuat pengguna ragu apakah pesanannya benar-benar terkirim. Contoh kerangka stage ini memperlihatkan pemasangan kedua guard pada route; tugasmu menghubungkannya dengan keadaan formulir yang jujur.",
+     "Submit adalah rangkaian keputusan. Pertama, bila formulir invalid, markAllAsTouched() agar semua pesan error tampil dan berhenti di sana; mengirim formulir invalid ke server hanya memindahkan penolakan ke tempat yang lebih lambat. Bila valid, set keadaan submitting true dan nonaktifkan tombol agar klik ganda tidak membuat dua pesanan — masalah idempotency yang sama seperti retry POST pembayaran pada stage 26. Kirim payload lewat service API, bukan HttpClient langsung dari komponen. Bila server menolak, misalnya stok habis, tampilkan pesan error yang jelas dan kembalikan tombol ke aktif dengan isian tetap utuh. Bila berhasil, simpan payload atau nomor pesanan, tandai formulir pristine, reset untuk pesanan berikutnya bila alurnya begitu, dan beri konfirmasi yang tidak ambigu.",
+     "Standar profesional boss ini menambahkan lapisan yang membedakan formulir latihan dari formulir produksi. Validasi asinkron memeriksa email, misalnya apakah sudah terdaftar, dengan debounce dan switchMap seperti stage 37, dan status PENDING menahan submit. Pesan error dikaitkan ke inputnya dengan aria-describedby dan aria-invalid agar pembaca layar menyampaikan masalah yang sama seperti yang terlihat mata. Tombol disabled selama submitting dan selama formulir invalid, tetapi pesan error tetap menjelaskan apa yang kurang. patchValue dipakai untuk mengisi data pelanggan yang kembali — nama dan alamat dari profil — tanpa menimpa baris barang yang sedang diisi. Setiap lapisan ini kecil; bersama-sama mereka adalah rasa percaya pengguna pada halaman pembayaran.",
+     "Kesalahan boss yang paling sering adalah gabungan kesalahan stage sebelumnya: canDeactivate tetap bertanya setelah submit sukses karena formulir masih dirty, total disimpan manual dan menyimpang saat qty berubah, submit mengirim formulir invalid karena form.valid tidak diperiksa, tombol tambah baris tanpa type button ikut men-submit, dan payload dirakit manual sampai bentuknya berbeda dari model. Hubungan ke world data layer juga menutup lingkaran: service API yang menerima submit memakai HttpClient bertipe, interceptor auth, dan penanganan error yang sudah kamu bangun. Oh ternyata, checkout profesional bukan formulir yang lebih besar, melainkan formulir yang setiap keadaannya — kotor, pending, submitting, gagal, berhasil — punya perilaku yang diputuskan dengan sadar.",
+     "Latihan boss memintamu membangun CheckoutComponent lengkap: fb.nonNullable.group dengan customer, address, dan items FormArray satu baris; addItem(); total() menjumlah qty kali price; canLeave() mengembalikan !form.dirty; submit() yang markAllAsTouched bila invalid lalu markAsPristine dan menyimpan payload; route checkout dengan canActivate authGuard dan canDeactivate unsavedGuard; ditambah validasi asinkron email, pesan error dengan aria-describedby, tombol nonaktif saat submitting, reset setelah sukses, patchValue untuk edit, dan submit lewat service API dengan penanganan error. Kerjakan dengan memeriksa tiap keadaan formulir satu per satu; bila semua keadaan punya jawaban, boss ini selesai."
+    ],
+    "en": [
+     "This world's final boss is a complete checkout page: a login-protected route, a typed reactive form with nested groups and dynamic item rows, sync and async validation, an always-correct total, protection against losing input, and submission through an API service with loading and error states. There is no new concept here; what is tested is whether every earlier stage is assembled with correct ownership. Checkout is the least forgiving form in a shop app — mistakes here mean lost orders and money that never arrives — so its professional standard must be strict.",
+     "The form model uses fb.nonNullable.group with three parts. The customer group holds name required and email required plus email. The address group holds street and city, both required. Items is a FormArray starting with one row { name required, qty min 1, price min 0 }, and addItem() pushes new rows with a row factory as in stage 38. Nested groups make form.value shaped exactly like the API payload — { customer: {...}, address: {...}, items: [...] } — so submit needs no manual data reshaping. NonNullable typing keeps values free of null, and each field's validators state their rules in the model rather than scattered through the template.",
+     "The total is computed, not stored. A total() method sums qty times price across item rows when called, or derives from valueChanges into a signal. A total stored as a separate field and updated manually drifts the moment some change path is forgotten — removing a row, filling via patchValue, editing qty by keyboard. A derived total has no way to be wrong because it always reads current values. The same principle governs other state: isLoggedIn derives from the token, the cart badge derives from the list. In professional apps, derived state is computed, not copied.",
+     "The checkout route carries both guards from stage 33: canActivate authGuard ensures only logged-in users enter, and canDeactivate unsavedGuard ensures users do not lose input without confirmation. The component fulfills the canLeave() contract by returning !form.dirty. The deciding detail sits in successful submit: after the order is saved, mark the form pristine — markAsPristine or reset — so the user can leave without being asked. A guard interrogating after successful payment is an experience bug that makes users doubt whether their order truly went through. This stage's skeleton example shows both guards attached to the route; your job connects them to honest form state.",
+     "Submit is a chain of decisions. First, if the form is invalid, markAllAsTouched() so every error message appears, and stop there; sending an invalid form to the server only moves rejection somewhere slower. If valid, set a submitting state true and disable the button so a double click cannot create two orders — the same idempotency concern as retrying a payment POST in stage 26. Send the payload through an API service, not HttpClient directly from the component. If the server refuses, say stock ran out, show a clear error message and re-enable the button with input intact. If it succeeds, store the payload or order number, mark the form pristine, reset for the next order if the flow calls for it, and give unambiguous confirmation.",
+     "The boss's professional standard adds the layer separating an exercise form from a production one. Async validation checks the email, for example whether it is already registered, with debounce and switchMap as in stage 37, and PENDING status holds submit. Error messages connect to their inputs with aria-describedby and aria-invalid so screen readers convey the same problem eyes see. The button is disabled while submitting and while the form is invalid, yet error messages still explain what is missing. patchValue fills returning-customer data — name and address from the profile — without overwriting item rows being entered. Each layer is small; together they are the user's trust in the payment page.",
+     "The most frequent boss mistakes combine earlier stages' errors: canDeactivate still asking after successful submit because the form stays dirty, a manually stored total drifting when qty changes, submit sending an invalid form because form.valid is never checked, an add-row button without type button also submitting, and a hand-assembled payload whose shape differs from the model. The link to the data-layer world closes the circle too: the API service receiving the submit uses typed HttpClient, the auth interceptor, and the error handling you already built. So a professional checkout is not a bigger form but a form whose every state — dirty, pending, submitting, failed, succeeded — has deliberately decided behavior.",
+     "The boss exercise asks you to build the complete CheckoutComponent: an fb.nonNullable.group with customer, address, and a one-row items FormArray; addItem(); total() summing qty times price; canLeave() returning !form.dirty; submit() marking all touched when invalid, then markAsPristine and storing the payload; the checkout route with canActivate authGuard and canDeactivate unsavedGuard; plus async email validation, errors with aria-describedby, a disabled button while submitting, reset after success, patchValue for editing, and submit through an API service with error handling. Work by checking each form state one by one; when every state has an answer, this boss is done."
+    ]
+   },
+   "example": {
+    "title": "Kerangka checkout",
+    "code": "import { Routes } from '@angular/router';\nimport { authGuard, unsavedGuard } from './guards';\nimport { CheckoutComponent } from './checkout.component';\n\nexport const routes: Routes = [\n  {\n    path: 'checkout',\n    component: CheckoutComponent,\n    canActivate: [authGuard],\n    canDeactivate: [unsavedGuard]\n  }\n];",
+    "explain": {
+     "id": "Route checkout dilindungi dua arah: masuk butuh login, keluar dengan form kotor butuh konfirmasi.",
+     "en": "The checkout route is protected both ways: entering needs login, leaving with a dirty form needs confirmation."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "canDeactivate tetap bertanya setelah submit sukses karena form masih dirty",
+     "Total disimpan manual dan tidak sinkron saat qty berubah",
+     "Submit mengirim form invalid karena tidak memeriksa form.valid"
+    ],
+    "en": [
+     "canDeactivate still asking after successful submit because the form stays dirty",
+     "The total stored manually and drifting when qty changes",
+     "Submit sending an invalid form because form.valid is never checked"
+    ]
+   },
+   "task": {
+    "id": "Bangun CheckoutComponent: fb.nonNullable.group dengan customer { name required, email required+email }, address { street required, city required }, items FormArray satu baris { name required, qty min 1, price min 0 }, method addItem(), total() menjumlah qty*price, canLeave() mengembalikan !form.dirty, submit() markAllAsTouched bila invalid lalu markAsPristine dan menyimpan payload; pasang route checkout dengan canActivate authGuard dan canDeactivate unsavedGuard. Wajib standar profesional: reactive form, validasi sinkron + asinkron cek email, pesan error jelas dengan aria-describedby, tombol disabled saat submitting/loading, reset setelah sukses, patchValue untuk edit data, dan submit lewat service API dengan penanganan error.",
+    "en": "Build CheckoutComponent: an fb.nonNullable.group with customer { name required, email required+email }, address { street required, city required }, an items FormArray with one { name required, qty min 1, price min 0 } row, addItem(), total() summing qty*price, canLeave() returning !form.dirty, submit() marking all touched when invalid then markAsPristine and storing the payload; attach the checkout route with canActivate authGuard and canDeactivate unsavedGuard. Professional standard required: reactive form, sync + async email validation, clear errors with aria-describedby, disabled button while submitting/loading, reset after success, patchValue for editing, and submit through an API service with error handling."
+   },
+   "starter": "import { Component } from '@angular/core';\nimport { FormBuilder } from '@angular/forms';\n\n@Component({ selector: 'app-checkout', template: `<form><!-- TODO: professional checkout form --></form>` })\nexport class CheckoutComponent {\n  // TODO: reactive form with sync + async validation, aria-describedby errors,\n  // disabled/loading submit, reset, patchValue edit, API service submit with error handling\n  form: any;\n  submit(): void { /* TODO */ }\n}",
+   "solution": "import { Component, inject } from '@angular/core';\nimport { FormBuilder, Validators, AsyncValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';\nimport { Observable, map, catchError, of, finalize } from 'rxjs';\nimport { CheckoutService } from './checkout.service';\n\nexport function emailTakenValidator(api: CheckoutService): AsyncValidatorFn {\n  return (control: AbstractControl): Observable<ValidationErrors | null> =>\n    api.checkEmail(control.value).pipe(\n      map(taken => (taken ? { emailTaken: true } : null)),\n      catchError(() => of(null))\n    );\n}\n\n@Component({\n  selector: 'app-checkout',\n  template: `\n    <form [formGroup]=\"form\" (ngSubmit)=\"submit()\" novalidate>\n      <label for=\"email\">Email</label>\n      <input id=\"email\" type=\"email\" formControlName=\"email\" aria-describedby=\"email-error\" />\n      <p id=\"email-error\" role=\"alert\" *ngIf=\"showError('email')\">\n        {{ form.controls.email.hasError('emailTaken') ? 'Email already used' : 'Enter a valid email' }}\n      </p>\n      <label for=\"address\">Address</label>\n      <input id=\"address\" formControlName=\"address\" aria-describedby=\"address-error\" />\n      <p id=\"address-error\" role=\"alert\" *ngIf=\"showError('address')\">Address is required</p>\n      <p role=\"alert\" *ngIf=\"submitError\">{{ submitError }}</p>\n      <button type=\"submit\" [disabled]=\"form.invalid || submitting\">\n        {{ submitting ? 'Sending...' : 'Pay now' }}\n      </button>\n      <button type=\"button\" (click)=\"reset()\" [disabled]=\"submitting\">Reset</button>\n    </form>`\n})\nexport class CheckoutComponent {\n  private fb = inject(FormBuilder);\n  private api = inject(CheckoutService);\n  submitting = false;\n  submitError = '';\n  form = this.fb.group({\n    email: ['', [Validators.required, Validators.email], [emailTakenValidator(this.api)]],\n    address: ['', [Validators.required, Validators.minLength(10)]]\n  });\n\n  editExisting(order: { email: string; address: string }): void {\n    this.form.patchValue(order);\n  }\n  showError(name: 'email' | 'address'): boolean {\n    const c = this.form.controls[name];\n    return c.invalid && (c.touched || c.dirty);\n  }\n  reset(): void { this.form.reset(); this.submitError = ''; }\n  submit(): void {\n    if (this.form.invalid) { this.form.markAllAsTouched(); return; }\n    this.submitting = true; this.submitError = '';\n    this.api.submitOrder(this.form.getRawValue()).pipe(\n      finalize(() => (this.submitting = false))\n    ).subscribe({\n      next: () => this.reset(),\n      error: () => (this.submitError = 'Payment failed. Your input is kept, please retry.')\n    });\n  }\n}",
+   "checks": [
+    {
+     "label": {
+      "id": "Ada reactive form dengan FormBuilder",
+      "en": "Reactive form with FormBuilder"
+     },
+     "kind": "contains",
+     "pattern": "fb.group"
+    },
+    {
+     "label": {
+      "id": "Validasi email sinkron ada",
+      "en": "Sync email validation exists"
+     },
+     "kind": "contains",
+     "pattern": "Validators.email"
+    },
+    {
+     "label": {
+      "id": "Validator asinkron emailTaken ada",
+      "en": "Async emailTaken validator exists"
+     },
+     "kind": "contains",
+     "pattern": "emailTaken"
+    },
+    {
+     "label": {
+      "id": "Pesan error terhubung aria-describedby",
+      "en": "Errors linked with aria-describedby"
+     },
+     "kind": "contains",
+     "pattern": "aria-describedby"
+    },
+    {
+     "label": {
+      "id": "Tombol disabled saat submitting",
+      "en": "Button disabled while submitting"
+     },
+     "kind": "regex",
+     "pattern": "disabled.*submitting"
+    },
+    {
+     "label": {
+      "id": "Reset dan patchValue untuk edit ada",
+      "en": "Reset and patchValue for editing exist"
+     },
+     "kind": "regex",
+     "pattern": "patchValue"
+    },
+    {
+     "label": {
+      "id": "Submit lewat service API dengan error handling",
+      "en": "Submit via API service with error handling"
+     },
+     "kind": "regex",
+     "pattern": "submitOrder"
+    },
+    {
+     "label": {
+      "id": "Form invalid ditandai markAllAsTouched",
+      "en": "Invalid form marks all as touched"
+     },
+     "kind": "contains",
+     "pattern": "markAllAsTouched"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Grup bersarang dibuat dengan fb.nonNullable.group di dalam group.",
+     "total() dihitung dari items.value, bukan disimpan terpisah.",
+     "markAsPristine setelah submit agar guard keluar tidak bertanya."
+    ],
+    "en": [
+     "Nested groups use fb.nonNullable.group inside the group.",
+     "total() is computed from items.value, not stored separately.",
+     "markAsPristine after submit so the leave guard stays quiet."
+    ]
+   },
+   "versionNote": {
+    "id": "Typed nonNullable forms sejak Angular 14, functional guard sejak 14/15; pola dasarnya berlaku Angular 7-21.",
+    "en": "Typed nonNullable forms since Angular 14, functional guards since 14/15; the underlying patterns apply to Angular 7-21."
+   }
+  }
+ ]
+}

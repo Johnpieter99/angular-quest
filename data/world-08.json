@@ -1,0 +1,1277 @@
+{
+ "world": {
+  "id": 8,
+  "title": {
+   "id": "Testing dan Kualitas",
+   "en": "Testing and Quality"
+  },
+  "description": {
+   "id": "Bangun kepercayaan dengan TestBed, spy, HttpTestingController, fakeAsync, harness CDK, Playwright, strict TypeScript/ESLint, aksesibilitas, dan coverage bermakna.",
+   "en": "Build confidence with TestBed, spies, HttpTestingController, fakeAsync, CDK harnesses, Playwright, strict TypeScript/ESLint, accessibility, and meaningful coverage."
+  }
+ },
+ "stages": [
+  {
+   "id": 71,
+   "title": {
+    "id": "Unit Test Komponen dengan TestBed",
+    "en": "TestBed Component Unit Tests"
+   },
+   "minVersion": "14",
+   "type": "fix",
+   "xp": 130,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Mengonfigurasi TestBed untuk komponen standalone",
+     "Mengatur input dengan componentRef.setInput",
+     "Menegaskan DOM yang dirender setelah detectChanges()"
+    ],
+    "en": [
+     "Configure TestBed for a standalone component",
+     "Set inputs with componentRef.setInput",
+     "Assert rendered DOM after detectChanges()"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Bayangkan lencana mungil bertuliskan Baru di pojok kartu produk. Kamu ingin bukti otomatis bahwa tulisan itu sungguh muncul, bukan sekadar percaya pada template. Di sinilah TestBed berperan sebagai panggung kecil: configureTestingModule menerima komponen standalone lewat imports, lalu createComponent menyerahkan fixture yang memegang instance beserta elemen DOM-nya. Karena lencana menerima label dari luar, panggil fixture.componentRef.setInput('label', 'Baru'). Sesudah itu fixture.detectChanges() menyuruh Angular menggambar ulang tampilan, sehingga teks yang kamu periksa adalah hasil render sungguhan, bukan sisa keadaan awal yang masih kosong.",
+     "Urutan geraknya mirip menyalakan lampu sebelum memotret ruangan. Pertama siapkan modul pengujian, kedua buat komponennya, ketiga isi input, keempat jalankan deteksi perubahan, barulah kelima baca heading atau tombol dari nativeElement. Kalau label diganti menjadi Promo, ulangi setInput dan detectChanges, lalu pastikan tulisan lama hilang. Pola bolak-balik seperti ini menangkap bug ketika input berubah tetapi layar diam saja. Untuk klik, picu event pada elemennya, jalankan lagi deteksi perubahan, kemudian periksa output atau teks baru. Nama test sebaiknya menyebut perilaku, misalnya menampilkan label yang diberikan, supaya kegagalan langsung terbaca maksudnya.",
+     "Kesalahan pemula biasanya tiga macam. Komponen standalone dimasukkan ke declarations padahal tempatnya imports, assertion dilakukan sebelum render sehingga DOM masih kosong, atau test mengintip field privat yang besok bisa diganti namanya. Lebih sehat memeriksa apa yang dilihat pengguna: tulisan, keadaan disabled, dan respons sesudah klik. Bila komponen butuh service, sediakan pengganti sederhana lewat providers agar panggung tetap ringan. Satu fixture untuk satu skenario juga mencegah sisa state bocor ke skenario berikutnya. Dengan kebiasaan itu, test komponen terasa seperti memeriksa etalase dari luar, cepat, jelas, dan tidak ikut rapuh setiap kali susunan rak di dalam diubah.",
+     "Cara kerja TestBed bisa diikuti sebagai panggung kecil yang kamu bangun sendiri. Pertama, TestBed.configureTestingModule({ imports: [Greeting] }) mendaftarkan komponen standalone beserta provider yang ia butuhkan, mirip modul aplikasi mini khusus test. Kedua, compileComponents() menyiapkan template dan gaya, dan karena prosesnya async, test biasanya ditulis async dan di-await. Ketiga, TestBed.createComponent(Greeting) membuat fixture, yaitu pegangan yang berisi componentInstance untuk logika dan nativeElement untuk DOM hasil render. Keempat, fixture.componentRef.setInput('name', 'Ada') mengisi input lewat jalur resmi yang sama dengan binding induk, termasuk memicu computed yang bergantung padanya. Kelima, fixture.detectChanges() menjalankan change detection secara manual, karena di test tidak ada Zone atau jadwal otomatis yang melakukannya untukmu. Terakhir, assertion memeriksa DOM, misalnya expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Hello, Ada').",
+     "Contoh profesionalnya menjaga test tetap berperilaku, bukan mengintip isi perut. Test yang baik bertanya apa yang dilihat pengguna: apakah sapaan memuat nama, apakah tombol nonaktif saat loading, apakah pesan kosong muncul saat daftar kosong. Test yang rapuh bertanya bagaimana komponen menyimpannya: apakah field privat bernilai sekian, apakah method internal terpanggil. Untuk komponen dengan dependensi, sediakan pengganti lewat providers, misalnya { provide: UserService, useValue: fakeUserService }, supaya test komponen tidak ikut menguji jaringan. Bila komponen memakai input signal, setInput adalah cara yang benar; menetapkan fixture.componentInstance.name secara langsung akan gagal atau mengabaikan mekanisme signal. Dan panggil detectChanges setelah setiap perubahan input yang ingin kamu lihat akibatnya, bukan sekali di awal lalu berharap.",
+     "Kapan TestBed cocok dan kapan berlebihan? Cocok untuk perilaku render, binding template, interaksi klik dan ketik, serta integrasi komponen dengan service pengganti. Berlebihan untuk logika murni seperti fungsi format harga; itu cukup diuji sebagai fungsi biasa tanpa panggung. Juga jangan memakai TestBed untuk membuktikan hal yang sebenarnya milik lapisan lain, misalnya kontrak HTTP atau alur pembayaran utuh; stage 73 dan 76 menangani itu. Perhatikan batas versinya: komponen standalone masuk lewat imports sejak Angular 14, setInput hadir di 14.2, dan runner bawaan bergeser dari Karma/Jasmine ke Vitest pada generasi Angular yang lebih baru, tetapi API TestBed yang kamu pakai di sini tetap sama. Tulis test terhadap perilaku, maka pergantian runner tidak menyakitkan.",
+     "Kesalahan lanjutan: assertion sebelum detectChanges sehingga DOM masih kosong dan test gagal misterius, atau sebaliknya detectChanges sekali lalu mengubah input dan mengassert tanpa detectChanges lagi. Kesalahan lain adalah querySelector dengan kelas CSS rapuh yang berubah saat desainer mengganti gaya; pilih elemen berdasarkan peran dan teks yang dilihat pengguna, atau harness pada stage 75 untuk komponen yang dipakai ulang. Hubungannya: TestBed adalah panggung, spy pada stage berikut adalah aktor pengganti, HttpTestingController adalah server pura-pura, dan Playwright adalah teater sungguhannya. Oh ternyata unit test komponen yang baik adalah janji kecil tentang apa yang dilihat pengguna, bukan foto rontgen isi class. Latihan greeting.spec memintamu membuktikan janji itu: imports, setInput, detectChanges, lalu assertion pada heading."
+    ],
+    "en": [
+     "Picture a tiny badge reading New in the corner of a product card. You want automated proof that those letters truly appear instead of trusting the template blindly. TestBed builds a miniature stage for that check: configureTestingModule receives the standalone component through imports, and createComponent hands back a fixture holding both the instance and its DOM element. Since the badge receives its label from outside, call fixture.componentRef.setInput('label', 'New'). Next, fixture.detectChanges() tells Angular to paint the view, so whatever text you inspect came from an actual render rather than an empty initial state.",
+     "The choreography resembles switching on a lamp before photographing a room. Prepare the testing module, create the component, feed the input, run change detection, and only then read a heading or button from nativeElement. Swap the label to Sale, repeat setInput plus detectChanges, and confirm the old wording vanished. That back-and-forth catches defects where inputs move while the screen stays frozen. For clicks, dispatch the event on the element, detect changes again, and examine the emitted value or fresh text. Name each case after behaviour, such as shows the supplied label, so a failure explains itself immediately.",
+     "Beginners usually stumble in three places. A standalone component lands in declarations instead of imports, an assertion runs before rendering while the DOM is still blank, or a spec peeks at private fields whose names may change tomorrow. Checking what a visitor sees is healthier: wording, disabled state, and the response following a click. When a dependency is required, supply a lightweight substitute through providers and keep the stage lean. A fresh fixture per scenario also stops leftover state leaking sideways. Treated this way, component specs inspect the shop window from outside, staying quick and readable without breaking whenever shelves inside get rearranged.",
+     "TestBed is a small stage you build yourself. configureTestingModule({ imports: [Greeting] }) registers the standalone component and its providers, like a miniature app module. compileComponents() prepares template and styles, hence async tests that await it. createComponent returns a fixture holding componentInstance for logic and nativeElement for rendered DOM. fixture.componentRef.setInput('name', 'Ada') fills the input through the same official path as a parent binding, waking dependent computed signals. fixture.detectChanges() runs change detection manually, because no scheduler does it for you in tests. Finally the assertion inspects the DOM: expect the heading text to contain 'Hello, Ada'.",
+     "Professional specs assert behaviour, not innards: does the greeting show the name, is the button disabled while loading, does the empty message appear for an empty list? Fragile specs ask how the component stores things internally. Replace dependencies through providers, for example { provide: UserService, useValue: fakeUserService }, so a component test never touches the network. With signal inputs, setInput is the correct door; assigning the instance field directly bypasses or breaks the signal mechanism. Call detectChanges after every input change whose effect you want to see.",
+     "Use TestBed for rendering, bindings, clicks, typing, and component-plus-fake-service integration. It is overkill for pure logic like a price formatter, which deserves a plain function test, and it is the wrong layer for HTTP contracts or full payment flows — stages 73 and 76 own those. Version-wise, standalone components enter via imports since Angular 14, setInput arrived in 14.2, and the default runner shifted from Karma/Jasmine toward Vitest in newer Angular generations, while the TestBed APIs used here stay the same. Oh, it turns out a good component test is a small promise about what the user sees, not an X-ray of the class. The greeting.spec exercise proves that promise end to end."
+    ]
+   },
+   "example": {
+    "title": "Minimal component spec",
+    "code": "import { TestBed } from '@angular/core/testing';\nimport { Badge } from './badge';\n\ndescribe('Badge', () => {\n  it('renders its label', async () => {\n    await TestBed.configureTestingModule({ imports: [Badge] }).compileComponents();\n    const fixture = TestBed.createComponent(Badge);\n    fixture.componentRef.setInput('label', 'New');\n    fixture.detectChanges();\n    expect(fixture.nativeElement.textContent).toContain('New');\n  });\n});",
+    "explain": {
+     "id": "Komponen standalone masuk ke imports; setInput plus detectChanges merender sebelum assertion.",
+     "en": "Standalone components go in imports; setInput plus detectChanges renders before asserting."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Meletakkan komponen standalone di declarations alih-alih imports",
+     "Assertion sebelum detectChanges()",
+     "Mengquery field privat alih-alih output yang dirender"
+    ],
+    "en": [
+     "Putting standalone components in declarations instead of imports",
+     "Asserting before detectChanges()",
+     "Querying private fields instead of rendered output"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki greeting.spec: import Greeting di imports TestBed, setInput('name', 'Ada'), detectChanges, harapkan heading berisi 'Hello, Ada'. Hapus pemakaian declarations.",
+    "en": "Fix greeting.spec: import Greeting in TestBed imports, setInput('name', 'Ada'), detectChanges, expect heading to contain 'Hello, Ada'. Remove the declarations usage."
+   },
+   "starter": "import { TestBed } from '@angular/core/testing';\nimport { Greeting } from './greeting';\n\ndescribe('Greeting', () => {\n  it('greets by name', async () => {\n    await TestBed.configureTestingModule({ declarations: [Greeting] }).compileComponents();\n    const fixture = TestBed.createComponent(Greeting);\n    expect(fixture.nativeElement.textContent).toContain('Hello, Ada');\n  });\n});",
+   "solution": "import { TestBed } from '@angular/core/testing';\nimport { Greeting } from './greeting';\n\ndescribe('Greeting', () => {\n  it('greets by name', async () => {\n    await TestBed.configureTestingModule({ imports: [Greeting] }).compileComponents();\n    const fixture = TestBed.createComponent(Greeting);\n    fixture.componentRef.setInput('name', 'Ada');\n    fixture.detectChanges();\n    const heading = fixture.nativeElement.querySelector('h1') as HTMLElement;\n    expect(heading.textContent).toContain('Hello, Ada');\n  });\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "imports standalone",
+      "en": "Standalone in imports"
+     },
+     "kind": "contains",
+     "pattern": "imports: [Greeting]"
+    },
+    {
+     "label": {
+      "id": "setInput name",
+      "en": "setInput name"
+     },
+     "kind": "contains",
+     "pattern": "setInput('name', 'Ada')"
+    },
+    {
+     "label": {
+      "id": "detectChanges sebelum assert",
+      "en": "detectChanges before assert"
+     },
+     "kind": "contains",
+     "pattern": "fixture.detectChanges()"
+    },
+    {
+     "label": {
+      "id": "Assert heading",
+      "en": "Heading assertion"
+     },
+     "kind": "contains",
+     "pattern": "heading.textContent"
+    },
+    {
+     "label": {
+      "id": "Tidak ada declarations",
+      "en": "No declarations"
+     },
+     "kind": "notContains",
+     "pattern": "declarations"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Komponen standalone di-import, bukan dideklarasikan.",
+     "componentRef.setInput bekerja juga untuk input signal.",
+     "detectChanges merender template sebelum Anda menegaskan."
+    ],
+    "en": [
+     "Standalone components are imported, not declared.",
+     "componentRef.setInput works for signal inputs too.",
+     "detectChanges renders the template before you assert."
+    ]
+   },
+   "versionNote": {
+    "id": "TestBed sudah lama ada, tetapi imports standalone di test butuh Angular 14+; setInput hadir di 14.2. Angular yang lebih baru (21+) default ke Vitest alih-alih Karma/Jasmine, sementara API TestBed tetap sama.",
+    "en": "TestBed is ancient, but standalone imports in tests need Angular 14+; setInput arrived in 14.2. Newer Angular (21+) defaults to Vitest instead of Karma/Jasmine, while TestBed APIs stay the same."
+   }
+  },
+  {
+   "id": 72,
+   "title": {
+    "id": "Test Service dengan Spy",
+    "en": "Service Tests with Spies"
+   },
+   "minVersion": "14",
+   "type": "complete",
+   "xp": 130,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Membuat spy bertipe untuk dependensi service",
+     "Menyediakan double dengan useValue",
+     "Menegaskan hasil dan interaksi kunci"
+    ],
+    "en": [
+     "Create typed spies for service dependencies",
+     "Provide doubles with useValue",
+     "Assert outcomes and key interactions"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Di kasir kedai kopi, total belanja bergantung pada daftar harga dan catatan transaksi. Menguji CheckoutService tidak perlu membuka database harga sungguhan; cukup pasang pemeran pengganti yang jawabannya kamu atur sendiri. Spy adalah pemeran itu: ia berpura-pura menjadi PricingApi, mengembalikan 25000 setiap getPrice dipanggil, sekaligus mengingat panggilan tersebut. Logger pun diganti spy agar kamu bisa memastikan pesan total:50000 tercatat. Keduanya diserahkan ke TestBed lewat providers berbentuk provide dan useValue, jadi service asli tetap bekerja, hanya tetangganya yang dibuat jinak dan dapat ditebak.",
+     "Setelah panggung siap, ambil service memakai TestBed.inject, lalu jalankan totalFor(2). Harapan utamanya sederhana: hasilnya 50000. Sesudah itu barulah periksa interaksi penting, misalnya logger.info menerima string yang tepat. Urutan ini penting karena hasil akhir adalah janji kepada pengguna, sedangkan panggilan internal hanya pendukung. Di Jasmine, jasmine.createSpyObj membuat spy bertipe dan and.returnValue menentukan jawaban; di Vitest, vi.fn atau vi.spyOn memainkan peran serupa. Apa pun runner-nya, stub yang belum diisi akan mengembalikan undefined, lalu perhitungan berubah menjadi NaN dan pesan gagalnya membingungkan.",
+     "Jangan mengganti semua benda dengan spy sampai test hanya membuktikan bahwa mock dipanggil. Kalau logika diskon murni dan murah, biarkan ia asli; palsukan batas yang lambat, acak, atau punya efek samping seperti jaringan dan jam. Hindari pula menegaskan jumlah panggilan yang tidak berarti, sebab refactor kecil bisa memecah satu panggilan menjadi dua tanpa mengubah perilaku. Spy paling berguna pada dua pertanyaan: apakah kolaborator menerima perintah yang benar, dan apakah service bereaksi tepat ketika kolaborator menjawab aneh, misalnya harga nol atau error. Dengan batas itu, test service tetap tajam tanpa berubah menjadi cermin implementasi.",
+     "Cara kerja spy bisa dipahami sebagai pemeran pengganti yang mencatat. Pertama, kamu membuat objek palsu dengan method yang perilakunya kamu tentukan, misalnya pricing = jasmine.createSpyObj('PricingService', ['getPrice']) lalu pricing.getPrice.and.returnValue(25000). Kedua, kamu mendaftarkannya di TestBed dengan { provide: PricingService, useValue: pricing }, sehingga saat CheckoutService meminta PricingService lewat dependency injection, ia menerima pemeran pengganti itu tanpa tahu bedanya. Ketiga, kamu menjalankan perilaku yang diuji, const total = service.totalFor(2). Keempat, kamu mengassert dua hal berbeda: hasil, expect(total).toBe(50000), dan interaksi, expect(logger.info).toHaveBeenCalledWith('total:50000'). Hasil membuktikan logika benar, interaksi membuktikan kewajiban samping seperti pencatatan benar-benar dilakukan.",
+     "Contoh profesionalnya memilih apa yang diganti dan apa yang dibiarkan asli. Ganti yang lambat, tidak menentu, atau punya efek keluar: HTTP, jam sistem, generator acak, logger, penyimpanan. Biarkan asli yang murah dan murni: fungsi diskon, format angka, validasi sederhana. Bila semua diganti, test hanya membuktikan bahwa mock-mu saling memanggil sesuai naskah yang kamu tulis sendiri, dan bug logika sungguhan lolos. Di Vitest, padanannya adalah vi.fn() dan vi.spyOn, dengan pemasangan provide/useValue yang sama persis; yang berubah hanya nama pembuat spynya. Perhatikan juga spyOn pada method objek asli berguna bila kamu ingin perilaku asli tetap jalan sambil mencatat panggilan, sedangkan createSpyObj mengganti seluruh objek.",
+     "Kapan spy cocok dan kapan tidak? Cocok untuk mengisolasi unit yang diuji dari tetangganya, memaksa jalur error yang sulit terjadi alami, misalnya getPrice melempar error, dan memverifikasi kewajiban seperti audit log. Tidak cocok untuk menggantikan logika yang justru sedang kamu uji; bila CheckoutService menghitung diskon, jangan spy perhitungan diskonnya lalu mengassert hasil spy. Juga waspadai assertion interaksi yang terlalu rinci, misalnya memeriksa urutan panggilan internal yang tidak penting bagi pengguna; test seperti itu pecah setiap refactor walau perilaku tidak berubah. Assert hasil sedapat mungkin, assert interaksi hanya untuk kewajiban yang memang bagian dari kontrak.",
+     "Kesalahan lanjutan: lupa mengatur return value sehingga spy mengembalikan undefined dan kegagalan muncul jauh dari penyebabnya sebagai error membaca properti undefined. Kesalahan lain adalah spy yang dibuat sekali dan dipakai bersama antar test sehingga catatan panggilan bocor; buat spy segar di beforeEach. Hubungannya dengan stage sekitar: TestBed menyediakan panggung dan dependency injection, spy mengisi peran tetangga, HttpTestingController adalah spy khusus untuk HTTP, dan harness adalah cara mengklik tanpa rapuh. Oh ternyata spy yang baik bukan menipu test, melainkan mengendalikan dunia di sekitar unit supaya satu perilaku bisa dibuktikan dengan bersih. Latihan checkout.spec memintamu memasang pricing dan logger sebagai pengganti, lalu membuktikan total dan catatan log-nya.",
+     "Satu kebiasaan kecil yang membedakan test profesional: beri nama test sebagai kalimat perilaku, misalnya totalFor mengalikan harga dengan jumlah dan mencatat totalnya, supaya kegagalan langsung bercerita tanpa membuka isi test."
+    ],
+    "en": [
+     "At a coffee-shop till, the bill depends on a price list and a transaction log. Testing CheckoutService should not require opening a real pricing database; stand-ins with answers you control are enough. A spy plays that role: it impersonates PricingApi, returns 25000 whenever getPrice is invoked, and remembers the invocation. Logger gets a spy too, letting you confirm that total:50000 was recorded. Both doubles enter TestBed through providers using provide plus useValue, so the genuine service still runs while its neighbours become tame and predictable.",
+     "Once the set is ready, fetch the service with TestBed.inject and run totalFor(2). The headline expectation is plain: the result equals 50000. Only afterwards inspect meaningful interactions, such as logger.info receiving exactly the right string. That ordering matters because the final number is the promise made to shoppers, whereas internal calls merely support it. Under Jasmine, jasmine.createSpyObj builds a typed spy and and.returnValue fixes its answer; under Vitest, vi.fn or vi.spyOn fills a similar role. Either way, an unstubbed method yields undefined, arithmetic turns into NaN, and the failure message becomes needlessly cryptic.",
+     "Resist replacing everything with spies until a spec merely proves mocks were called. Cheap pure discount logic can stay real; fake the slow, random, or side-effecting edges such as networks and clocks. Also avoid asserting meaningless call counts, because a harmless refactor may split one invocation into two without altering behaviour. Spies earn their keep on two questions: did a collaborator receive the correct instruction, and does the service react properly when that collaborator answers strangely, perhaps with zero price or an error. Within those bounds, service specs stay sharp instead of mirroring implementation details.",
+     "A spy is an understudy who takes notes. Create the fake with behaviour you dictate: pricing = jasmine.createSpyObj('PricingService', ['getPrice']), then pricing.getPrice.and.returnValue(25000). Register it via { provide: PricingService, useValue: pricing } so dependency injection hands CheckoutService the understudy without it knowing. Run the behaviour, const total = service.totalFor(2), then assert two different things: the result, expect(total).toBe(50000), and the interaction, expect(logger.info).toHaveBeenCalledWith('total:50000'). Results prove logic; interactions prove side obligations like logging actually happened.",
+     "Professionally, choose what to replace: the slow, the nondeterministic, the outward-facing — HTTP, clocks, randomness, loggers, storage. Leave cheap pure logic real: discount functions, number formatting, simple validation. Replace everything and the spec merely proves your mocks call each other as scripted while real bugs slip through. In Vitest the equivalents are vi.fn() and vi.spyOn with identical provide/useValue wiring. spyOn keeps original behaviour while recording calls; createSpyObj replaces the whole object.",
+     "Use spies to isolate the unit, force error paths that rarely occur naturally, and verify contractual obligations like audit logs. Never spy away the very logic under test, and avoid over-detailed interaction assertions — internal call order nobody promised — that shatter on every refactor. Assert results where possible, interactions only where the contract demands. Forgetting a return value makes the spy yield undefined and the failure surfaces far from its cause; sharing one spy across specs leaks call history, so build fresh spies in beforeEach. Oh, it turns out a good spy does not deceive the test — it controls the world around the unit so one behaviour can be proven cleanly. The checkout.spec exercise wires pricing and logger exactly that way."
+    ]
+   },
+   "example": {
+    "title": "Spying on a logger",
+    "code": "const logger = jasmine.createSpyObj('Logger', ['info']);\nawait TestBed.configureTestingModule({\n  providers: [{ provide: Logger, useValue: logger }],\n}).compileComponents();\n// after acting:\nexpect(logger.info).toHaveBeenCalledWith('order-1');",
+    "explain": {
+     "id": "Spy mencatat panggilan dan menggantikan logger asli sepenuhnya.",
+     "en": "The spy records calls and replaces the real logger entirely."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memock class yang sedang diuji itu sendiri",
+     "Lupa men-stub nilai kembalian (undefined bocor masuk)",
+     "Hanya menegaskan jumlah panggilan, tidak pernah hasil"
+    ],
+    "en": [
+     "Mocking the class under test itself",
+     "Forgetting to stub return values (undefined leaks in)",
+     "Asserting only call counts, never results"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi checkout.spec: buat spy pricing dengan getPrice mengembalikan 25000, spy logger, sediakan keduanya, inject CheckoutService, harapkan totalFor(2) adalah 50000 dan logger.info dipanggil dengan 'total:50000'.",
+    "en": "Complete checkout.spec: create pricing spy with getPrice returning 25000, logger spy, provide both, inject CheckoutService, expect totalFor(2) to be 50000 and logger.info called with 'total:50000'."
+   },
+   "starter": "import { TestBed } from '@angular/core/testing';\nimport { CheckoutService, Logger, PricingApi } from './checkout';\n\ndescribe('CheckoutService', () => {\n  it('computes totals', () => {\n    // TODO: spies, providers, assertions\n  });\n});",
+   "solution": "import { TestBed } from '@angular/core/testing';\nimport { CheckoutService, Logger, PricingApi } from './checkout';\n\ndescribe('CheckoutService', () => {\n  it('computes totals and logs them', () => {\n    const pricing = jasmine.createSpyObj<PricingApi>('PricingApi', ['getPrice']);\n    pricing.getPrice.and.returnValue(25000);\n    const logger = jasmine.createSpyObj<Logger>('Logger', ['info']);\n\n    TestBed.configureTestingModule({\n      providers: [\n        CheckoutService,\n        { provide: PricingApi, useValue: pricing },\n        { provide: Logger, useValue: logger },\n      ],\n    });\n\n    const service = TestBed.inject(CheckoutService);\n    expect(service.totalFor(2)).toBe(50000);\n    expect(pricing.getPrice).toHaveBeenCalled();\n    expect(logger.info).toHaveBeenCalledWith('total:50000');\n  });\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "Spy pricing",
+      "en": "Pricing spy"
+     },
+     "kind": "contains",
+     "pattern": "createSpyObj<PricingApi>"
+    },
+    {
+     "label": {
+      "id": "Stub getPrice",
+      "en": "getPrice stubbed"
+     },
+     "kind": "contains",
+     "pattern": "pricing.getPrice.and.returnValue(25000)"
+    },
+    {
+     "label": {
+      "id": "Provider useValue",
+      "en": "useValue providers"
+     },
+     "kind": "contains",
+     "pattern": "{ provide: PricingApi, useValue: pricing }"
+    },
+    {
+     "label": {
+      "id": "Assert total",
+      "en": "Total assertion"
+     },
+     "kind": "contains",
+     "pattern": "expect(service.totalFor(2)).toBe(50000)"
+    },
+    {
+     "label": {
+      "id": "Assert logger",
+      "en": "Logger assertion"
+     },
+     "kind": "contains",
+     "pattern": "toHaveBeenCalledWith('total:50000')"
+    }
+   ],
+   "hints": {
+    "id": [
+     "createSpyObj mendaftar method yang akan difake.",
+     "and.returnValue mengendalikan apa yang dikembalikan spy.",
+     "TestBed.inject mengambil service dengan double Anda terpasang."
+    ],
+    "en": [
+     "createSpyObj lists the methods to fake.",
+     "and.returnValue controls what the spy returns.",
+     "TestBed.inject gets the service with your doubles wired in."
+    ]
+   },
+   "versionNote": {
+    "id": "Spy Jasmine cocok untuk setup Karma/Jest; Vitest (default Angular 21+) memakai vi.fn()/vi.spyOn dengan wiring provide/useValue yang sama.",
+    "en": "Jasmine spies suit Karma/Jest setups; Vitest (Angular 21+ default) uses vi.fn()/vi.spyOn with the same provide/useValue wiring."
+   }
+  },
+  {
+   "id": 73,
+   "title": {
+    "id": "Test HTTP dengan HttpTestingController",
+    "en": "HTTP Tests with HttpTestingController"
+   },
+   "minVersion": "15",
+   "type": "write",
+   "xp": 150,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Memasang provideHttpClientTesting()",
+     "Menangkap request dengan expectOne dan flush respons",
+     "verify() bahwa tidak ada request tersisa"
+    ],
+    "en": [
+     "Wire provideHttpClientTesting()",
+     "Capture requests with expectOne and flush responses",
+     "verify() that no requests remain outstanding"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Sebuah katalog perpustakaan meminta daftar buku ke alamat /api/books. Unit test tidak boleh benar-benar menelepon server, sebab jaringan bisa lambat, data berubah, dan hasil test jadi untung-untungan. provideHttpClient bersama provideHttpClientTesting memasang backend palsu yang menahan setiap request di meja pemeriksaan. Kamu subscribe dulu ke method service, karena Observable HttpClient bersifat dingin: sebelum ada pelanggan, belum ada request yang berangkat. Begitu subscribe terjadi, HttpTestingController menangkap kiriman itu dan menunggu kamu menentukan nasibnya, apakah dijawab sukses, ditolak error, atau dibiarkan menggantung.",
+     "expectOne('/api/books') mengambil tepat satu request yang cocok; dari sana periksa method-nya GET dan header atau query bila relevan. Kemudian req.flush([...]) menyerahkan payload seolah server baru menjawab, sehingga subscriber menerima hasil pemetaan dan assertion bisa memeriksa judul buku yang tampil. Untuk jalur gagal, gunakan req.error atau flush dengan status 500, lalu pastikan pesan ramah muncul, bukan layar kosong. Di afterEach, httpMock.verify() menjadi satpam terakhir: bila masih ada request belum diselesaikan, test dinyatakan gagal. Kebiasaan ini menangkap panggilan tambahan yang diam-diam menyelinap.",
+     "Urutan subscribe, tangkap, jawab, verifikasi adalah jantung teknik ini; membaliknya akan membuat expectOne berteriak karena belum menemukan apa pun. Jangan pula menguji bentuk JSON mentah saja bila service bertugas mengubahnya, sebab nilai sebenarnya ada pada hasil olahan yang dikonsumsi komponen. Payload contoh sebaiknya kecil tetapi mewakili variasi nyata, misalnya buku tanpa sampul atau stok nol. Bila endpoint dipanggil dua kali dengan parameter berbeda, match berdasarkan URL lengkap agar tidak tertukar. Dengan backend palsu ini, skenario sukses, kosong, dan rusak bisa diputar ulang persis sama di laptop mana pun, tanpa menunggu server bangun.",
+     "Cara kerja HttpTestingController adalah mencegat di pintu keluar. Pertama, provideHttpClient() memasang HttpClient asli, lalu provideHttpClientTesting() mengganti backend jaringannya dengan backend pura-pura, sehingga service kamu tetap menulis kode HTTP sungguhan tetapi tidak ada paket yang benar-benar keluar. Kedua, kamu memanggil service.list() dan berlangganan hasilnya; permintaan itu tidak pergi ke server, melainkan antre di pengontrol. Ketiga, httpMock.expectOne('/api/books') mengambil tepat satu permintaan yang cocok dari antrean, dan di titik ini kamu bisa memeriksa method, header, dan query param-nya. Keempat, req.flush([...]) menjawab permintaan itu dengan data pilihanmu, dan langgananmu menerima data tersebut seolah dari server. Kelima, httpMock.verify() memastikan tidak ada permintaan lain yang tertinggal belum dijawab. Urutan langganan, tangkap, jawab, verifikasi ini tidak bisa dibalik.",
+     "Contoh profesionalnya menguji kontrak, bukan sekadar keberhasilan. Test jalur bahagia: service.list().subscribe(books => expect(books.map(b => b.title)).toEqual(['Angular in Action'])); const req = httpMock.expectOne('/api/books'); expect(req.request.method).toBe('GET'); req.flush([{ id: '1', title: 'Angular in Action' }]); Test jalur error sama pentingnya: req.flush('Server error', { status: 500, statusText: 'Internal Server Error' }) lalu assert service mengembalikan daftar kosong atau melempar error yang sudah diterjemahkan, sesuai kontraknya. Bila service menambahkan header otorisasi lewat interceptor, periksa req.request.headers di sini; inilah tempat membuktikan interceptor bekerja tanpa server. Sediakan verify() di afterEach supaya setiap test otomatis gagal bila ada permintaan nyasar yang lupa dijawab.",
+     "Kapan alat ini cocok dan kapan tidak? Cocok untuk membuktikan service membangun URL, method, header, dan penanganan error dengan benar, secara cepat dan deterministik. Tidak cocok untuk membuktikan server sungguhan menjawab bentuk data yang sama; itu wilayah contract test atau e2e dengan backend uji. Juga jangan menguji komponen lewat HTTP pura-pura untuk setiap cabang tampilan; beri komponen service pengganti dan uji HTTP-nya terpisah di service. Perhatikan batas versinya: HttpTestingController sudah tua, tetapi provider fungsional provideHttpClient dan provideHttpClientTesting hadir di Angular 15 menggantikan HttpClientTestingModule lama; proyek lama mungkin masih memakai modul itu, dan konsep expectOne/flush/verify tetap sama.",
+     "Kesalahan lanjutan: expectOne gagal karena URL tidak persis sama, misalnya service menambahkan query param yang tidak kamu duga; gunakan expectOne dengan fungsi pencocok req => req.url === '/api/books' untuk memeriksa secara sadar, bukan menebak. Kesalahan lain adalah lupa berlangganan, karena HttpClient bersifat cold: tanpa subscribe, permintaan tidak pernah dibuat dan expectOne berteriak tidak menemukan apa pun. Hubungannya: spy mengganti tetangga, HttpTestingController mengganti jaringan, fakeAsync pada stage berikut mengendalikan waktu, dan ketiganya membuat test deterministik. Oh ternyata kamu tidak perlu server untuk membuktikan kode HTTP-mu benar, kamu hanya perlu pintu keluar yang bisa kamu jaga. Latihan users.spec memintamu menjaga pintu itu lengkap dengan verify di afterEach."
+    ],
+    "en": [
+     "A library catalogue asks /api/books for its collection. A unit spec must never telephone a real server, because networks stall, data shifts, and outcomes become luck. provideHttpClient together with provideHttpClientTesting installs a fake backend that holds every request on an inspection desk. Subscribe to the service method first, since HttpClient Observables are cold: until a subscriber arrives, nothing travels anywhere. The moment subscription happens, HttpTestingController captures that dispatch and waits for you to decide its fate, whether a successful answer, an error, or an uncomfortable hang.",
+     "expectOne('/api/books') retrieves exactly one matching request; from there check that its method is GET and inspect headers or query parameters when they matter. Then req.flush([...]) delivers a payload as though the server just replied, allowing the subscriber to receive mapped results and assertions to examine displayed book titles. For the unhappy route, call req.error or flush with status 500, then confirm a friendly message appears instead of a blank screen. In afterEach, httpMock.verify() acts as final guard: any unresolved request fails the spec. That habit exposes extra calls sneaking in unnoticed.",
+     "Subscribe, capture, answer, verify is the heartbeat here; reversing those steps makes expectOne complain that nothing exists yet. Avoid checking raw JSON alone when the service transforms it, because real value lies in the processed result components consume. Sample payloads should stay small yet cover genuine variety, perhaps a book lacking a cover or holding zero stock. When an endpoint fires twice with different parameters, match the full URL so requests do not get confused. This counterfeit backend lets success, empty, and broken scenarios replay identically on any laptop, without waiting for a server to wake.",
+     "HttpTestingController intercepts at the exit door. provideHttpClient() installs the real HttpClient while provideHttpClientTesting() swaps its network backend for a fake, so your service writes genuine HTTP code yet no packet leaves. Calling service.list() and subscribing queues the request instead of sending it. httpMock.expectOne('/api/books') pulls exactly one matching request from the queue, where you can inspect method, headers, and query params. req.flush([...]) answers it with data you choose, and your subscription receives it as if from a server. httpMock.verify() then proves no other request was left unanswered. Subscribe, capture, answer, verify — the order cannot reverse.",
+     "Professionally, test the contract, not just success. Happy path: subscribe, expectOne, assert the method is GET, flush a book list, assert the mapped titles. Error path matters equally: flush with status 500 and assert the service returns its promised fallback or translated error. If an interceptor adds an authorization header, assert req.request.headers here — this is where interceptors are proven without a server. Put verify() in afterEach so every spec fails automatically on a stray unanswered request.",
+     "Use it to prove URL, method, headers, and error handling quickly and deterministically. Not to prove the real server returns the same shape — that belongs to contract tests or e2e against a test backend. Do not drive every component branch through fake HTTP either; give components a fake service and test HTTP separately. Version-wise, the controller is old, but the functional providers arrived in Angular 15 replacing HttpClientTestingModule; expectOne/flush/verify concepts are unchanged. Remember HttpClient is cold: without subscribe, no request exists. Oh, it turns out you need no server to prove HTTP code correct — only an exit door you can guard. The users.spec exercise guards it with verify in afterEach."
+    ]
+   },
+   "example": {
+    "title": "Flushing a GET",
+    "code": "service.getUser('1').subscribe(user => expect(user.name).toBe('Ada'));\nconst req = httpMock.expectOne('/api/users/1');\nexpect(req.request.method).toBe('GET');\nreq.flush({ id: '1', name: 'Ada' });\nhttpMock.verify();",
+    "explain": {
+     "id": "Subscribe dulu agar request ada, lalu flush dan verify.",
+     "en": "Subscribe first so the request exists, then flush and verify."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Tidak ada httpMock.verify() di afterEach",
+     "expectOne sebelum subscribe (Observable dingin, belum ada request)",
+     "Panggilan HTTP nyata bocor ke unit test"
+    ],
+    "en": [
+     "No httpMock.verify() in afterEach",
+     "expectOne before subscribing (cold Observable, no request yet)",
+     "Real HTTP calls leaking into unit tests"
+    ]
+   },
+   "task": {
+    "id": "Tulis users.spec: konfigurasi provider provideHttpClient(), provideHttpClientTesting(), UsersService; uji list() memancarkan nama yang di-flush; afterEach verify().",
+    "en": "Write users.spec: configure providers provideHttpClient(), provideHttpClientTesting(), UsersService; test list() emits flushed names; afterEach verify()."
+   },
+   "starter": "import { TestBed } from '@angular/core/testing';\nimport { UsersService } from './users';\n\ndescribe('UsersService', () => {\n  it('lists user names', () => {\n    // TODO: http testing providers, expectOne, flush, verify\n  });\n});",
+   "solution": "import { TestBed } from '@angular/core/testing';\nimport { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { UsersService } from './users';\n\ndescribe('UsersService', () => {\n  let service: UsersService;\n  let httpMock: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      providers: [UsersService, provideHttpClient(), provideHttpClientTesting()],\n    });\n    service = TestBed.inject(UsersService);\n    httpMock = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => httpMock.verify());\n\n  it('lists user names', () => {\n    let names: string[] = [];\n    service.list().subscribe(result => (names = result));\n\n    const req = httpMock.expectOne('/api/users');\n    expect(req.request.method).toBe('GET');\n    req.flush([{ id: '1', name: 'Ada' }, { id: '2', name: 'Grace' }]);\n\n    expect(names).toEqual(['Ada', 'Grace']);\n  });\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "provideHttpClientTesting",
+      "en": "provideHttpClientTesting wired"
+     },
+     "kind": "contains",
+     "pattern": "provideHttpClientTesting()"
+    },
+    {
+     "label": {
+      "id": "expectOne URL",
+      "en": "expectOne URL"
+     },
+     "kind": "contains",
+     "pattern": "expectOne('/api/users')"
+    },
+    {
+     "label": {
+      "id": "flush payload",
+      "en": "flush payload"
+     },
+     "kind": "contains",
+     "pattern": "req.flush(["
+    },
+    {
+     "label": {
+      "id": "verify di afterEach",
+      "en": "verify in afterEach"
+     },
+     "kind": "contains",
+     "pattern": "afterEach(() => httpMock.verify())"
+    },
+    {
+     "label": {
+      "id": "Assert nama",
+      "en": "Names assertion"
+     },
+     "kind": "contains",
+     "pattern": "expect(names).toEqual(['Ada', 'Grace'])"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Urutan penting: provideHttpClient() lalu provideHttpClientTesting().",
+     "Subscribe sebelum expectOne — Observable HttpClient bersifat dingin.",
+     "verify() di afterEach menangkap request yang terlupakan."
+    ],
+    "en": [
+     "Order matters: provideHttpClient() then provideHttpClientTesting().",
+     "Subscribe before expectOne — HttpClient Observables are cold.",
+     "verify() in afterEach catches forgotten requests."
+    ]
+   },
+   "versionNote": {
+    "id": "HttpTestingController ada sejak Angular 4.3, tetapi provider fungsional provideHttpClient/provideHttpClientTesting hadir di Angular 15 dan menggantikan HttpClientTestingModule.",
+    "en": "HttpTestingController exists since Angular 4.3, but the functional provideHttpClient/provideHttpClientTesting providers arrived in Angular 15 and replace HttpClientTestingModule."
+   }
+  },
+  {
+   "id": 74,
+   "title": {
+    "id": "fakeAsync, tick, dan flush",
+    "en": "fakeAsync, tick, and flush"
+   },
+   "minVersion": "14",
+   "type": "fix",
+   "xp": 140,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Membungkus test timer dalam fakeAsync",
+     "Memajukan waktu dengan tick() dan flush()",
+     "Membersihkan timer periodik dengan discardPeriodicTasks()"
+    ],
+    "en": [
+     "Wrap timer tests in fakeAsync",
+     "Advance time with tick() and flush()",
+     "Clean periodic timers with discardPeriodicTasks()"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Jari mengetik ang pada kotak pencarian, tetapi aplikasi menunggu 300 milidetik sebelum bertanya ke server, supaya setiap huruf tidak memicu request sendiri. Menguji jeda itu dengan jam sungguhan berarti test ikut menunggu dan kadang gagal hanya karena mesin sedang sibuk. fakeAsync mengganti jam dinding dengan jam mainan yang jarumnya kamu putar manual. Di dalam bungkus fakeAsync, panggil onType('ang'), lalu tick(299): pencarian belum boleh berangkat. Tambah tick(1) dan tepat pada batasnya panggilan harus terjadi sekali dengan kata ang. Ketepatan milidetik seperti ini mustahil dijaga rapi memakai setTimeout asli.",
+     "Selain tick, ada flush yang menjalankan semua timer tertunda sampai antrean kosong, cocok untuk menyelesaikan animasi atau debounce tanpa menghitung durasi satu per satu. flushMicrotasks menguras promise yang sudah siap, berguna ketika kode mencampur setTimeout dan then. Interval yang berdenyut terus, misalnya jam digital tiap detik, tidak akan pernah habis; discardPeriodicTasks membuangnya agar test bisa pulang dengan bersih. Tanpa pembuangan itu, Angular mengeluh masih ada timer periodik tersisa dan menandai test gagal, walaupun assertion utamanya sudah hijau. Jadi akhir test timer selalu perlu dipikirkan, bukan hanya awalnya.",
+     "Batasan pentingnya: badan test fakeAsync tidak boleh memakai async/await, karena dua pengatur waktu akan berebut kendali. Pekerjaan XHR sungguhan juga berada di luar jangkauan zone palsu ini. Di proyek zoneless atau Vitest, vi.useFakeTimers memberi gagasan serupa lewat runner, jadi kenali dulu dunia proyekmu sebelum menyalin contoh. Pilih tick bertahap saat batas waktu adalah inti perilaku, dan flush saat kamu hanya peduli keadaan akhir. Dengan jam mainan, skenario yang tadinya lambat dan rapuh berubah menjadi urutan langkah yang pasti, cepat, dan enak dibaca ulang ketika gagal.",
+     "Cara kerja fakeAsync adalah mengganti jam dinding dengan jam mainan yang kamu putar sendiri. Pertama, zone.js/testing memasang versi palsu dari setTimeout, setInterval, dan kawan-kawannya di dalam badan test. Kedua, kode yang diuji mendaftarkan timer seperti biasa, misalnya debounce 300 milidetik pada kotak pencarian, tetapi timer itu tidak berjalan mengikuti waktu nyata. Ketiga, tick(299) memajukan jam mainan 299 milidetik dan menjalankan timer yang jatuh tempo di rentang itu; assertion di titik ini membuktikan pencarian belum dipanggil. Keempat, tick(1) melewati batas 300 dan timer debounce berjalan, sehingga pencarian terpanggil tepat sekali dengan kata terakhir. Kelima, flush() menjalankan semua timer tertunda sampai antrean kosong, dan discardPeriodicTasks() membuang timer berkala seperti interval polling yang tidak akan pernah selesai sendiri.",
+     "Contoh profesionalnya menguji batas, bukan sekadar hasil akhir. it('debounces search', fakeAsync(() => { component.onType('a'); tick(100); component.onType('ang'); tick(299); expect(search).not.toHaveBeenCalled(); tick(1); expect(search).toHaveBeenCalledTimes(1); expect(search).toHaveBeenCalledWith('ang'); flush(); })); Perhatikan ketikan kedua menggeser tenggat, sehingga total waktu yang berlalu lebih dari 300 tetapi pencarian tetap menunggu jeda penuh setelah ketikan terakhir; inilah perilaku debounce yang sebenarnya ingin dibuktikan. Pola yang sama menguji toast yang hilang setelah 3 detik, retry dengan jeda, dan animasi berbasis timer, semuanya dalam milidetik waktu nyata karena jamnya mainan.",
+     "Kapan fakeAsync cocok dan kapan tidak? Cocok untuk logika berbasis timer dan microtask yang ingin kamu kendalikan persis: debounce, throttle, penundaan, polling. Tidak cocok dicampur async/await di badan yang sama, karena await menunggu jam nyata sementara fakeAsync memegang jam mainan, dan keduanya berebut. Untuk promise dan pekerjaan async sungguhan, gunakan test async biasa dengan await fixture.whenStable() atau pola runner modern. Perhatikan juga batas dunianya: fakeAsync bergantung pada Zone.js testing; pada proyek zoneless atau Vitest, padanannya adalah fake timers milik runner seperti vi.useFakeTimers() dan vi.advanceTimersByTime(). Idenya sama, alatnya mengikuti dunia proyekmu, jadi periksa versionNote dan setup test sebelum menyalin pola.",
+     "Kesalahan lanjutan: lupa flush atau discardPeriodicTasks sehingga test berakhir dengan timer masih antre dan fakeAsync mengeluh, atau sebaliknya flush membabi buta sampai menjalankan timer yang seharusnya tidak jalan dalam skenario. Kesalahan lain adalah tick terlalu besar sekali jalan lalu mengassert keadaan tengah yang sudah terlewat; majukan jam selangkah demi selangkah melewati batas yang kamu pedulikan. Hubungannya: spy mengendalikan tetangga, HttpTestingController mengendalikan jaringan, fakeAsync mengendalikan waktu, dan bertiga membuat test cepat serta tidak flaky. Oh ternyata menunggu dalam test bukan keharusan, melainkan pilihan alat yang salah. Latihan search.spec memintamu membuktikan batas 299 dan 300 milidetik itu dengan jam mainan, bukan tidur sungguhan."
+    ],
+    "en": [
+     "Fingers type ang into a search box, yet the application waits 300 milliseconds before asking the server, preventing every keystroke from firing its own request. Testing that pause with a real clock forces the spec to wait too, and occasionally fail merely because the machine is busy. fakeAsync swaps the wall clock for a toy one whose hands you turn manually. Inside the fakeAsync wrapper, call onType('ang'), then tick(299): no search may depart yet. Add tick(1) and, exactly at the boundary, one call carrying ang must occur. Such millisecond precision is nearly impossible to keep tidy with genuine setTimeout waits.",
+     "Beyond tick, flush runs every pending timer until the queue empties, handy for finishing animations or debounces without counting each duration. flushMicrotasks drains promises that are already ready, useful when code mixes setTimeout with then. An interval pulsing forever, like a digital clock each second, never exhausts itself; discardPeriodicTasks throws it away so the spec can go home cleanly. Skip that disposal and Angular complains about leftover periodic timers, marking failure even though headline assertions passed. Timer specs therefore need a planned ending, not merely a clever beginning.",
+     "One firm limitation: a fakeAsync body cannot use async/await, because two timekeepers would fight for control. Genuine XHR work also sits outside this pretend zone. In zoneless or Vitest projects, vi.useFakeTimers offers a similar idea through the runner, so identify your project's world before copying examples. Choose stepped tick calls when the boundary itself is the behaviour, and flush when only the final state matters. A toy clock turns slow, fragile scenarios into certain, rapid sequences that remain pleasant to reread after a failure.",
+     "fakeAsync swaps the wall clock for a toy clock you wind yourself. zone.js/testing installs fake setTimeout and setInterval inside the spec body. Code under test registers timers normally — a 300-millisecond search debounce, say — but they do not run in real time. tick(299) advances the toy clock and fires timers due in that span; asserting here proves search has not been called. tick(1) crosses 300 and the debounce fires exactly once with the final term. flush() runs every pending timer until the queue empties, and discardPeriodicTasks() throws away periodic timers like polling intervals that would never finish alone.",
+     "The professional example tests the boundary, not just the outcome: type 'a', tick(100), type 'ang', tick(299), expect no call, tick(1), expect one call with 'ang', then flush. The second keystroke pushes the deadline, so total elapsed time exceeds 300 yet search still waits a full pause after the last keystroke — that is the debounce behaviour actually worth proving. The same pattern covers toasts vanishing after three seconds, delayed retries, and timer-driven animation, all in milliseconds of real time.",
+     "Use fakeAsync for timer and microtask logic you want to control precisely. Never mix async/await into the same body — await waits on the real clock while fakeAsync holds the toy one. For genuine promises, use async specs with fixture.whenStable() or modern runner patterns. Know your world: fakeAsync depends on Zone.js testing, while zoneless or Vitest projects use runner fake timers such as vi.useFakeTimers() and vi.advanceTimersByTime(); the idea is identical, the tool follows the project. Oh, it turns out waiting in tests is not a necessity, just the wrong tool. The search.spec exercise proves the 299/300 boundary with the toy clock."
+    ]
+   },
+   "example": {
+    "title": "Virtual debounce",
+    "code": "it('debounces', fakeAsync(() => {\n  component.onType('ang');\n  tick(299);\n  expect(search).not.toHaveBeenCalled();\n  tick(1);\n  expect(search).toHaveBeenCalledWith('ang');\n}));",
+    "explain": {
+     "id": "Waktu virtual membuat batas 300ms tepat dan instan.",
+     "en": "Virtual time makes the 300ms boundary exact and instant."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Memakai tunggu setTimeout nyata di test (lambat, flaky)",
+     "fakeAsync dengan async/await dalam test yang sama",
+     "Membiarkan timer interval tidak dibuang"
+    ],
+    "en": [
+     "Using real setTimeout waits in tests (slow, flaky)",
+     "fakeAsync with async/await in the same test",
+     "Leaving interval timers undisposed"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki search.spec: bungkus dalam fakeAsync, ketik 'ang', tick(299) harapkan belum ada panggilan, tick(1) harapkan search dipanggil dengan 'ang', lalu flush() dan discardPeriodicTasks(). Hapus tunggu setTimeout nyata.",
+    "en": "Fix search.spec: wrap in fakeAsync, type 'ang', tick(299) expect no call, tick(1) expect search called with 'ang', then flush() and discardPeriodicTasks(). Remove the real setTimeout wait."
+   },
+   "starter": "describe('SearchBox', () => {\n  it('debounces search', done => {\n    component.onType('ang');\n    setTimeout(() => {\n      expect(search).toHaveBeenCalledWith('ang');\n      done();\n    }, 350);\n  });\n});",
+   "solution": "import { discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';\n\ndescribe('SearchBox', () => {\n  it('debounces search', fakeAsync(() => {\n    component.onType('ang');\n\n    tick(299);\n    expect(search).not.toHaveBeenCalled();\n\n    tick(1);\n    expect(search).toHaveBeenCalledWith('ang');\n\n    flush();\n    discardPeriodicTasks();\n  }));\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "fakeAsync membungkus test",
+      "en": "fakeAsync wraps test"
+     },
+     "kind": "contains",
+     "pattern": "fakeAsync(() =>"
+    },
+    {
+     "label": {
+      "id": "tick 299 belum terpanggil",
+      "en": "tick(299) not called"
+     },
+     "kind": "contains",
+     "pattern": "tick(299)"
+    },
+    {
+     "label": {
+      "id": "tick 1 terpanggil",
+      "en": "tick(1) called"
+     },
+     "kind": "regex",
+     "pattern": "tick\\(1\\);[\\s\\S]*toHaveBeenCalledWith\\('ang'\\)"
+    },
+    {
+     "label": {
+      "id": "flush + discard",
+      "en": "flush and discard"
+     },
+     "kind": "regex",
+     "pattern": "flush\\(\\);[\\s\\S]*discardPeriodicTasks\\(\\)"
+    },
+    {
+     "label": {
+      "id": "Tidak ada setTimeout nyata",
+      "en": "No real setTimeout wait"
+     },
+     "kind": "notContains",
+     "pattern": "setTimeout"
+    }
+   ],
+   "hints": {
+    "id": [
+     "fakeAsync mengganti tunggu nyata dengan jam virtual.",
+     "tick(299) lalu tick(1) menguji batas yang tepat.",
+     "discardPeriodicTasks mencegah kegagalan teardown dari interval."
+    ],
+    "en": [
+     "fakeAsync replaces real waiting with a virtual clock.",
+     "tick(299) then tick(1) probes the exact boundary.",
+     "discardPeriodicTasks prevents teardown failures from intervals."
+    ]
+   },
+   "versionNote": {
+    "id": "fakeAsync membutuhkan pengujian berbasis Zone.js (zone.js/testing); di setup zoneless/Vitest pakai fake timer runner (vi.useFakeTimers) untuk ide yang sama — ketahui dunia mana proyek Anda berada.",
+    "en": "fakeAsync needs Zone.js-based testing (zone.js/testing); in zoneless/Vitest setups use the runner's fake timers (vi.useFakeTimers) for the same idea — know which world your project lives in."
+   }
+  },
+  {
+   "id": 75,
+   "title": {
+    "id": "Component Harness (CDK)",
+    "en": "Component Harnesses (CDK)"
+   },
+   "minVersion": "14",
+   "type": "complete",
+   "xp": 150,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Menulis ComponentHarness dengan hostSelector",
+     "Memuat harness via TestbedHarnessEnvironment",
+     "Menulis assertion semantik tanpa selector"
+    ],
+    "en": [
+     "Author a ComponentHarness with a hostSelector",
+     "Load harnesses via TestbedHarnessEnvironment",
+     "Write semantic, selector-free assertions"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Tombol Hapus foto membuka dialog konfirmasi, dan test lama mencari kelas CSS seperti .btn-danger-inner untuk mengkliknya. Bulan depan desainer mengganti struktur tombol, test pun roboh padahal perilaku dialog tidak berubah. Component harness dari CDK menyelesaikan kerapuhan itu dengan menyediakan bahasa tingkat pengguna: getText membaca isi dialog, clickConfirm menekan persetujuan, isDisabled memeriksa apakah tombol terkunci. Test berbicara tentang maksud, bukan tentang susunan div. Harness menyembunyikan selector di satu tempat, sehingga perubahan markup cukup diperbaiki sekali di sana, bukan di puluhan file spec yang tersebar.",
+     "Membuat harness dimulai dari class turunan ComponentHarness dengan hostSelector yang menunjuk elemen akar komponen, misalnya app-delete-dialog. Di dalamnya, locator seperti locatorFor('button.confirm') mencari bagian internal, lalu method publik membungkusnya menjadi aksi bermakna. Pada unit test, TestbedHarnessEnvironment.loader(fixture) memuat harness dari fixture TestBed; untuk e2e, environment Playwright atau Selenium memakai harness yang sama. Kesamaan ini berharga: kosakata pengujian komponen pustaka tetap satu, entah ia diperiksa sendirian di meja unit test atau di dalam halaman penuh bersama tetangga-tetangganya.",
+     "Jangan membuka semua detail internal lewat harness, sebab itu mengembalikan kerapuhan yang hendak dibuang. Sediakan operasi yang memang dilakukan manusia dan pertanyaan yang memang diajukan manusia: teks apa yang terlihat, apakah pilihan tercentang, bisakah menu dibuka. Bila harness terasa perlu mengintip field privat, itu tanda API komponennya mungkin kurang jelas. Library Angular Material sudah menyediakan harness siap pakai untuk tombol, input, dan dialognya, jadi gunakan yang ada sebelum menulis sendiri. Hasil akhirnya, refactor tampilan menjadi urusan desainer, sementara test tetap menjaga janji perilaku yang dirasakan pengguna.",
+     "Cara kerja harness adalah menyediakan remote control resmi untuk komponen. Pertama, kamu menulis class turunan ComponentHarness dengan static hostSelector yang menunjuk elemen akar komponen, misalnya 'app-save-button'. Kedua, di dalamnya kamu mendefinisikan pencari elemen internal memakai locatorFor, misalnya private readonly button = this.locatorFor('button'); yang mengembalikan fungsi async untuk menemukan elemen itu saat dibutuhkan. Ketiga, kamu membuka operasi bermakna pengguna: async click(): Promise<void> { return (await this.button()).click(); }, async getLabel() membaca teks tombol, async isDisabled() membaca propertinya. Keempat, test memuat harness lewat TestbedHarnessEnvironment.loader(fixture).getHarness(SaveButtonHarness), lalu berbicara hanya lewat operasi itu. Struktur DOM internal menjadi urusan harness seorang, bukan setiap test.",
+     "Contoh profesionalnya terlihat saat komponen berubah. Misalkan desainer mengganti button menjadi elemen dengan peran tombol dan kelas baru; test lama yang mencari .btn-primary-inner pecah di dua puluh tempat, sedangkan dengan harness kamu memperbaiki satu locator di SaveButtonHarness dan dua puluh test tetap hijau. Inilah alasan Angular Material dan CDK menyediakan harness untuk komponen mereka: dialog, menu, dan tabel punya DOM rumit yang tidak boleh menjadi kontrak test-mu. Harness juga bisa dirangkai: harness halaman memuat harness tombol di dalamnya memakai locatorFor dengan class harness lain, sehingga test membaca seperti cerita pengguna. Dan API yang sama bekerja di e2e lewat lingkungan Playwright atau WebDriver, karena harness berbicara lewat abstraksi TestElement, bukan DOM langsung.",
+     "Kapan harness cocok dan kapan berlebihan? Cocok untuk komponen bersama yang dipakai di banyak tempat, komponen Material/CDK, dan widget rumit seperti pemilih tanggal atau dialog. Berlebihan untuk komponen sekali pakai yang hanya diuji di satu tempat; di sana querySelector berdasarkan peran dan teks sudah cukup jujur. Uji praktisnya: bila struktur internal komponen ini berubah, berapa test yang harus tahu? Bila jawabannya banyak, harness membayar dirinya. Perhatikan batas versinya: harness CDK hadir sejak Angular CDK 9 dan tetap cara yang dianjurkan untuk menguji komponen Material, jadi ini bukan mode sesaat melainkan kontrak jangka panjang dari tim Angular sendiri.",
+     "Kesalahan lanjutan: membuka harness yang terlalu bocor, misalnya menyediakan method mengembalikan elemen mentah supaya test bisa mengutak-atik kelasnya; itu mengembalikan kerapuhan yang hendak dibuang. Sediakan operasi dan pertanyaan tingkat pengguna saja: klik, ketik, apakah nonaktif, apa labelnya. Kesalahan lain adalah lupa bahwa semua operasi harness async, sehingga assertion berjalan sebelum klik selesai; selalu await setiap panggilan. Hubungannya: TestBed menyediakan panggung, harness menyediakan remote control-nya, Playwright pada stage berikut memakai remote yang sama di browser sungguhan. Oh ternyata test yang tahan lama berbicara dalam bahasa pengguna, bukan bahasa struktur DOM. Latihan SaveButtonHarness memintamu menulis remote kecil itu: hostSelector, getLabel, isDisabled, dan click.",
+     "Ingat, harness yang baik dibaca seperti daftar kemampuan komponen dari sudut pandang pengguna, dan daftar itu sekaligus menjadi dokumentasi cara komponen tersebut dipakai dengan benar."
+    ],
+    "en": [
+     "A Delete photo button opens a confirmation dialog, and an old spec hunted a CSS class like .btn-danger-inner to click it. Next month a designer rearranges that button, the spec collapses, yet dialog behaviour never changed. CDK component harnesses cure such fragility by offering user-level language: getText reads the dialog, clickConfirm presses approval, isDisabled checks whether the button is locked. Specs discuss intent rather than div arrangement. The harness hides selectors in one place, so markup changes get repaired once there instead of across dozens of scattered spec files.",
+     "Authoring begins with a class extending ComponentHarness and a hostSelector pointing at the component root, perhaps app-delete-dialog. Inside, locators such as locatorFor('button.confirm') find internal parts, while public methods wrap them into meaningful actions. For unit specs, TestbedHarnessEnvironment.loader(fixture) loads harnesses from a TestBed fixture; for end-to-end runs, a Playwright or Selenium environment reuses the same harness. That continuity is valuable: vocabulary for testing a library component stays unified, whether examined alone on a unit-test bench or inside a complete page among neighbours.",
+     "Do not expose every internal detail through a harness, since that restores the brittleness you meant to discard. Offer operations humans actually perform and questions humans actually ask: what text is visible, whether an option is ticked, whether a menu opens. If a harness seems to need private fields, the component API itself may lack clarity. Angular Material already ships ready harnesses for its buttons, inputs, and dialogs, so use those before hand-writing equivalents. Ultimately, visual refactoring becomes the designer's business, while specs keep guarding behavioural promises people genuinely feel.",
+     "A harness is an official remote control for a component. You write a class extending ComponentHarness with a static hostSelector pointing at the component root, such as 'app-save-button'. Inside, locatorFor defines finders for internal elements, for example private readonly button = this.locatorFor('button');. You expose user-meaningful operations: click() clicks that button, getLabel() reads its text, isDisabled() reads its property. The spec loads the harness via TestbedHarnessEnvironment.loader(fixture).getHarness(SaveButtonHarness) and speaks only through those operations. Internal DOM structure becomes the harness's private business, not every spec's.",
+     "The payoff appears when the component changes. A designer swaps the button markup and class; old specs hunting .btn-primary-inner break in twenty places, while harness-based specs need one locator fixed in SaveButtonHarness. That is why Angular Material and CDK ship harnesses for dialogs, menus, and tables whose DOM must never become your test contract. Harnesses compose — a page harness can locate a button harness inside itself — and the same API works in e2e through Playwright-style environments because it speaks through the TestElement abstraction, not raw DOM.",
+     "Use harnesses for shared components, Material/CDK widgets, and complex controls like date pickers. They are overkill for a one-off component tested in a single place, where role-and-text queries are honest enough. Ask: if this component's internals change, how many specs must know? If many, the harness pays for itself. CDK harnesses shipped in Angular CDK 9 and remain the recommended approach, a long-term contract rather than a fad. Keep the surface user-level — click, type, is it disabled, what is the label — never leak raw elements, and await every call since harness operations are async. Oh, it turns out durable tests speak the user's language, not DOM structure. The SaveButtonHarness exercise builds that small remote."
+    ]
+   },
+   "example": {
+    "title": "Button harness sketch",
+    "code": "export class SaveButtonHarness extends ComponentHarness {\n  static hostSelector = 'app-save-button';\n  private readonly button = this.locatorFor('button');\n  async click(): Promise<void> { return (await this.button()).click(); }\n}",
+    "explain": {
+     "id": "Konsumen memanggil click(); selector tombol internal tetap privat.",
+     "en": "Consumers call click(); the internal button selector stays private."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengekspos query DOM mentah sebagai API harness",
+     "Lupa await pada method harness",
+     "hostSelector tidak cocok dengan selector komponen"
+    ],
+    "en": [
+     "Exposing raw DOM queries as the harness API",
+     "Missing await on harness methods",
+     "hostSelector not matching the component selector"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi SaveButtonHarness (hostSelector 'app-save-button', getLabel, isDisabled, click) dan spec yang memuatnya dengan TestbedHarnessEnvironment.loader(fixture), menegaskan label 'Save' dan mengklik.",
+    "en": "Complete SaveButtonHarness (hostSelector 'app-save-button', getLabel, isDisabled, click) and a spec loading it with TestbedHarnessEnvironment.loader(fixture), asserting label 'Save' and clicking."
+   },
+   "starter": "import { ComponentHarness } from '@angular/cdk/testing';\n\nexport class SaveButtonHarness extends ComponentHarness {\n  // TODO: hostSelector, getLabel, isDisabled, click\n}",
+   "solution": "import { ComponentHarness } from '@angular/cdk/testing';\nimport { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';\nimport { TestBed } from '@angular/core/testing';\nimport { SaveButton } from './save-button';\n\nexport class SaveButtonHarness extends ComponentHarness {\n  static hostSelector = 'app-save-button';\n\n  private readonly button = this.locatorFor('button') as unknown as () => Promise<{\n    text(): Promise<string>;\n    getProperty<T>(name: string): Promise<T>;\n    click(): Promise<void>;\n  }>;\n\n  async getLabel(): Promise<string> {\n    return (await this.button()).text();\n  }\n\n  async isDisabled(): Promise<boolean> {\n    return (await this.button()).getProperty<boolean>('disabled');\n  }\n\n  async click(): Promise<void> {\n    return (await this.button()).click();\n  }\n}\n\ndescribe('SaveButton', () => {\n  it('shows Save and handles clicks', async () => {\n    await TestBed.configureTestingModule({ imports: [SaveButton] }).compileComponents();\n    const fixture = TestBed.createComponent(SaveButton);\n    fixture.detectChanges();\n    const loader = TestbedHarnessEnvironment.loader(fixture);\n    const harness = await loader.getHarness(SaveButtonHarness);\n\n    expect(await harness.getLabel()).toBe('Save');\n    expect(await harness.isDisabled()).toBeFalse();\n    await harness.click();\n  });\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "hostSelector benar",
+      "en": "Correct hostSelector"
+     },
+     "kind": "contains",
+     "pattern": "static hostSelector = 'app-save-button'"
+    },
+    {
+     "label": {
+      "id": "locatorFor button",
+      "en": "locatorFor button"
+     },
+     "kind": "contains",
+     "pattern": "this.locatorFor('button')"
+    },
+    {
+     "label": {
+      "id": "Loader Testbed",
+      "en": "Testbed loader"
+     },
+     "kind": "contains",
+     "pattern": "TestbedHarnessEnvironment.loader(fixture)"
+    },
+    {
+     "label": {
+      "id": "getHarness awaited",
+      "en": "getHarness awaited"
+     },
+     "kind": "contains",
+     "pattern": "await loader.getHarness(SaveButtonHarness)"
+    },
+    {
+     "label": {
+      "id": "Assert label via harness",
+      "en": "Label via harness"
+     },
+     "kind": "contains",
+     "pattern": "await harness.getLabel()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "locatorFor mengembalikan factory locator async.",
+     "Setiap panggilan harness mengembalikan Promise — await.",
+     "Loader berasal dari @angular/cdk/testing/testbed."
+    ],
+    "en": [
+     "locatorFor returns an async locator factory.",
+     "Every harness call returns a Promise — await it.",
+     "The loader comes from @angular/cdk/testing/testbed."
+    ]
+   },
+   "versionNote": {
+    "id": "Harness CDK hadir di Angular CDK 9 dan tetap cara yang dianjurkan untuk menguji komponen Material/CDK; ia bekerja di TestBed maupun e2e gaya Playwright via API yang sama.",
+    "en": "CDK harnesses shipped in Angular CDK 9 and remain the recommended way to test Material/CDK components; they work in both TestBed and Playwright-style e2e via the same API."
+   }
+  },
+  {
+   "id": 76,
+   "title": {
+    "id": "E2E Playwright: Alur Kritis",
+    "en": "Playwright E2E: Critical Flow"
+   },
+   "minVersion": "14",
+   "type": "write",
+   "xp": 170,
+   "minutes": 50,
+   "objectives": {
+    "id": [
+     "Melokasikan berdasarkan role dan label, bukan CSS",
+     "Memakai assertion web-first yang mencoba ulang otomatis",
+     "Men-stub jaringan dengan page.route demi determinisme"
+    ],
+    "en": [
+     "Locate by role and label, not CSS",
+     "Use web-first auto-retrying assertions",
+     "Stub network with page.route for determinism"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Seorang pembeli membuka toko di Chromium sungguhan, memilih sepatu, mengisi alamat, lalu menekan Bayar. Playwright mengemudikan perjalanan itu dari luar aplikasi, persis seperti tangan manusia, lengkap dengan routing, cookie, dan render browser asli. Test ditulis dengan locator berbasis peran, misalnya page.getByRole('button', { name: 'Bayar' }), sehingga ia mencari tombol sebagaimana pembaca layar mengenalnya, bukan berdasarkan kelas CSS yang gampang berganti. Assertion web-first seperti await expect(page.getByText('Pesanan diterima')).toBeVisible() akan menunggu dengan sabar sampai keadaan terpenuhi, tanpa kamu menebak-nebak durasi tidur.",
+     "Kekuatan Playwright terasa saat kegagalan perlu dibedah. Trace viewer merekam langkah, tangkapan layar, dan DOM pada tiap momen, jadi kamu bisa memutar ulang detik ketika checkout macet. Jalankan suite di Chromium, Firefox, dan WebKit untuk menangkap perbedaan mesin browser, tetapi batasi alur e2e pada perjalanan bernilai tinggi: masuk akun, membeli, membayar, memulihkan kata sandi. Data uji sebaiknya dibuat lewat API sebelum test dan dibersihkan sesudahnya, agar tiap skenario berdiri sendiri dan bisa berjalan paralel tanpa berebut akun yang sama. Hindari page.waitForTimeout; menunggu syarat nyata jauh lebih stabil daripada tidur tetap.",
+     "Karena browser sungguhan itu mahal, e2e bukan tempat memeriksa setiap cabang diskon; pekerjaan rinci tetap milik unit test yang cepat. Satu alur emas yang stabil lebih berharga daripada lima puluh skenario rapuh yang sering merah tanpa sebab. Bila test gagal sesekali, perlakukan sebagai bug yang harus diselidiki, bukan tombol retry yang ditekan membabi buta. Simpan artefak trace di CI supaya kegagalan malam hari bisa ditonton pagi harinya. Dengan disiplin itu, Playwright menjadi penjaga gerbang terakhir: ia membuktikan potongan-potongan yang sudah diuji terpisah benar-benar menyatu menjadi pengalaman belanja yang utuh.",
+     "Cara kerja Playwright adalah mengemudikan browser sungguhan dari luar. Pertama, test membuka halaman dengan page.goto('/'), dan Chromium sungguhan memuat aplikasi Angular-mu lengkap dengan bundel, routing, dan render nyata. Kedua, kamu berinteraksi seperti pengguna: page.getByRole('button', { name: 'Add to cart' }).click(), page.getByLabel('Email').fill('ada@example.com'), page.getByRole('button', { name: 'Pay' }).click(). Ketiga, assertion memakai expect yang menunggu otomatis, await expect(page.getByRole('heading', { name: 'Order confirmed' })).toBeVisible(), sehingga Playwright mencoba ulang sampai elemen muncul atau batas waktu habis; inilah auto-waiting yang membunuh kebutuhan tidur manual. Keempat, page.route mencegat permintaan jaringan tertentu, misalnya POST /api/orders, dan menjawabnya dengan status 201 pilihanmu, sehingga alur kritis bisa diuji tanpa backend sungguhan yang rapuh.",
+     "Contoh profesionalnya memilih sedikit alur yang paling mahal bila rusak: masuk, tambah ke keranjang dan bayar, kirim formulir utama. Setiap test e2e lambat dan mahal, jadi ia harus membuktikan hal yang hanya bisa dibuktikan browser sungguhan: routing bekerja, bundel termuat, formulir terhubung, tombol benar-benar bisa diklik. Untuk kegagalan, trace viewer Playwright merekam langkah, tangkapan layar, snapshot DOM, dan jaringan, sehingga test merah di CI bisa dibedah seperti rekaman CCTV, bukan ditebak. Jalankan e2e pada beberapa browser bila pengguna memang tersebar, dan simpan artefak trace hanya saat gagal supaya CI tetap ramping. Data uji dibuat lewat API atau route stub, bukan dengan mengklik dua puluh layar persiapan.",
+     "Kapan e2e cocok dan kapan tidak? Cocok untuk alur kritis ujung ke ujung dan pemeriksaan asap setelah deploy. Tidak cocok untuk setiap cabang diskon, validasi formulir rinci, atau keadaan error yang sulit dibuat di browser; itu milik unit test yang cepat. Piramida yang sehat berbentuk banyak unit, secukupnya komponen, sedikit e2e; membaliknya menghasilkan suite lambat yang flaky dan akhirnya diabaikan tim. Larangan kerasnya: waitForTimeout untuk menunggu sesuatu; tidur tetap selalu salah, terlalu pendek saat CI lambat dan membuang waktu saat cepat. Tunggu keadaan yang bisa diamati: elemen terlihat, teks muncul, respons jaringan selesai.",
+     "Kesalahan lanjutan: memilih elemen dengan kelas CSS atau XPath rapuh padahal getByRole dan getByLabel berbicara dalam bahasa pengguna sekaligus menguji aksesibilitas secara gratis; tombol yang tidak bisa ditemukan berdasarkan perannya kemungkinan juga tidak bisa dipakai pembaca layar. Kesalahan lain adalah test e2e yang bergantung pada urutan test sebelumnya atau data bersama, sehingga hijau saat dijalankan berurutan dan merah saat paralel; setiap test harus menyiapkan dunianya sendiri. Hubungannya: unit membuktikan logika, TestBed membuktikan render, harness memberi remote control, dan Playwright membuktikan keseluruhan di browser nyata. Oh ternyata e2e yang baik sedikit jumlahnya tetapi menentukan, seperti pemeriksaan terakhir sebelum pesawat lepas landas. Latihan checkout.spec memintamu menulis alur bayar itu dengan route stub dan tanpa tidur manual."
+    ],
+    "en": [
+     "A shopper opens the store in genuine Chromium, picks shoes, fills an address, and presses Pay. Playwright drives that journey from outside the application, exactly like human hands, complete with routing, cookies, and real browser rendering. Specs use role-based locators, such as page.getByRole('button', { name: 'Pay' }), finding the button as assistive technology knows it rather than through fragile CSS classes. Web-first assertions like await expect(page.getByText('Order received')).toBeVisible() wait patiently until conditions hold, sparing you from guessing sleep durations.",
+     "Playwright shines when a failure needs dissection. Its trace viewer records steps, screenshots, and DOM snapshots at each moment, letting you replay the second checkout stalled. Run suites across Chromium, Firefox, and WebKit to catch engine differences, but reserve end-to-end coverage for high-value journeys: signing in, buying, paying, recovering a password. Seed test data through APIs beforehand and clean up afterwards, so scenarios stand alone and can run in parallel without fighting over one account. Avoid page.waitForTimeout; waiting for a real condition beats fixed sleeping for stability every time.",
+     "Because a genuine browser is expensive, end-to-end specs are no place to verify every discount branch; detailed work belongs to swift unit tests. One stable golden journey outweighs fifty brittle scenarios that frequently turn red without cause. When a spec fails intermittently, treat it as a defect to investigate rather than a retry button to mash blindly. Keep trace artefacts in CI so overnight failures can be watched next morning. With that discipline, Playwright becomes the final gatekeeper, proving separately tested pieces truly assemble into a complete shopping experience.",
+     "Playwright drives a real browser from outside. page.goto('/') loads your Angular app in genuine Chromium with real bundles, routing, and rendering. You interact as a user: getByRole('button', { name: 'Add to cart' }).click(), getByLabel('Email').fill(...), then Pay. Assertions auto-wait — await expect(page.getByRole('heading', { name: 'Order confirmed' })).toBeVisible() retries until the element appears or times out, killing manual sleeps. page.route intercepts chosen requests, such as POST /api/orders, and fulfils them with a 201 you dictate, so the critical flow runs without a fragile real backend.",
+     "Professionally, pick the few flows that cost most when broken: sign in, add to cart and pay, submit the main form. Each e2e spec is slow and expensive, so it must prove what only a real browser can: routing works, bundles load, forms connect, buttons are truly clickable. On failure, the trace viewer replays steps, screenshots, DOM snapshots, and network like CCTV footage instead of guesswork. Seed test data through APIs or route stubs, never by clicking twenty setup screens.",
+     "Use e2e for critical end-to-end flows and post-deploy smoke checks. Not for every discount branch or detailed validation — fast unit tests own those. A healthy pyramid is many unit, some component, few e2e; inverting it yields a slow, flaky suite the team learns to ignore. Never waitForTimeout: fixed sleeps are always wrong, too short on slow CI and wasted when fast. Wait for observable states instead. Prefer getByRole and getByLabel over CSS classes; a button unfindable by role is probably unusable by screen reader too. Oh, it turns out good e2e is few in number but decisive, like the final check before takeoff. The checkout.spec exercise writes that payment flow with a route stub and no manual sleeps."
+    ]
+   },
+   "example": {
+    "title": "Login flow sketch",
+    "code": "import { expect, test } from '@playwright/test';\n\ntest('user can log in', async ({ page }) => {\n  await page.goto('/login');\n  await page.getByLabel('Email').fill('ada@example.com');\n  await page.getByRole('button', { name: 'Sign in' }).click();\n  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();\n});",
+    "explain": {
+     "id": "Locator role/label ditambah assertion auto-waiting tidak butuh tidur.",
+     "en": "Role/label locators plus auto-waiting assertions need no sleeps."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Tidur page.waitForTimeout(...) alih-alih assertion",
+     "Selector class CSS yang rapuh",
+     "Menguji setiap edge case validasi di e2e alih-alih unit test"
+    ],
+    "en": [
+     "page.waitForTimeout(...) sleeps instead of assertions",
+     "Brittle CSS class selectors",
+     "Testing every validation edge case in e2e instead of unit tests"
+    ]
+   },
+   "task": {
+    "id": "Tulis checkout.spec.ts: stub POST /api/orders via page.route memenuhi 201, goto '/', klik Add to cart, klik Checkout, isi label Email, klik Pay, harapkan heading 'Order confirmed' terlihat. Tanpa waitForTimeout.",
+    "en": "Write checkout.spec.ts: stub POST /api/orders via page.route fulfilling 201, goto '/', click Add to cart, click Checkout, fill Email label, click Pay, expect heading 'Order confirmed' visible. No waitForTimeout."
+   },
+   "starter": "import { test } from '@playwright/test';\n\ntest('checkout happy path', async ({ page }) => {\n  // TODO: route stub, navigation, form, assertion\n});",
+   "solution": "import { expect, test } from '@playwright/test';\n\ntest('checkout happy path', async ({ page }) => {\n  await page.route('**/api/orders', route =>\n    route.fulfill({ status: 201, json: { id: 'order-1' } }),\n  );\n\n  await page.goto('/');\n  await page.getByRole('button', { name: 'Add to cart' }).first().click();\n  await page.getByRole('link', { name: 'Checkout' }).click();\n\n  await page.getByLabel('Email').fill('ada@example.com');\n  await page.getByRole('button', { name: 'Pay' }).click();\n\n  await expect(page.getByRole('heading', { name: 'Order confirmed' })).toBeVisible();\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "Stub route orders",
+      "en": "Orders route stub"
+     },
+     "kind": "contains",
+     "pattern": "page.route('**/api/orders'"
+    },
+    {
+     "label": {
+      "id": "Locator role",
+      "en": "Role locators"
+     },
+     "kind": "contains",
+     "pattern": "getByRole('button', { name: 'Pay' })"
+    },
+    {
+     "label": {
+      "id": "Locator label",
+      "en": "Label locator"
+     },
+     "kind": "contains",
+     "pattern": "getByLabel('Email')"
+    },
+    {
+     "label": {
+      "id": "Assertion web-first",
+      "en": "Web-first assertion"
+     },
+     "kind": "contains",
+     "pattern": "toBeVisible()"
+    },
+    {
+     "label": {
+      "id": "Navigasi ke beranda",
+      "en": "Navigates home"
+     },
+     "kind": "contains",
+     "pattern": "page.goto('/')"
+    }
+   ],
+   "hints": {
+    "id": [
+     "page.route mencegat sebelum navigasi agar tidak ada panggilan nyata lolos.",
+     "getByLabel mencocokkan nama aksesibel field.",
+     "expect(locator).toBeVisible() mencoba ulang otomatis."
+    ],
+    "en": [
+     "page.route intercepts before navigation so no real call escapes.",
+     "getByLabel matches the accessible name of the field.",
+     "expect(locator).toBeVisible() retries automatically."
+    ]
+   },
+   "versionNote": {
+    "id": "Playwright agnostik framework; Angular CLI dulu menyertakan Protractor (dihapus/deprecated), dan proyek Angular modern biasanya menambah Playwright atau Cypress untuk e2e.",
+    "en": "Playwright is framework-agnostic; Angular CLI historically shipped Protractor (removed/deprecated), and modern Angular projects typically add Playwright or Cypress for e2e."
+   }
+  },
+  {
+   "id": 77,
+   "title": {
+    "id": "TypeScript Ketat dan ESLint Angular",
+    "en": "Strict TypeScript and Angular ESLint"
+   },
+   "minVersion": "12",
+   "type": "fix",
+   "xp": 140,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Mengaktifkan strict + strictTemplates dan memperbaiki dampaknya",
+     "Mengonfigurasi aturan recommended @angular-eslint",
+     "Mengganti any dengan tipe presisi dan penjaga null"
+    ],
+    "en": [
+     "Enable strict + strictTemplates and fix fallout",
+     "Configure @angular-eslint recommended rules",
+     "Replace any with precise types and null guards"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Formulir alamat pernah lolos dengan kode pos kosong, lalu halaman pengiriman meledak karena membaca properti dari null. Mode strict TypeScript menangkap lubang semacam itu sebelum kode berjalan: strictNullChecks memaksa kamu mengakui nilai yang mungkin absen, noImplicitAny melarang parameter tanpa tipe yang diam-diam menjadi any, dan strictPropertyInitialization memastikan field kelas benar-benar diisi. Di tsconfig, nyalakan strict sebagai payungnya, lalu perbaiki temuan satu per satu dengan tipe yang jujur, misalnya string | null, bukan menambalnya memakai tanda seru atau as any yang menyembunyikan masalah di bawah karpet.",
+     "ESLint menjaga sisi lain kualitas yang tidak disentuh compiler. Aturan Angular ESLint bisa melarang selector komponen yang menyimpang dari konvensi, mengingatkan pemakaian lifecycle yang keliru, dan menandai template yang kurang aksesibel. Aturan TypeScript ESLint seperti no-floating-promises menangkap promise yang dilupakan tanpa await atau catch, sumber bug senyap yang sering lolos review. Jalankan lint di editor agar garis merah muncul saat mengetik, dan di CI agar tidak ada yang bisa menggabungkan kode kotor. Peringatan yang dibiarkan menumpuk akan berubah menjadi kebisingan yang diabaikan semua orang.",
+     "Mengaktifkan strict pada proyek lama terasa seperti menyalakan lampu di gudang berdebu: banyak temuan muncul sekaligus. Kerjakan bertahap per folder, catat pengecualian sementara dengan alasan dan tanggal, lalu hapus pengecualian itu begitu utangnya lunas. Jangan menurunkan standar hanya karena satu file sulit; pisahkan file itu, beri tipe pada batas masuknya, dan biarkan sisanya tetap ketat. Tipe yang presisi juga membuat refactor berani dilakukan, sebab compiler menunjuk setiap tempat yang terdampak. Hasil akhirnya bukan sekadar lolos lint, melainkan kode yang menyatakan maksudnya dan menolak keadaan mustahil sejak awal.",
+     "Cara kerja strict mode adalah compiler yang berhenti bersikap sopan. Pertama, strict: true menyalakan sekumpulan pemeriksaan sekaligus: strictNullChecks memaksa null dan undefined ditangani eksplisit, noImplicitAny melarang tipe any yang menyelinap tanpa ditulis, strictFunctionTypes dan kawan-kawannya mengetatkan kesesuaian tipe. Kedua, strictTemplates di angularCompilerOptions membawa ketegasan yang sama ke dalam template, sehingga {{ user.name }} dengan user yang bisa null adalah error kompilasi, bukan ledakan runtime di halaman pelanggan. Ketiga, noUncheckedIndexedAccess membuat akses array seperti items[0] bertipe mungkin undefined, memaksa kamu memeriksa keberadaannya. Hasilnya bukan sekadar gaya: kelas bug utuh, membaca properti dari null, salah nama properti di template, argumen tertukar, berpindah dari produksi ke editor kamu.",
+     "Contoh profesionalnya pada UserLabel latihan ini: readonly user = input<{ name: string } | null>(null); readonly label = computed(() => this.user()?.name ?? 'Guest'); Tipe input menyatakan jujur bahwa user boleh belum ada, tanda ?. berhenti dengan aman bila null, dan ?? menyediakan cadangan 'Guest'. Tidak ada any, tidak ada tanda seru non-null yang berbohong kepada compiler. Di sisi ESLint, konfigurasi flat modern memasang @angular-eslint recommended untuk TypeScript dan template, termasuk aturan aksesibilitas template seperti alt text dan label yang terhubung, serta aturan selector yang menjaga nama komponen konsisten. Compiler menjaga kebenaran tipe, ESLint menjaga kebiasaan dan pola yang compiler tidak pedulikan.",
+     "Kapan mengetatkan dan bagaimana urutannya? Proyek baru mulai strict sejak hari pertama, tanpa negosiasi. Proyek lama jangan menyalakan semuanya sekaligus lalu tenggelam dalam ribuan error; nyalakan per bendera atau per folder, perbaiki, kunci dengan CI supaya tidak mundur. Larang any baru lewat aturan lint, tetapi beri jalan keluar jujur berupa unknown yang dipersempit dengan pemeriksaan, bukan any yang menular. Perhatikan batas versinya: workspace strict menjadi bawaan Angular CLI sejak generasi 12, @angular-eslint menggantikan TSLint lama, dan format flat config adalah format modern ESLint 9 ke atas; proyek lama mungkin masih memakai .eslintrc, dan aturan yang sama tetap berlaku di sana.",
+     "Kesalahan lanjutan: mematikan strictTemplates karena error-nya mengganggu, padahal error itu adalah bug template yang sedang ditunjukkan gratis. Kesalahan lain adalah menambal error tipe dengan as any atau tanda seru di mana-mana, yang memindahkan ledakan kembali ke runtime sambil memberi rasa aman palsu. Hubungannya dengan stage lain: test membuktikan perilaku pada kasus yang kamu pikirkan, strict TypeScript membuktikan ketiadaan kelas bug pada kasus yang tidak kamu pikirkan, dan ESLint menjaga konsistensi tim. Oh ternyata compiler yang galak adalah rekan review paling murah yang pernah ada, bekerja di setiap ketikan. Latihan ini memintamu memasang tsconfig strict, komponen UserLabel tanpa any, dan komentar konfigurasi ESLint flat yang benar."
+    ],
+    "en": [
+     "An address form once slipped through with an empty postcode, then the shipping page exploded while reading a property from null. TypeScript strict mode catches such holes before code runs: strictNullChecks forces acknowledgement of possibly absent values, noImplicitAny forbids untyped parameters silently becoming any, and strictPropertyInitialization ensures class fields genuinely receive values. Enable strict in tsconfig as the umbrella, then repair findings one by one with honest types such as string | null, instead of patching them with exclamation marks or as any, which merely sweeps trouble under the carpet.",
+     "ESLint guards quality corners the compiler never touches. Angular ESLint rules can reject component selectors straying from convention, flag mistaken lifecycle usage, and mark templates with accessibility shortcomings. TypeScript ESLint rules such as no-floating-promises catch promises forgotten without await or catch, a quiet defect source that often survives review. Run linting inside the editor so red squiggles appear while typing, and again in CI so nobody merges dirty code. Warnings left to accumulate become background noise everyone learns to ignore.",
+     "Switching strict on inside an older project resembles turning lights on in a dusty warehouse: findings appear all at once. Work folder by folder, record temporary exceptions with reasons and dates, then delete each exception once its debt is paid. Never lower the whole standard because one file is awkward; isolate that file, type its entry boundaries, and keep everything else strict. Precise types also make refactoring brave, since the compiler points at every affected place. The prize is not merely passing lint, but code that states its intent and refuses impossible states from the start.",
+     "Strict mode is the compiler stopping being polite. strict: true enables a bundle of checks at once: strictNullChecks forces explicit null and undefined handling, noImplicitAny bans sneaky implicit any, and friends tighten type compatibility. strictTemplates extends the same rigour into templates, so {{ user.name }} with a nullable user is a compile error, not a runtime explosion on a customer's page. noUncheckedIndexedAccess makes items[0] possibly undefined, forcing an existence check. Whole bug classes — reading properties of null, misspelled template properties, swapped arguments — move from production into your editor.",
+     "The professional example is this stage's UserLabel: user = input<{ name: string } | null>(null) honestly admits the user may be absent, label = computed(() => this.user()?.name ?? 'Guest') stops safely at null and falls back to 'Guest'. No any, no lying non-null assertions. On the ESLint side, modern flat config installs @angular-eslint recommended rules for TypeScript and templates, including template accessibility rules and selector conventions. The compiler guards type truth; ESLint guards habits the compiler ignores.",
+     "New projects start strict from day one, no negotiation. Legacy projects should enable flags or folders incrementally, fix, then lock progress in CI so it cannot regress. Ban new any through lint, but offer the honest exit of unknown narrowed by checks. Version-wise, strict workspaces became the Angular CLI default around generation 12, @angular-eslint replaced TSLint, and flat config is the modern ESLint 9+ format; older projects may still use .eslintrc with the same rules. Silencing strictTemplates because its errors annoy you throws away free bug reports, and patching with as any moves explosions back to runtime. Oh, it turns out a strict compiler is the cheapest reviewer you will ever hire, working on every keystroke."
+    ]
+   },
+   "example": {
+    "title": "Strict tsconfig excerpt",
+    "code": "{\n  \"compilerOptions\": { \"strict\": true, \"noUncheckedIndexedAccess\": true },\n  \"angularCompilerOptions\": { \"strictTemplates\": true, \"strictInjectionParameters\": true }\n}",
+    "explain": {
+     "id": "strictTemplates menangkap tipe input yang salah dan ekspresi template tidak aman saat build.",
+     "en": "strictTemplates catches wrong input types and unsafe template expressions at build time."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Casting melalui any untuk membungkam error strict",
+     "eslint-disable-next-line sebagai kebiasaan alih-alih perbaikan",
+     "Mengaktifkan strict di semua tempat sekaligus tanpa rencana migrasi"
+    ],
+    "en": [
+     "Casting through any to silence strict errors",
+     "eslint-disable-next-line as a habit instead of a fix",
+     "Enabling strict everywhere at once without a migration plan"
+    ]
+   },
+   "task": {
+    "id": "Perbaiki cuplikan: tsconfig dengan strict true dan strictTemplates true; komponen UserLabel dengan input user bertipe { name: string } | null, label computed memakai ?. dan ?? 'Guest', tanpa any; komentar konfigurasi flat eslint yang merujuk recommended @angular-eslint + aksesibilitas template.",
+    "en": "Fix the snippet: tsconfig with strict true and strictTemplates true; UserLabel component with user input typed { name: string } | null, computed label using ?. and ?? 'Guest', no any; eslint flat config comment referencing @angular-eslint recommended + template accessibility."
+   },
+   "starter": "// tsconfig.json (represented as data in this stage workspace)\nexport const tsconfig = {\n  \"compilerOptions\": { \"strict\": false }\n};\n\nimport { Component, Input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', template: '{{ user.name }}' })\nexport class UserLabel {\n  @Input() user: any;\n}\n",
+   "solution": "// tsconfig.json (represented as data in this stage workspace)\nexport const tsconfig = {\n  \"compilerOptions\": { \"strict\": true, \"noUncheckedIndexedAccess\": true },\n  \"angularCompilerOptions\": { \"strictTemplates\": true }\n};\n\n// eslint.config.js (flat config): @angular-eslint recommended +\n// template-accessibility rules (alt-text, click-events-have-key-events).\nexport const eslintExtends = ['@angular-eslint/recommended', '@angular-eslint/template-accessibility'];\n\nimport { Component, computed, input } from '@angular/core';\n\n@Component({ selector: 'app-user-label', template: '{{ label() }}' })\nexport class UserLabel {\n  readonly user = input<{ name: string } | null>(null);\n  readonly label = computed(() => this.user()?.name ?? 'Guest');\n}\n",
+   "checks": [
+    {
+     "label": {
+      "id": "strict true",
+      "en": "strict true"
+     },
+     "kind": "contains",
+     "pattern": "\"strict\": true"
+    },
+    {
+     "label": {
+      "id": "strictTemplates true",
+      "en": "strictTemplates true"
+     },
+     "kind": "contains",
+     "pattern": "\"strictTemplates\": true"
+    },
+    {
+     "label": {
+      "id": "Input bertipe nullable",
+      "en": "Nullable typed input"
+     },
+     "kind": "contains",
+     "pattern": "input<{ name: string } | null>(null)"
+    },
+    {
+     "label": {
+      "id": "Penjaga null ?. ??",
+      "en": "Null guard ?. ??"
+     },
+     "kind": "contains",
+     "pattern": "this.user()?.name ?? 'Guest'"
+    },
+    {
+     "label": {
+      "id": "Tidak ada any",
+      "en": "No any"
+     },
+     "kind": "notContains",
+     "pattern": ": any"
+    }
+   ],
+   "hints": {
+    "id": [
+     "strictTemplates memeriksa tipe ekspresi {{ }} juga.",
+     "?. ditambah ?? mengubah null menjadi fallback aman.",
+     "Aturan template @angular-eslint menangkap masalah a11y di markup."
+    ],
+    "en": [
+     "strictTemplates type-checks {{ }} expressions too.",
+     "?. plus ?? turns null into a safe fallback.",
+     "@angular-eslint template rules catch a11y issues in markup."
+    ]
+   },
+   "versionNote": {
+    "id": "Mode strict hadir dengan default workspace ketat Angular CLI 12; @angular-eslint menggantikan TSLint/Codelyzer, dan konfigurasi flat ESLint adalah format modern (ESLint 9+).",
+    "en": "Strict mode arrived with Angular CLI 12's strict workspace defaults; @angular-eslint replaced TSLint/Codelyzer, and flat ESLint config is the modern format (ESLint 9+)."
+   }
+  },
+  {
+   "id": 78,
+   "title": {
+    "id": "Pengujian Aksesibilitas: axe dan Keyboard",
+    "en": "Accessibility Testing: axe and Keyboard"
+   },
+   "minVersion": "14",
+   "type": "complete",
+   "xp": 150,
+   "minutes": 40,
+   "objectives": {
+    "id": [
+     "Menjalankan axe via AxeBuilder dan menegaskan pelanggaran",
+     "Menguji alur keyboard saja dengan Tab/Enter/Escape",
+     "Menegaskan manajemen fokus di dialog"
+    ],
+    "en": [
+     "Run axe via AxeBuilder and assert violations",
+     "Test keyboard-only flows with Tab/Enter/Escape",
+     "Assert focus management in dialogs"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Tekan Tab berulang kali dari atas halaman: apakah fokus terlihat jelas berpindah dari menu ke kolom pencarian lalu ke tombol, ataukah ia menghilang di tengah jalan? Pengujian aksesibilitas mulai dari pengalaman nyata seperti itu. Pengguna keyboard membutuhkan urutan fokus yang masuk akal dan cincin fokus yang kentara; pengguna pembaca layar membutuhkan label pada setiap input, teks alternatif pada gambar bermakna, dan heading yang tersusun berjenjang. Tombol ikon tanpa aria-label akan terdengar hanya sebagai button, membingungkan siapa pun yang tidak melihat ikonnya. Hal-hal sederhana ini menentukan apakah aplikasi bisa dipakai semua orang.",
+     "Alat otomatis membantu menangkap pelanggaran yang terukur. axe-core, lewat jest-axe atau Playwright, memindai DOM dan melaporkan kontras warna yang terlalu tipis, id ganda, serta elemen interaktif tanpa nama aksesibel. Pasang pemindaian itu pada halaman penting di CI agar regresi ketahuan sebelum rilis. Namun alat tidak bisa menilai apakah urutan Tab terasa wajar atau apakah teks alternatif benar-benar menjelaskan gambar; penilaian manusia tetap diperlukan. Uji pula dengan pembaca layar sungguhan seperti NVDA atau VoiceOver pada alur utama, dan perbesar tampilan sampai 200 persen untuk memastikan tidak ada teks yang tumpang tindih.",
+     "Perbaikan yang baik biasanya lahir dari HTML semantik: pakai button untuk aksi, a untuk navigasi, label yang terhubung ke input, dan landmark seperti main serta nav. Div yang diberi klik paksa akan kehilangan fokus keyboard dan peran yang benar. Jaga kontras teks minimal 4,5 banding 1 untuk tulisan kecil, dan jangan menyampaikan informasi hanya lewat warna, misalnya status galat harus punya teks juga. Catat temuan a11y sebagai bug biasa dengan tingkat keparahan, bukan daftar keinginan. Dengan begitu aksesibilitas menjadi bagian dari definisi selesai, bukan polesan terakhir sebelum peluncuran.",
+     "Cara kerja pengujian aksesibilitas berlapis dua: mesin memeriksa yang terukur, manusia memeriksa yang terasa. Pertama, axe-core memindai DOM dan melaporkan pelanggaran aturan WCAG yang bisa diputuskan mesin: gambar tanpa alt, kontras warna kurang, input tanpa label, id ganda, urutan heading melompat. Lewat @axe-core/playwright kamu menjalankannya di halaman sungguhan: const results = await new AxeBuilder({ page }).analyze(); lalu expect(results.violations.filter(v => ['serious', 'critical'].includes(v.impact))).toEqual([]). Kedua, kamu menguji keyboard seperti pengguna sungguhan: tekan Tab dari atas halaman, pastikan fokus terlihat berpindah masuk akal, Enter membuka dialog, Escape menutupnya, dan fokus kembali ke tombol pembuka. Lapisan pertama menangkap yang terukur, lapisan kedua menangkap yang menyebalkan.",
+     "Contoh profesionalnya adalah dialog pada latihan ini. Test membuka /dialog, menjalankan axe dan menuntut nol pelanggaran serious atau critical, lalu menekan Tab sampai tombol pembuka terfokus, Enter untuk membuka, memastikan dialog terlihat, Escape untuk menutup, dan memastikan dialog tersembunyi lagi. Di balik test itu, implementasi yang benar biasanya lahir dari HTML semantik: button untuk aksi, a untuk navigasi, label yang terhubung ke input lewat for dan id, serta CDK a11y seperti FocusTrap yang menjaga Tab tetap di dalam dialog terbuka dan LiveAnnouncer yang mengumumkan perubahan penting ke pembaca layar. Aturan template-accessibility dari @angular-eslint pada stage sebelumnya menangkap sebagian masalah bahkan sebelum halaman dijalankan.",
+     "Kapan cukup otomatis dan kapan harus manual? Otomatis cukup untuk regresi yang terukur dan harus berjalan di CI pada halaman utama. Manual wajib untuk hal yang mesin tidak bisa nilai: apakah urutan Tab masuk akal, apakah teks alt benar-benar menjelaskan, apakah pengumuman pembaca layar bisa dipahami, apakah fokus terlihat jelas di atas latar ramai. Angka yang sering dikutip industri adalah alat otomatis hanya menangkap sebagian pelanggaran, jadi hijau axe bukan sertifikat aksesibel, melainkan lantai minimum. Uji juga perbesaran 200 persen dan mode kontras paksa bila pengguna kamu membutuhkannya; aksesibilitas adalah spektrum kebutuhan, bukan satu saklar.",
+     "Kesalahan lanjutan: menambal pelanggaran dengan aria-label di mana-mana padahal elemen semantik yang benar menyelesaikannya gratis, atau aria-hidden pada elemen yang masih bisa difokus sehingga keyboard masuk ke ruang hampa. Kesalahan lain adalah dialog yang membuka tetapi fokus tetap di belakang, sehingga pengguna keyboard tersesat. Hubungannya: getByRole Playwright pada stage 76 sudah menguji sebagian aksesibilitas secara gratis, ESLint menangkapnya saat menulis, axe menangkapnya saat berjalan, dan uji keyboard menangkap sisanya. Oh ternyata aksesibilitas yang baik sebagian besar adalah HTML yang jujur dan fokus yang sopan. Latihan dialog.a11y.spec memintamu membuktikan keduanya: axe bersih dari pelanggaran berat dan perjalanan Tab, Enter, Escape yang masuk akal."
+    ],
+    "en": [
+     "Press Tab repeatedly from the top of a page: does focus visibly travel from menu to search field to button, or vanish halfway? Accessibility testing begins with lived experience like that. Keyboard users need a sensible focus order and an obvious focus ring; screen-reader users need labels on every input, alternative text for meaningful images, and headings arranged in hierarchy. An icon button without aria-label announces itself merely as button, confusing anyone who cannot see the icon. Such simple details decide whether an application is usable by everybody.",
+     "Automated tools help catch measurable violations. axe-core, through jest-axe or Playwright, scans the DOM and reports colour contrast that is too faint, duplicate ids, and interactive elements lacking accessible names. Attach that scan to important pages in CI so regressions surface before release. Yet tooling cannot judge whether Tab order feels natural or whether alternative text genuinely explains an image; human judgement remains necessary. Also test principal journeys with a real screen reader such as NVDA or VoiceOver, and zoom the display to 200 percent to ensure no text overlaps.",
+     "Good repairs usually grow from semantic HTML: use button for actions, a for navigation, labels wired to inputs, and landmarks such as main and nav. A div forced to handle clicks loses keyboard focus and its proper role. Keep text contrast at least 4.5 to 1 for small writing, and never convey information through colour alone, since an error state needs wording too. Record a11y findings as ordinary bugs with severity, not as a wish list. Accessibility then becomes part of the definition of done rather than final polish before launch.",
+     "Accessibility testing has two layers: machines check the measurable, humans check the felt. axe-core scans the DOM for machine-decidable WCAG violations — images without alt, weak colour contrast, unlabelled inputs, duplicate ids, skipped heading levels. Through @axe-core/playwright you run it on a real page and demand zero serious or critical violations. Then you test the keyboard as a real user: Tab from the top, watch focus travel sensibly and visibly, Enter opens the dialog, Escape closes it, and focus returns to the opening button. The first layer catches the measurable; the second catches the miserable.",
+     "The professional example is this stage's dialog spec: open /dialog, run axe, then Tab to the opener, Enter, expect the dialog visible, Escape, expect it hidden. Behind that spec, correct implementation usually grows from semantic HTML — button for actions, a for navigation, labels wired to inputs — plus CDK a11y helpers like FocusTrap keeping Tab inside an open dialog and LiveAnnouncer speaking important changes to screen readers. The template-accessibility lint rules from the previous stage catch some of this before the page even runs.",
+     "Automation suffices for measurable regressions and belongs in CI on key pages. Manual testing is mandatory for what machines cannot judge: sensible Tab order, whether alt text actually explains, whether screen-reader announcements make sense, whether focus stays visible on busy backgrounds. A green axe run is a floor, not a certificate. Patching violations with aria-label everywhere, when the right semantic element fixes it free, is a classic mistake, as is a dialog that opens while focus stays behind. Oh, it turns out good accessibility is mostly honest HTML and polite focus. The dialog.a11y.spec exercise proves both halves."
+    ]
+   },
+   "example": {
+    "title": "axe scan assertion",
+    "code": "import AxeBuilder from '@axe-core/playwright';\n\nconst results = await new AxeBuilder({ page }).analyze();\nexpect(results.violations).toEqual([]);",
+    "explain": {
+     "id": "Nol pelanggaran adalah gerbangnya; filter berdasarkan impact jika utang legacy butuh ratchet.",
+     "en": "Zero violations is the gate; filter by impact if legacy debt needs a ratchet."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Menganggap pemindaian axe bersih sebagai kepatuhan WCAG penuh",
+     "Menonaktifkan aturan axe alih-alih memperbaiki markup",
+     "Tidak pernah menguji urutan fokus atau penanganan Escape"
+    ],
+    "en": [
+     "Treating a clean axe scan as full WCAG compliance",
+     "Disabling axe rules instead of fixing markup",
+     "Never testing focus order or Escape handling"
+    ]
+   },
+   "task": {
+    "id": "Lengkapi dialog.a11y.spec: goto '/dialog', AxeBuilder analyze, harapkan tidak ada pelanggaran serious/critical, Tab, tekan Enter untuk membuka, harapkan dialog terlihat, tekan Escape, harapkan dialog tersembunyi.",
+    "en": "Complete dialog.a11y.spec: goto '/dialog', AxeBuilder analyze, expect no serious/critical violations, Tab, press Enter to open, expect dialog visible, press Escape, expect dialog hidden."
+   },
+   "starter": "import { expect, test } from '@playwright/test';\n\ntest('dialog is accessible', async ({ page }) => {\n  await page.goto('/dialog');\n  // TODO: axe scan + keyboard flow\n});",
+   "solution": "import { expect, test } from '@playwright/test';\nimport AxeBuilder from '@axe-core/playwright';\n\ntest('dialog is accessible', async ({ page }) => {\n  await page.goto('/dialog');\n\n  const results = await new AxeBuilder({ page }).analyze();\n  const blocking = results.violations.filter(\n    v => v.impact === 'serious' || v.impact === 'critical',\n  );\n  expect(blocking).toEqual([]);\n\n  await page.keyboard.press('Tab');\n  await expect(page.getByRole('button', { name: 'Open dialog' })).toBeFocused();\n  await page.keyboard.press('Enter');\n  await expect(page.getByRole('dialog')).toBeVisible();\n\n  await page.keyboard.press('Escape');\n  await expect(page.getByRole('dialog')).toBeHidden();\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "AxeBuilder analyze",
+      "en": "AxeBuilder analyze"
+     },
+     "kind": "contains",
+     "pattern": "new AxeBuilder({ page }).analyze()"
+    },
+    {
+     "label": {
+      "id": "Filter serious/critical",
+      "en": "Serious/critical filter"
+     },
+     "kind": "contains",
+     "pattern": "v.impact === 'serious'"
+    },
+    {
+     "label": {
+      "id": "Keyboard Tab+Enter",
+      "en": "Keyboard Tab and Enter"
+     },
+     "kind": "regex",
+     "pattern": "press\\('Tab'\\)[\\s\\S]*press\\('Enter'\\)"
+    },
+    {
+     "label": {
+      "id": "Escape menutup",
+      "en": "Escape closes"
+     },
+     "kind": "contains",
+     "pattern": "press('Escape')"
+    },
+    {
+     "label": {
+      "id": "Assert fokus",
+      "en": "Focus assertion"
+     },
+     "kind": "contains",
+     "pattern": "toBeFocused()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Filter pelanggaran berdasarkan impact untuk meratchet utang legacy.",
+     "toBeFocused() memverifikasi fokus keyboard mendarat dengan benar.",
+     "Penanganan Escape adalah bagian dari kontrak dialog."
+    ],
+    "en": [
+     "Filter violations by impact to ratchet legacy debt.",
+     "toBeFocused() verifies keyboard focus landed correctly.",
+     "Escape handling is part of the dialog contract."
+    ]
+   },
+   "versionNote": {
+    "id": "axe-core independen versi Angular; aturan aksesibilitas template @angular-eslint melengkapi pemindaian axe runtime, dan CDK a11y (FocusTrap, LiveAnnouncer) membantu mengimplementasikan apa yang ditegaskan test.",
+    "en": "axe-core is version-independent of Angular; @angular-eslint template-accessibility rules complement runtime axe scans, and CDK a11y (FocusTrap, LiveAnnouncer) helps implement what tests assert."
+   }
+  },
+  {
+   "id": 79,
+   "title": {
+    "id": "Coverage Bermakna vs Metrik Kesia-siaan",
+    "en": "Meaningful Coverage vs Vanity Metrics"
+   },
+   "minVersion": "14",
+   "type": "write",
+   "xp": 140,
+   "minutes": 35,
+   "objectives": {
+    "id": [
+     "Menetapkan ambang coverage cabang per area",
+     "Mengecualikan kode generate secara jujur",
+     "Menguji cabang error, bukan hanya baris bahagia"
+    ],
+    "en": [
+     "Set per-area branch coverage thresholds",
+     "Exclude generated code honestly",
+     "Test error branches, not just happy lines"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Kupon diskon punya cabang tersembunyi: masih berlaku, sudah kedaluwarsa, dan hanya untuk pembelian di atas seratus ribu. Laporan coverage menunjukkan baris mana yang pernah disentuh test, tetapi angka 90 persen bisa menipu bila cabang kedaluwarsa tidak pernah dicoba. Karena itu baca empat ukuran sekaligus: lines untuk baris, branches untuk percabangan keputusan, functions untuk fungsi yang terpanggil, dan statements untuk pernyataan yang berjalan. Branch coverage paling jujur untuk logika bisnis, sebab ia menuntut kedua sisi if benar-benar dilalui, bukan hanya sisi yang menyenangkan.",
+     "Gunakan laporan sebagai peta, bukan sebagai nilai rapor. Buka berkas dengan warna merah pada jalur pembayaran atau perhitungan harga, lalu tanyakan risiko apa yang bersembunyi di sana; baris getter sepele yang belum ter-cover tidak sebanding dengan cabang gagal bayar yang kosong. Tetapkan ambang masuk akal per folder, misalnya logika inti lebih tinggi daripada komponen tampilan, dan biarkan CI menolak penurunan di bawah ambang. Test yang ditulis hanya demi menaikkan angka, tanpa assertion bermakna, adalah beban perawatan: ia hijau selamanya tetapi tidak menangkap bug apa pun.",
+     "Mutasi testing melangkah lebih jauh dengan sengaja mengubah operator, misalnya mengganti lebih-besar menjadi lebih-besar-sama-dengan, lalu melihat apakah ada test yang gagal. Bila semua tetap hijau, assertion kamu terlalu longgar. Teknik itu mahal, jadi jalankan pada modul kritis saja, bukan seluruh repo setiap malam. Gabungkan coverage dengan daftar bug yang pernah lolos: setiap insiden produksi layak melahirkan test regresi pada cabang yang dulu kosong. Pada akhirnya angka coverage yang sehat adalah akibat sampingan dari test yang memeriksa perilaku penting, bukan tujuan yang dikejar membabi buta.",
+     "Cara membaca coverage yang benar adalah sebagai peta wilayah yang belum pernah dikunjungi test, bukan nilai rapor. Laporan membedakan empat ukuran: lines menghitung baris yang pernah dijalankan, branches menghitung cabang keputusan yang pernah diambil kedua arahnya, functions menghitung fungsi yang pernah dipanggil, dan statements mirip lines pada tingkat pernyataan. Cabang adalah yang paling jujur untuk logika bisnis, karena baris if yang dijalankan sekali bisa menyembunyikan arah else yang tidak pernah diuji, misalnya kupon kedaluwarsa atau pembayaran gagal. Langkah memakainya: jalankan coverage, buka berkas merah pada jalur pembayaran atau perhitungan harga, tanyakan perilaku apa yang belum dibuktikan, lalu tulis test perilakunya, bukan test yang sekadar menyentuh barisnya.",
+     "Contoh profesionalnya adalah konfigurasi dan test cabang error pada latihan ini. coverage: { thresholds: { branches: 85, lines: 90 }, exclude: ['**/*.generated.ts', '**/main.ts'] } menetapkan lantai yang menjaga kemunduran, sambil mengecualikan berkas hasil generate dan titik masuk aplikasi yang memang bukan logika. Lalu test-nya membuktikan cabang yang ditunjuk peta: gateway pembayaran dibuat melempar error lewat stub, charge() dipanggil, dan hasilnya diharapkan { ok: false } beserta error yang tercatat di logger. Perhatikan urutannya: ambang menjaga, tetapi test cabang error-lah yang memberi nilai. Ambang per modul kritis, misalnya pembayaran lebih tinggi daripada halaman bantuan, jauh lebih bermakna daripada satu angka global yang menyembunyikan lubang di tempat berbahaya.",
+     "Kapan coverage berguna dan kapan menjadi metrik kesia-siaan? Berguna sebagai alarm kemunduran dan penunjuk wilayah berisiko yang belum diuji. Menjadi kesia-siaan saat tim mengejar seratus persen dengan test tanpa assertion, mengecualikan berkas tulisan tangan supaya gerbang lolos, atau menguji getter sepele sementara jalur gagal pembayaran kosong. Mutation testing melangkah lebih jauh: alat sengaja mengubah operator, misalnya lebih-besar menjadi lebih-besar-sama-dengan, lalu memeriksa apakah test-mu gagal; mutan yang selamat berarti assertion-mu lemah walau coverage-nya hijau. Itu mahal dijalankan, jadi pakai pada modul kritis saja. Perhatikan alatnya mengikuti runner: Istanbul atau v8 di Karma, Jest, dan Vitest, dengan ambang konsep yang sama.",
+     "Kesalahan lanjutan: menaikkan ambang secara membabi buta setiap kuartal sampai tim menulis test sampah demi angka, atau sebaliknya menurunkan ambang diam-diam saat gerbang merah. Keduanya mengubah alat ukur menjadi tujuan. Kesalahan lain adalah menganggap coverage tinggi berarti benar; ia hanya berarti dijalankan, bukan diperiksa. Hubungannya dengan seluruh world ini: TestBed, spy, HTTP pura-pura, fakeAsync, harness, dan Playwright adalah alat membuktikan perilaku, sedangkan coverage adalah peta yang menunjukkan perilaku mana yang belum dibuktikan. Oh ternyata pertanyaan yang benar bukan berapa persen coverage kita, melainkan risiko apa yang belum punya test. Latihan ini memintamu memasang ambang yang jujur dan membuktikan cabang error charge() yang selama ini bersembunyi."
+    ],
+    "en": [
+     "A discount coupon hides branches: still valid, already expired, and only for purchases above one hundred thousand. Coverage reports show which lines tests have touched, yet a 90 percent figure can deceive when the expired branch was never tried. Read four measures together instead: lines for executed rows, branches for decision forks, functions for invoked functions, and statements for statements that ran. Branch coverage is the most honest for business logic, because it demands both sides of an if genuinely be travelled, not merely the pleasant side.",
+     "Treat the report as a map rather than a school grade. Open files showing red along payment or pricing paths and ask what risk hides there; an uncovered trivial getter hardly compares with an empty failed-payment branch. Set sensible thresholds per folder, perhaps higher for core logic than presentation components, and let CI reject drops beneath them. Specs written solely to raise numbers, without meaningful assertions, become maintenance burden: forever green while catching no defect whatsoever.",
+     "Mutation testing goes further by deliberately altering operators, perhaps swapping greater-than for greater-than-or-equal, then checking whether any spec fails. If everything stays green, your assertions are too loose. That technique is expensive, so run it on critical modules only rather than the whole repository nightly. Combine coverage with the history of escaped bugs: every production incident deserves a regression spec on the branch that used to be empty. Ultimately, healthy coverage numbers are a side effect of tests examining important behaviour, not a target chased blindly.",
+     "Read coverage as a map of territory tests have never visited, not a school grade. The report separates lines executed, branches taken in both directions, functions called, and statements run. Branches are the most honest for business logic, because an if line executed once can hide an else direction never tested — an expired coupon, a failed payment. Use it in steps: run coverage, open red files along payment or pricing paths, ask which behaviour remains unproven, then write a behaviour test, not one that merely touches lines.",
+     "The professional example pairs configuration with an error-branch spec: thresholds of branches 85 and lines 90, excluding generated files and main.ts, set a floor against regression. Then the spec proves the branch the map pointed at: stub the payment gateway to throw, call charge(), expect { ok: false } and the error logged. Thresholds guard, but the error-branch test delivers the value. Per-module thresholds — payments higher than help pages — mean far more than one global number hiding holes in dangerous places.",
+     "Coverage is useful as a regression alarm and risk pointer. It becomes vanity when teams chase one hundred percent with assertion-free specs, exclude hand-written files to pass the gate, or test trivial getters while payment failure paths sit empty. Mutation testing goes further, deliberately flipping operators and checking your specs fail; a surviving mutant means weak assertions despite green coverage. It is expensive, so reserve it for critical modules. Raising thresholds blindly breeds junk tests; quietly lowering them when red corrupts the instrument. Oh, it turns out the right question is not our percentage but which risk still lacks a test."
+    ]
+   },
+   "example": {
+    "title": "Threshold sketch (Vitest)",
+    "code": "coverage: {\n  thresholds: { branches: 80, functions: 85, lines: 85 },\n  exclude: ['**/*.generated.ts', '**/main.ts'],\n}",
+    "explain": {
+     "id": "Coverage cabang adalah angka jujurnya; kode generate dikecualikan eksplisit.",
+     "en": "Branch coverage is the honest number; generated code is excluded explicitly."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Coverage baris 100% dengan nol assertion",
+     "Satu ambang global menyembunyikan celah modul kritis",
+     "Mengecualikan file tulisan tangan agar gerbang lolos"
+    ],
+    "en": [
+     "100% line coverage with zero assertions",
+     "One global threshold hiding critical-module gaps",
+     "Excluding hand-written files to pass the gate"
+    ]
+   },
+   "task": {
+    "id": "Tulis konfigurasi coverage (ambang branches 85/lines 90, kecualikan generated + main.ts) dan spec untuk cabang error charge(): stub gateway agar throw, harapkan hasil { ok: false } dan error dicatat.",
+    "en": "Write coverage config (thresholds branches 85/lines 90, exclude generated + main.ts) and a spec for charge() error branch: stub gateway to throw, expect result { ok: false } and error logged."
+   },
+   "starter": "// TODO: coverage thresholds + error-branch test for charge()",
+   "solution": "// vitest.config.ts (coverage excerpt)\nexport const coverage = {\n  provider: 'v8',\n  thresholds: { branches: 85, functions: 85, lines: 90, statements: 90 },\n  exclude: ['**/*.generated.ts', '**/main.ts', '**/*.spec.ts'],\n};\n\n// charge.spec.ts — the branch vanity coverage was hiding\ndescribe('charge error branch', () => {\n  it('returns ok:false and logs when the gateway throws', async () => {\n    const gateway = { pay: jasmine.createSpy('pay').and.throwError(new Error('declined')) };\n    const logger = jasmine.createSpyObj('Logger', ['error']);\n    const service = new ChargeService(gateway as never, logger);\n\n    const result = await service.charge(50000);\n\n    expect(result).toEqual({ ok: false });\n    expect(logger.error).toHaveBeenCalled();\n  });\n});",
+   "checks": [
+    {
+     "label": {
+      "id": "Ambang branches 85",
+      "en": "Branches threshold 85"
+     },
+     "kind": "contains",
+     "pattern": "branches: 85"
+    },
+    {
+     "label": {
+      "id": "Exclude generated",
+      "en": "Generated excluded"
+     },
+     "kind": "contains",
+     "pattern": "**/*.generated.ts"
+    },
+    {
+     "label": {
+      "id": "Stub gateway throw",
+      "en": "Gateway throws"
+     },
+     "kind": "contains",
+     "pattern": "and.throwError(new Error('declined'))"
+    },
+    {
+     "label": {
+      "id": "Assert ok false",
+      "en": "ok:false assertion"
+     },
+     "kind": "contains",
+     "pattern": "expect(result).toEqual({ ok: false })"
+    },
+    {
+     "label": {
+      "id": "Assert error dicatat",
+      "en": "Error logged assertion"
+     },
+     "kind": "contains",
+     "pattern": "expect(logger.error).toHaveBeenCalled()"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Coverage cabang mengekspos jalur error yang belum diuji.",
+     "Kecualikan hanya file generate/bootstrap, tidak pernah logika.",
+     "Test cabang error menegaskan hasil dan pencatatan."
+    ],
+    "en": [
+     "Branch coverage exposes untested error paths.",
+     "Exclude only generated/bootstrap files, never logic.",
+     "The error-branch test asserts outcome and logging."
+    ]
+   },
+   "versionNote": {
+    "id": "Coverage Istanbul/v8 bekerja di Karma, Jest, dan Vitest; default Vitest Angular 21+ memakai @vitest/coverage-v8 dengan konsep ambang yang sama.",
+    "en": "Istanbul/v8 coverage works across Karma, Jest, and Vitest; Angular 21+ Vitest default uses @vitest/coverage-v8 with the same threshold concepts."
+   }
+  },
+  {
+   "id": 80,
+   "title": {
+    "id": "BOSS: Suite Test untuk Satu Fitur Utuh",
+    "en": "BOSS: A Test Suite for a Whole Feature"
+   },
+   "minVersion": "17",
+   "type": "boss",
+   "xp": 300,
+   "minutes": 90,
+   "objectives": {
+    "id": [
+     "Melapiskan test unit, komponen, HTTP, dan e2e berdasarkan biaya",
+     "Mencakup jalur bahagia dan error per lapisan",
+     "Menjaga assertion berperilaku dan deterministik"
+    ],
+    "en": [
+     "Layer unit, component, HTTP, and e2e tests by cost",
+     "Cover happy and error paths per layer",
+     "Keep assertions behavioural and deterministic"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Malam sebelum rilis toko, suite pengujian harus menjawab satu pertanyaan besar: beranikah kita menekan tombol terbit? Jawabannya dibangun berlapis. Di dasar, unit test memeriksa komponen sapaan, perhitungan total dengan spy, dan cabang kupon; di tengah, HttpTestingController memastikan kontrak API serta fakeAsync membuktikan debounce pencarian; harness menjaga dialog tetap bisa dioperasikan tanpa peduli markup; di puncak, satu perjalanan Playwright membeli barang sampai selesai. Setiap lapisan menangkap jenis kegagalan berbeda, dan tidak ada lapisan yang dipaksa mengerjakan tugas lapisan lain. Catatan rilis, nomor versi, rencana rollback, dan feature flag ikut disiapkan supaya keputusan terbit punya jalan mundur yang jelas bila pemantauan error berteriak.",
+     "Susun gerbang CI agar kegagalan cepat terlihat: lint dan typecheck strict berjalan lebih dulu, unit test menyusul, pemindaian aksesibilitas memeriksa halaman kunci, lalu e2e emas menutup rangkaian. Laporan coverage menjadi rem bila turun melewati ambang yang disepakati. Test yang flaky jangan dibiarkan menggerogoti kepercayaan; karantina dengan tiket perbaikan dan batas waktu, karena suite yang sering merah tanpa sebab akan diabaikan tepat ketika ia berteriak sungguhan. Simpan trace Playwright dan log kegagalan sebagai artefak agar penyelidikan pagi hari tidak mulai dari nol. Dasbor pemantauan, alarm lonjakan galat, dan daftar periksa manual singkat melengkapi gerbang otomatis itu tanpa memperlambat irama pengiriman mingguan tim.",
+     "Ujian akhir ini bukan soal menghafal nama API, melainkan memilih alat yang tepat untuk risiko yang dihadapi. Perilaku kecil dan murni cukup diuji sendirian; batas jaringan dipalsukan; waktu diputar manual; interaksi komponen dibaca lewat harness; perjalanan pengguna dibuktikan di browser asli. Bila sebuah bug lolos, tambahkan test pada lapisan termurah yang bisa menangkapnya, lalu perbaiki penyebabnya. Suite yang sehat terasa membosankan: hijau berarti percaya diri, merah berarti ada yang benar-benar rusak. Dengan ketenangan itulah tim berani merilis sering, kecil-kecil, dan tanpa drama tengah malam. Dokumentasikan keputusan pengecualian, pemilik tindak lanjut, dan tenggat peninjauan ulang agar utang pengujian tidak mengendap diam-diam di sudut backlog.",
+     "Cara menyusun suite untuk satu fitur utuh adalah membagi risiko ke lapisan termurah yang bisa membuktikannya. Pertama, logika murni seperti perhitungan harga diuji sebagai fungsi biasa: cepat, banyak kasus, tanpa panggung. Kedua, komponen diuji dengan TestBed dan service pengganti: apakah daftar pesanan dirender, apakah keadaan kosong tampil sopan. Ketiga, kontrak HTTP diuji dengan HttpTestingController: apakah OrdersService meminta alamat yang benar dan menangani error 500 menjadi daftar kosong sesuai janji. Keempat, satu alur kritis Playwright membuktikan pengguna sungguhan bisa menyelesaikan pesanan di browser nyata. Setiap lapisan memiliki kelas kegagalan sendiri, dan tidak ada assertion yang diduplikasi di semua lapisan hanya karena bisa.",
+     "Contoh profesionalnya persis orders.suite.spec pada latihan ini. Test HTTP pertama: service.list().subscribe(orders => expect(orders.length).toBe(2)); const req = httpMock.expectOne('/api/orders'); req.flush([{ id: '1', name: 'Ada' }, { id: '2', name: 'Bima' }]); httpMock.verify(); Test error kedua: flush dengan status 500 dan harapkan daftar kosong sebagai fallback, karena itulah kontrak yang dijanjikan ke komponen. Test komponen ketiga: setInput daftar dua pesanan, detectChanges, lalu assert kedua nama muncul di DOM. Komentar keempat menamai alur Playwright-nya, misalnya pengguna menambah barang, membayar, dan melihat konfirmasi, supaya pembaca tahu lapisan e2e menjaga apa. Di CI, urutkan gerbang dari yang tercepat: lint dan typecheck strict, unit dan komponen, pemindaian aksesibilitas, terakhir e2e, sehingga kegagalan murah terlihat sebelum yang mahal berjalan.",
+     "Kapan suite berlapis ini cukup dan kapan kurang? Cukup bila setiap risiko penting punya rumah: perhitungan, render, kontrak jaringan, alur kritis, aksesibilitas halaman utama. Kurang bila jalur error tidak punya test di lapisan mana pun, bila semua dibuktikan di e2e sehingga suite lambat dan flaky, atau bila test bergantung pada waktu nyata, jaringan nyata, dan urutan jalan. Deterministik adalah syarat mutlak: jam dikendalikan fakeAsync atau fake timers, jaringan dikendalikan HttpTestingController atau route stub, data dibuat segar per test. Perhatikan batas versinya: suite ini menargetkan pengujian standalone Angular 17 ke atas, dan pada generasi Angular yang lebih baru runner bawaannya Vitest, sementara Playwright tetap lapisan e2e terpisah; perilaku yang dibuktikan tidak berubah walau runner berganti.",
+     "Kesalahan lanjutan: piramida terbalik dengan puluhan e2e dan hampir tanpa unit, yang membuat CI lambat sampai tim berhenti mempercayainya. Kesalahan lain adalah assertion yang sama disalin di tiga lapisan, sehingga satu perubahan perilaku memecahkan tiga test dan tidak ada yang tahu lapisan mana pemiliknya. Hubungannya dengan seluruh world ini: setiap stage sebelumnya adalah satu alat, dan boss ini adalah orkestranya, memilih alat berdasarkan risiko dan biaya, bukan kebiasaan. Oh ternyata suite yang baik bukan yang paling banyak test-nya, melainkan yang membuat tim berani menekan tombol terbit pada malam rilis. Latihan terakhir ini memintamu membuktikan keberanian itu untuk fitur pesanan: HTTP bahagia, HTTP error, render komponen, dan nama alur kritisnya."
+    ],
+    "en": [
+     "On the night before a store release, the test suite must answer one large question: dare we press publish? That answer is built in layers. At the base, unit specs examine a greeting component, total calculations with spies, and coupon branches; in the middle, HttpTestingController verifies API contracts while fakeAsync proves search debounce; harnesses keep dialogs operable regardless of markup; at the summit, one Playwright journey buys an item end to end. Each layer catches a different failure kind, and none is forced to do another layer's job.",
+     "Arrange CI gates so failures surface quickly: strict lint and typecheck run first, unit specs follow, accessibility scans inspect key pages, and the golden end-to-end journey closes the chain. Coverage reporting acts as a brake when figures fall below agreed thresholds. Never let flaky specs erode trust; quarantine them with a repair ticket and deadline, because a suite often red without cause gets ignored precisely when it screams for real. Store Playwright traces and failure logs as artefacts so morning investigation does not start from zero.",
+     "This final examination is not about memorising API names, but choosing the right instrument for the risk at hand. Small pure behaviour can be tested alone; network boundaries get faked; time gets wound manually; component interaction is read through harnesses; user journeys are proven in a real browser. When a defect escapes, add a spec at the cheapest layer capable of catching it, then fix the cause. A healthy suite feels boring: green means confidence, red means something truly broke. That calm lets teams release often, in small pieces, without midnight drama.",
+     "Assemble a feature suite by assigning each risk to the cheapest layer that can prove it. Pure logic like pricing gets plain function tests: fast, many cases, no stage. Components get TestBed with fake services: does the order list render, does the empty state behave? The HTTP contract gets HttpTestingController: does OrdersService call the right address and turn a 500 into the promised empty list? One Playwright flow proves a real user can complete an order in a real browser. Each layer owns a failure class, and no assertion is duplicated everywhere just because it can be.",
+     "The professional example is this stage's orders.suite.spec. First HTTP test: subscribe, expectOne('/api/orders'), flush two orders, verify. Second, flush a 500 and expect the empty-list fallback the component was promised. Third, a component test: setInput with both orders, detectChanges, assert both names render. Fourth, a comment naming the Playwright critical flow so readers know what e2e guards. In CI, order gates fastest first — strict lint and typecheck, unit and component, accessibility scan, e2e last — so cheap failures surface before expensive ones run.",
+     "The suite suffices when every important risk has a home: calculation, rendering, network contract, critical flow, key-page accessibility. It falls short when error paths have no test anywhere, when everything lives in slow flaky e2e, or when specs depend on real time, real network, or run order. Determinism is absolute: fake timers for clocks, HttpTestingController or route stubs for network, fresh data per spec. Version-wise this targets Angular 17+ standalone testing, with Vitest as the newer default runner and Playwright separate; proven behaviour survives runner changes. Oh, it turns out a good suite is not the one with most tests, but the one that lets a team dare press publish on release night."
+    ]
+   },
+   "example": {
+    "title": "Suite map comment",
+    "code": "// orders feature suite\n// unit: pricing math (pure functions)\n// component: list rendering + empty state (TestBed)\n// http: OrdersService contract (HttpTestingController)\n// e2e: place-order critical flow (Playwright, 1 test)",
+    "explain": {
+     "id": "Setiap lapisan memiliki kelas kegagalan berbeda; tidak ada yang ditegaskan dua kali.",
+     "en": "Each layer owns a distinct failure class; nothing is asserted twice."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Piramida terbalik: semuanya di e2e",
+     "Assertion sama diduplikasi di setiap lapisan",
+     "Tidak ada test jalur error di lapisan mana pun"
+    ],
+    "en": [
+     "Inverted pyramid: everything in e2e",
+     "Same assertion duplicated at every layer",
+     "No error-path test at any layer"
+    ]
+   },
+   "task": {
+    "id": "Tulis orders.suite.spec: (1) test HTTP flush dua orders + verify, (2) test error flush 500 mengharapkan fallback daftar kosong, (3) test komponen dengan setInput + detectChanges menegaskan kedua nama dirender, (4) komentar menamai alur kritis Playwright.",
+    "en": "Write orders.suite.spec: (1) HTTP test flushing two orders + verify, (2) error test flushing 500 expecting empty list fallback, (3) component test with setInput + detectChanges asserting both names render, (4) comment naming the Playwright critical flow."
+   },
+   "starter": "describe('Orders feature', () => {\n  // TODO: http test, error test, component test, e2e map comment\n});",
+   "solution": "import { TestBed } from '@angular/core/testing';\nimport { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { OrderList, OrdersService } from './orders';\n\n// Playwright critical flow (separate file): place-order happy path only.\ndescribe('Orders feature', () => {\n  let service: OrdersService;\n  let httpMock: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      imports: [OrderList],\n      providers: [OrdersService, provideHttpClient(), provideHttpClientTesting()],\n    });\n    service = TestBed.inject(OrdersService);\n    httpMock = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => httpMock.verify());\n\n  it('loads orders over HTTP', () => {\n    let titles: string[] = [];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush([\n      { id: '1', title: 'Keyboard' },\n      { id: '2', title: 'Mouse' },\n    ]);\n    expect(titles).toEqual(['Keyboard', 'Mouse']);\n  });\n\n  it('falls back to an empty list on HTTP 500', () => {\n    let titles: string[] = ['stale'];\n    service.list().subscribe(result => (titles = result));\n    httpMock.expectOne('/api/orders').flush('boom', { status: 500, statusText: 'Server Error' });\n    expect(titles).toEqual([]);\n  });\n\n  it('renders order names in the component', () => {\n    const fixture = TestBed.createComponent(OrderList);\n    fixture.componentRef.setInput('orders', [{ id: '1', title: 'Keyboard' }, { id: '2', title: 'Mouse' }]);\n    fixture.detectChanges();\n    const text = fixture.nativeElement.textContent as string;\n    expect(text).toContain('Keyboard');\n    expect(text).toContain('Mouse');\n  });\n});\nexport const playwrightFlow = 'Playwright critical flow: place-order happy path';",
+   "checks": [
+    {
+     "label": {
+      "id": "Test HTTP flush+verify",
+      "en": "HTTP flush and verify"
+     },
+     "kind": "regex",
+     "pattern": "afterEach\\(\\(\\) => httpMock\\.verify\\(\\)\\)"
+    },
+    {
+     "label": {
+      "id": "Test error 500",
+      "en": "HTTP 500 error test"
+     },
+     "kind": "contains",
+     "pattern": "status: 500"
+    },
+    {
+     "label": {
+      "id": "Fallback daftar kosong",
+      "en": "Empty-list fallback"
+     },
+     "kind": "contains",
+     "pattern": "expect(titles).toEqual([])"
+    },
+    {
+     "label": {
+      "id": "Test komponen setInput",
+      "en": "Component setInput test"
+     },
+     "kind": "contains",
+     "pattern": "setInput('orders'"
+    },
+    {
+     "label": {
+      "id": "Komentar alur Playwright",
+      "en": "Playwright flow comment"
+     },
+     "kind": "contains",
+     "pattern": "Playwright critical flow"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Pakai satu konfigurasi TestBed untuk lapisan service dan komponen.",
+     "flush dengan { status: 500 } menggerakkan jalur error.",
+     "Namai satu alur e2e dalam komentar untuk mencegah duplikasi."
+    ],
+    "en": [
+     "Reuse one TestBed config for service and component layers.",
+     "flush with { status: 500 } drives the error path.",
+     "Name the single e2e flow in a comment to prevent duplication."
+    ]
+   },
+   "versionNote": {
+    "id": "Menargetkan pengujian standalone Angular 17+; di Angular 21+ suite yang sama berjalan di bawah Vitest, dengan Playwright tetap sebagai lapisan e2e terpisah.",
+    "en": "Targets Angular 17+ standalone testing; on Angular 21+ the same suite runs under Vitest, with Playwright kept as the separate e2e layer."
+   }
+  }
+ ]
+}

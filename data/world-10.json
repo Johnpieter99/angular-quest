@@ -1,0 +1,1359 @@
+{
+ "world": {
+  "id": 10,
+  "title": {
+   "id": "Arsitektur Enterprise",
+   "en": "Enterprise Architecture"
+  },
+  "description": {
+   "id": "Skalakan Angular untuk tim besar: batas fitur, Nx, design system, arsitektur state, lapisan API, telemetri, i18n, feature flag, dan micro-frontend.",
+   "en": "Scale Angular for large teams: feature boundaries, Nx, design systems, state architecture, API layers, telemetry, i18n, feature flags, and micro-frontends."
+  }
+ },
+ "stages": [
+  {
+   "id": 91,
+   "title": {
+    "id": "Batas Fitur dan Arsitektur Folder",
+    "en": "Feature Boundaries and Folder Architecture"
+   },
+   "minVersion": "17",
+   "type": "write",
+   "xp": 130,
+   "minutes": 50,
+   "objectives": {
+    "id": [
+     "Menjelaskan: fitur memiliki UI, state, dan akses datanya sendiri",
+     "Menjelaskan: barrel public API menentukan apa yang boleh diimpor fitur lain",
+     "Menjelaskan: aturan lint menegakkan batas secara otomatis"
+    ],
+    "en": [
+     "Explain: features own their UI, state and data access",
+     "Explain: public API barrels define what other features may import",
+     "Explain: lint rules enforce boundaries automatically"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata di aplikasi enterprise bukan kekurangan folder, melainkan batas yang bocor. Fitur billing mengimpor komponen internal checkout, checkout membaca service laporan, lalu perubahan kecil di satu tim memecahkan tiga fitur lain. Folder terlihat rapi, tetapi ketergantungan sebenarnya kusut. Arsitektur fitur yang baik membuat kepemilikan jelas: fitur memiliki UI, state, dan akses datanya sendiri, lalu hanya membuka API publik yang sengaja dipilih. Dengan begitu tim dapat mengubah isi fitur tanpa takut merusak seluruh aplikasi.",
+     "Istilah feature boundary adalah garis kepemilikan dan ketergantungan di sekitar kemampuan bisnis, misalnya billing, orders, atau identity. Public API adalah permukaan resmi yang boleh dipakai fitur lain, biasanya diekspor lewat index.ts atau barrel. Deep import adalah impor langsung ke file internal, melewati API publik. Shared adalah kode yang benar-benar umum dan stabil, bukan tempat membuang semua yang belum jelas pemiliknya. Lint rule adalah pemeriksaan otomatis yang menolak impor yang melanggar batas, sehingga aturan tidak bergantung pada ingatan manusia.",
+     "Cara menyusunnya langkah demi langkah: mulai dari kemampuan bisnis, bukan jenis file teknis. Di dalam billing, pisahkan pages, components, data-access, state, dan model bila ukuran fitur memang membutuhkannya. Tentukan apa yang benar-benar perlu dipakai luar, misalnya BillingSummaryCard dan tipe InvoiceId, lalu ekspor hanya itu dari public API. Komponen form internal, mapper DTO, dan store detail tetap privat. Terakhir, tambahkan lint rule yang melarang fitur lain mengimpor jalur internal billing dan melarang billing mengimpor internal fitur lain.",
+     "Contoh profesional berikut menunjukkan struktur dan API publik yang sempit. Perhatikan bahwa public API tidak mengekspor semuanya dengan export * tanpa pikir. Setiap ekspor adalah janji pemeliharaan: jika fitur lain bergantung padanya, perubahan harus dijaga kompatibilitasnya atau dikoordinasikan. Semakin sempit API, semakin bebas tim pemilik mengubah implementasi.",
+     "```text\nsrc/app/features/billing/\n  pages/invoice-list-page.ts\n  components/invoice-table.ts\n  data-access/billing-api.ts\n  data-access/invoice.mapper.ts\n  state/billing.store.ts\n  model/invoice.ts\n  index.ts\n```\n\n```ts\n// features/billing/index.ts\nexport { InvoiceListPage } from './pages/invoice-list-page';\nexport type { InvoiceId } from './model/invoice';\n// BillingApi, mapper, and store internals stay private.\n```\n\n```js\n// ESLint boundary idea: other features may import\n// '@app/features/billing', never '@app/features/billing/state/*'.\n{\n  files: ['src/app/features/**/*.ts'],\n  rules: {\n    'no-restricted-imports': ['error', {\n      patterns: ['@app/features/*/state/*',\n                 '@app/features/*/data-access/*',\n                 '@app/features/*/components/*']\n    }]\n  }\n}\n```",
+     "Batas fitur cocok ketika aplikasi mempunyai beberapa domain, tim, atau route lazy yang berkembang mandiri. Ia juga membantu code splitting karena dependensi fitur tidak mudah bocor ke shell. Arsitektur ini tidak cocok bila dipaksakan menjadi birokrasi pada prototipe kecil: terlalu banyak lapisan untuk satu halaman hanya memperlambat. Shared cocok untuk tombol, format tanggal, dan utilitas stabil tanpa aturan bisnis khusus. Jika kode shared mulai tahu tentang invoice, pajak, dan status pembayaran, kemungkinan besar ia sebenarnya milik billing.",
+     "Kesalahan umum pertama adalah folder shared raksasa yang menjadi tempat sampah bersama. Kesalahan kedua adalah barrel yang mengekspor semua file sehingga batas hanya hiasan. Kesalahan ketiga adalah membagi berdasarkan jenis teknis global, misalnya semua service dalam satu folder, sehingga satu fitur tersebar ke mana-mana. Kesalahan keempat adalah membuat aturan di dokumen tetapi tidak menegakkannya dengan lint. Kesalahan kelima adalah circular dependency: billing mengimpor orders dan orders mengimpor billing, tanda bahwa konsep bersama atau event boundary belum dipikirkan.",
+     "Hubungan batas fitur dengan lazy route, library, dan kepemilikan tim sangat erat. Route lazy hanya benar-benar ringan bila dependensi fitur tidak diimpor shell. Library Nx nanti memberi batas yang lebih kuat di level workspace. Accessibility dan keamanan juga terbantu karena komponen publik dapat mempunyai kontrak yang diuji, sedangkan akses data sensitif tidak tersebar. Saat meninjau arsitektur, gambar panah ketergantungan antarfitur. Jika panahnya membentuk jaring laba-laba, masalahnya bukan nama folder, melainkan kepemilikan konsep yang belum jelas.",
+     "Arah ketergantungan juga perlu aturan untuk konsep yang dipakai dua fitur. Jika billing dan orders sama-sama membutuhkan Money atau CustomerId, konsep kecil yang stabil dapat tinggal di shared kernel atau library model bersama. Tetapi jangan memindahkan seluruh layanan orders ke shared hanya karena billing membutuhkan satu ringkasan. API publik kecil, query khusus, atau event domain dapat menjaga kepemilikan tetap jelas. Pertanyaan penentunya adalah siapa yang berhak mengubah aturan konsep itu dan siapa yang menanggung akibat perubahannya.",
+     "Oh ternyata, folder yang rapi tidak sama dengan arsitektur yang sehat; yang menentukan adalah arah ketergantungan dan API publik yang sempit. Jembatan ke latihannya: tulis arsitektur billing dengan public API dan lint rule yang melarang deep import ke fitur lain. Setelah selesai, tanyakan untuk setiap ekspor mengapa fitur lain benar-benar membutuhkannya. Jika jawabannya hanya karena mudah, ekspor itu mungkin belum pantas menjadi janji publik."
+    ],
+    "en": [
+     "The real enterprise problem is not a lack of folders; it is leaking boundaries. Billing imports checkout internals, checkout reads a reporting service, and a small change by one team breaks three other features. The folders look tidy while dependencies are tangled. Good feature architecture makes ownership clear: a feature owns its UI, state, and data access, then exposes only a deliberately chosen public API. Teams can then change internals without fearing the whole application.",
+     "A feature boundary is the ownership and dependency line around a business capability such as billing, orders, or identity. The public API is the official surface other features may use, usually exported through index.ts or a barrel. A deep import reaches directly into an internal file and bypasses that API. Shared code is genuinely common and stable, not a dumping ground for unowned code. A lint rule automatically rejects boundary violations so the rule does not depend on human memory.",
+     "Build it step by step from business capability, not technical file type. Inside billing, separate pages, components, data-access, state, and model when feature size justifies it. Decide what outsiders truly need, such as BillingSummaryCard and an InvoiceId type, and export only that from the public API. Internal forms, DTO mappers, and detailed stores stay private. Finally, add lint rules preventing other features from importing billing internals and preventing billing from importing other features' internals.",
+     "The professional example shows a narrow public API. It does not thoughtlessly export everything with export *. Every export is a maintenance promise: if another feature depends on it, changes must remain compatible or be coordinated. A narrower API gives the owning team more freedom to change implementation.",
+     "```text\nsrc/app/features/billing/\n  pages/invoice-list-page.ts\n  components/invoice-table.ts\n  data-access/billing-api.ts\n  data-access/invoice.mapper.ts\n  state/billing.store.ts\n  model/invoice.ts\n  index.ts\n```\n\n```ts\n// features/billing/index.ts\nexport { InvoiceListPage } from './pages/invoice-list-page';\nexport type { InvoiceId } from './model/invoice';\n// BillingApi, mapper, and store internals stay private.\n```\n\n```js\n// ESLint boundary idea: other features may import\n// '@app/features/billing', never '@app/features/billing/state/*'.\n{\n  files: ['src/app/features/**/*.ts'],\n  rules: {\n    'no-restricted-imports': ['error', {\n      patterns: ['@app/features/*/state/*',\n                 '@app/features/*/data-access/*',\n                 '@app/features/*/components/*']\n    }]\n  }\n}\n```",
+     "Feature boundaries fit applications with several domains, teams, or independently evolving lazy routes. They also help code splitting because feature dependencies do not easily leak into the shell. This architecture should not become bureaucracy in a small prototype; many layers for one page only slow work. Shared fits buttons, date formatting, and stable utilities without specific business rules. If shared code knows about invoices, tax, and payment status, it probably belongs to billing.",
+     "The first common mistake is a giant shared folder acting as a communal dumping ground. The second is a barrel exporting every file, making the boundary decorative. The third is global technical grouping, such as all services in one folder, scattering one feature everywhere. The fourth is documenting rules without lint enforcement. The fifth is circular dependency: billing imports orders while orders imports billing, signalling that a shared concept or event boundary needs thought.",
+     "Feature boundaries connect to lazy routes, libraries, and team ownership. A lazy route stays light only when shell code does not import feature dependencies. Nx libraries later provide stronger workspace-level boundaries. Accessibility and security benefit because public components can have tested contracts and sensitive data access is not scattered. When reviewing architecture, draw dependency arrows between features. A spiderweb means concept ownership is unclear, not merely folder names.",
+     "Oh, it turns out tidy folders are not the same as healthy architecture; dependency direction and a narrow public API decide that. For the exercise, write the billing architecture with a public API and a lint rule banning deep imports into other features. Then ask why outsiders truly need every export. If the answer is only convenience, that export may not deserve to become a public promise."
+    ]
+   },
+   "example": {
+    "title": "Feature Boundaries and Folder Architecture — example",
+    "code": "// features/search/public-api.ts\nexport * from './search.component';",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: fitur memiliki ui, state, dan akses datanya sendiri. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: features own their ui, state and data access. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari feature folders sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of feature folders so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Tulis arsitektur folder untuk fitur billing dengan public API dan aturan lint yang melarang deep import ke fitur lain.",
+    "en": "Write the folder architecture for a billing feature with a public API and a lint rule banning deep imports into other features."
+   },
+   "starter": "import {InvoiceStore} from '../billing/data/invoice.store';",
+   "solution": "// Folder layout:\n// src/app/features/billing/{ui,data,public-api.ts}\n// src/app/features/reports/{ui,data,public-api.ts}\n// src/app/shared/ui  (stateless, reusable)\n// src/app/core       (singletons: auth, config)\n// features/billing/public-api.ts\nexport {BillingPageComponent} from './ui/billing-page.component';\nexport type {Invoice} from './data/invoice.model';\n// eslint boundary rule\nexport const boundaryRule={files:['src/app/features/**/*.ts'],rules:{\n 'no-restricted-imports':['error',{patterns:['**/features/*/data/*','**/features/*/ui/*']}]}};\n// Consumers import only: import {Invoice} from '@features/billing/public-api';\nexport const folderLayout = ['features/billing/public-api.ts','features/reports/public-api.ts','shared/ui','core'];",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat public-api",
+      "en": "Solution includes public-api"
+     },
+     "kind": "contains",
+     "pattern": "public-api"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat no-restricted-imports",
+      "en": "Solution includes no-restricted-imports"
+     },
+     "kind": "contains",
+     "pattern": "no-restricted-imports"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat features/billing",
+      "en": "Solution includes features/billing"
+     },
+     "kind": "contains",
+     "pattern": "features/billing"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat shared/ui",
+      "en": "Solution includes shared/ui"
+     },
+     "kind": "contains",
+     "pattern": "shared/ui"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat ../billing/data/invoice.store",
+      "en": "Solution must not contain ../billing/data/invoice.store"
+     },
+     "kind": "notContains",
+     "pattern": "../billing/data/invoice.store"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: feature folders.",
+     "Ingat detail kunci: Deep import ke internal fitur lain mengikat tim bersama dan membuat refactoring berbahaya.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: feature folders.",
+     "Remember the key detail: Deep imports into another feature's internals couple teams together and make refactoring dangerous.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 92,
+   "title": {
+    "id": "Library Monorepo Nx",
+    "en": "Nx Monorepo Libraries"
+   },
+   "minVersion": "17",
+   "type": "complete",
+   "xp": 140,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: library Nx memecah aplikasi menjadi unit yang dapat dibangun dan diuji",
+     "Menjelaskan: tag mengklasifikasikan library berdasarkan scope dan type",
+     "Menjelaskan: aturan batas modul memblokir dependensi ilegal"
+    ],
+    "en": [
+     "Explain: nx libraries split apps into buildable, testable units",
+     "Explain: tags classify libraries by scope and type",
+     "Explain: module boundary rules block illegal dependencies"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata ketika beberapa aplikasi dan tim berbagi kode adalah perubahan library bersama dapat memecahkan aplikasi yang tidak diketahui pemiliknya. Salin-tempel menghindari masalah itu sebentar, lalu setiap aplikasi mempunyai versi tombol, autentikasi, dan format uang yang berbeda. Monorepo Nx menaruh aplikasi dan library dalam satu workspace dengan batas yang ditegakkan alat. Tujuannya bukan membuat repo besar demi gengsi, tetapi membuat ketergantungan terlihat, dapat diuji, dan dapat dibangun secara selektif.",
+     "Istilah workspace adalah keseluruhan repo yang dikelola bersama. Application adalah produk yang dapat dijalankan, sedangkan library adalah unit kode yang dipakai aplikasi atau library lain. Tag adalah label pada proyek, misalnya scope:billing dan type:feature, type:data-access, type:ui, atau type:util. Module boundary rule memakai tag itu untuk menentukan siapa boleh bergantung pada siapa. Affected berarti Nx menghitung proyek yang terdampak perubahan, sehingga CI tidak harus membangun dan menguji semuanya setiap kali.",
+     "Cara kerjanya langkah demi langkah: pecah billing menjadi library feature untuk route dan halaman, data-access untuk API dan mapper, ui untuk komponen presentasional, dan util untuk fungsi murni bila memang perlu. Beri setiap library tag scope dan type. Tulis dependency constraints, misalnya feature boleh memakai ui, data-access, dan util dalam scope yang sama, tetapi tidak boleh mengimpor feature scope lain. Nx memeriksa impor saat lint dan menggambar graph ketergantungan. Saat kode berubah, perintah affected memilih test dan build yang relevan.",
+     "Contoh profesional berikut memberi tag dan batas yang mencegah feature saling mengimpor. Perhatikan bahwa aturan dinyatakan berdasarkan kategori, bukan daftar pengecualian yang terus membengkak. Jika billing membutuhkan ringkasan orders, solusinya mungkin API publik kecil, event, atau library domain bersama yang disengaja, bukan impor langsung ke feature orders.",
+     "```json\n{\n  \"name\": \"billing-feature\",\n  \"tags\": [\"scope:billing\", \"type:feature\"]\n}\n```\n\n```js\n// eslint.config.js — @nx/enforce-module-boundaries\n{\n  depConstraints: [\n    {\n      sourceTag: 'type:feature',\n      onlyDependOnLibsWithTags: [\n        'type:ui', 'type:data-access', 'type:util', 'type:model'\n      ]\n    },\n    {\n      sourceTag: 'scope:billing',\n      onlyDependOnLibsWithTags: ['scope:billing', 'scope:shared']\n    },\n    {\n      sourceTag: 'type:ui',\n      onlyDependOnLibsWithTags: ['type:ui', 'type:util']\n    },\n    {\n      sourceTag: 'type:util',\n      onlyDependOnLibsWithTags: ['type:util']\n    }\n  ]\n}\n```",
+     "Library Nx cocok ketika beberapa aplikasi berbagi design system, autentikasi, atau domain yang sama, dan ketika tim membutuhkan batas yang lebih kuat daripada folder. Ia juga cocok untuk build dan test selektif pada repo besar. Nx tidak cocok bila aplikasi masih kecil dan satu tim dapat menjaga batas folder dengan lint sederhana; generator dan konfigurasi tambahan dapat menjadi beban. Library yang dapat dibangun terpisah cocok untuk paket yang diterbitkan atau dipakai banyak aplikasi, sedangkan library internal sederhana sering cukup sebagai source library.",
+     "Kesalahan umum pertama adalah membuat satu library shared raksasa lalu semua aplikasi bergantung padanya. Kesalahan kedua adalah tag yang tidak konsisten, misalnya sebagian memakai scope dan sebagian nama tim, sehingga aturan sulit dibaca. Kesalahan ketiga adalah feature mengimpor feature lain karena cepat, lalu graph menjadi melingkar. Kesalahan keempat adalah menaruh aturan bisnis di ui library sehingga komponen presentasional tidak dapat dipakai ulang. Kesalahan kelima adalah mengabaikan affected dan tetap menjalankan seluruh CI sampai tim berhenti mempercayai pipeline.",
+     "Hubungan Nx dengan batas fitur adalah penegakan. Folder memberi niat, library dan tag memberi pagar yang diperiksa mesin. Design system menjadi library ui bersama, data-access mengisolasi DTO, dan feature menjadi route lazy. Dari sisi keamanan, library auth bersama harus mempunyai pemilik dan review ketat karena dipakai banyak aplikasi. Dari sisi performa, graph yang bersih membantu lazy loading dan mencegah dependensi berat masuk ke shell. Lihat graph secara berkala; arsitektur yang tidak pernah dilihat akan menyimpang diam-diam.",
+     "Nx juga memberi nilai lewat task pipeline dan remote cache. Hasil build atau test yang masukannya sama dapat dipakai ulang, sehingga CI lebih cepat tanpa mengurangi pemeriksaan. Namun cache hanya dapat dipercaya bila input task dinyatakan benar; file konfigurasi, variabel lingkungan, dan dependensi tersembunyi yang tidak tercatat dapat menghasilkan hijau palsu. Kepemilikan library sebaiknya dipasangkan dengan CODEOWNERS agar perubahan auth, design system, atau data-access ditinjau tim yang memahami risikonya, bukan sekadar tim yang kebetulan sedang membuka pull request.",
+     "Oh ternyata, monorepo yang sehat bukan soal semua kode berada di satu tempat, melainkan ketergantungan antarunit dapat dilihat dan dibatasi. Jembatan ke latihannya: beri tag scope dan type pada library billing, lalu tambahkan dependency constraints agar feature tidak mengimpor feature lain. Setelah menulis aturan, bayangkan impor ilegal yang paling menggoda dan pastikan lint benar-benar menolaknya. Aturan yang tidak pernah gagal saat dilanggar hanyalah dokumentasi."
+    ],
+    "en": [
+     "The real problem when several applications and teams share code is that a shared-library change can break an application nobody knew depended on it. Copy-paste avoids that briefly, then every app has different buttons, authentication, and money formatting. An Nx monorepo places applications and libraries in one workspace with tool-enforced boundaries. The goal is not a large repository for prestige; it is visible dependencies that can be tested and built selectively.",
+     "A workspace is the whole repository managed together. An application is a runnable product, while a library is a code unit used by applications or other libraries. Tags label projects, such as scope:billing and type:feature, type:data-access, type:ui, or type:util. Module boundary rules use those tags to decide who may depend on whom. Affected means Nx calculates projects impacted by a change, so CI need not build and test everything every time.",
+     "Step by step, split billing into a feature library for routes and pages, data-access for API and mappers, ui for presentational components, and util for pure functions when needed. Tag every library by scope and type. Write dependency constraints: a feature may use ui, data-access, and util in the same scope, but may not import another scope's feature. Nx checks imports during lint and draws the dependency graph. When code changes, affected commands select relevant tests and builds.",
+     "The professional example tags libraries and prevents features importing each other. Rules are expressed by category rather than an ever-growing exception list. If billing needs an orders summary, the answer may be a small public API, an event, or a deliberate shared domain library, not a direct import into the orders feature.",
+     "```json\n{\n  \"name\": \"billing-feature\",\n  \"tags\": [\"scope:billing\", \"type:feature\"]\n}\n```\n\n```js\n// eslint.config.js — @nx/enforce-module-boundaries\n{\n  depConstraints: [\n    {\n      sourceTag: 'type:feature',\n      onlyDependOnLibsWithTags: [\n        'type:ui', 'type:data-access', 'type:util', 'type:model'\n      ]\n    },\n    {\n      sourceTag: 'scope:billing',\n      onlyDependOnLibsWithTags: ['scope:billing', 'scope:shared']\n    },\n    {\n      sourceTag: 'type:ui',\n      onlyDependOnLibsWithTags: ['type:ui', 'type:util']\n    },\n    {\n      sourceTag: 'type:util',\n      onlyDependOnLibsWithTags: ['type:util']\n    }\n  ]\n}\n```",
+     "Nx libraries fit several applications sharing a design system, authentication, or domain, and teams needing stronger boundaries than folders. They also fit selective build and test in a large repository. Nx is less suitable when an application is small and one team can maintain folder boundaries with simple lint; extra generators and configuration become overhead. Buildable libraries fit packages published or used by many apps, while simple internal libraries often work as source libraries.",
+     "The first common mistake is one giant shared library that every application depends on. The second is inconsistent tags, mixing scope with team names until rules are unreadable. The third is a feature importing another feature for speed, creating circular graphs. The fourth is business rules inside a ui library, making presentational components hard to reuse. The fifth is ignoring affected and running all CI until the team stops trusting the pipeline.",
+     "Nx enforces feature boundaries. Folders express intent; libraries and tags provide machine-checked fences. The design system becomes a shared ui library, data-access isolates DTOs, and features become lazy routes. For security, a shared auth library needs clear ownership and strict review because many applications use it. For performance, a clean graph supports lazy loading and keeps heavy dependencies out of the shell. Inspect the graph regularly; unseen architecture drifts silently.",
+     "Oh, it turns out a healthy monorepo is not about all code living in one place, but dependencies between units being visible and constrained. For the exercise, tag billing libraries by scope and type and add constraints so features cannot import other features. Then imagine the most tempting illegal import and ensure lint truly rejects it. A rule that never fails when violated is only documentation."
+    ]
+   },
+   "example": {
+    "title": "Nx Monorepo Libraries — example",
+    "code": "// nx g @nx/angular:library billing-data-access --tags=scope:billing,type:data-access",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: library nx memecah aplikasi menjadi unit yang dapat dibangun dan diuji. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: nx libraries split apps into buildable, testable units. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari Nx sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of Nx so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Lengkapi setup Nx: beri tag library billing berdasarkan scope dan type dan tambahkan batasan dependensi agar feature tidak dapat mengimpor feature lain.",
+    "en": "Complete the Nx setup: tag the billing libraries by scope and type and add dependency constraints so features cannot import other features."
+   },
+   "starter": "// One giant app: src/app/everything.ts (4000 lines, no libraries)",
+   "solution": "// Libraries: libs/billing/feature, libs/billing/data-access, libs/shared/ui\nexport const projectTags={\n 'billing-feature':['scope:billing','type:feature'],\n 'billing-data-access':['scope:billing','type:data-access'],\n 'shared-ui':['scope:shared','type:ui']};\nexport const depConstraints=[\n {sourceTag:'type:feature',onlyDependOnLibsWithTags:['type:data-access','type:ui','type:util']},\n {sourceTag:'type:ui',onlyDependOnLibsWithTags:['type:ui','type:util']},\n {sourceTag:'scope:billing',onlyDependOnLibsWithTags:['scope:billing','scope:shared']}];\n// eslint: '@nx/enforce-module-boundaries':['error',{depConstraints}]\n// Import path: import {BillingFeature} from '@acme/billing/feature';\nexport const boundaryLint = { '@nx/enforce-module-boundaries': 'error', importPath: '@acme/billing/feature' };",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat type:feature",
+      "en": "Solution includes type:feature"
+     },
+     "kind": "contains",
+     "pattern": "type:feature"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat scope:billing",
+      "en": "Solution includes scope:billing"
+     },
+     "kind": "contains",
+     "pattern": "scope:billing"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat enforce-module-boundaries",
+      "en": "Solution includes enforce-module-boundaries"
+     },
+     "kind": "contains",
+     "pattern": "enforce-module-boundaries"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat @acme/billing/feature",
+      "en": "Solution includes @acme/billing/feature"
+     },
+     "kind": "contains",
+     "pattern": "@acme/billing/feature"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat onlyDependOnLibsWithTags",
+      "en": "Solution includes onlyDependOnLibsWithTags"
+     },
+     "kind": "contains",
+     "pattern": "onlyDependOnLibsWithTags"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: Nx.",
+     "Ingat detail kunci: Library feature boleh bergantung pada library data-access dan ui, tetapi tidak pernah langsung pada library feature lain.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: Nx.",
+     "Remember the key detail: A feature library may depend on data-access and ui libraries, but never on another feature library directly.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 93,
+   "title": {
+    "id": "API Komponen Design System UI Bersama",
+    "en": "Shared UI Design System Component API"
+   },
+   "minVersion": "18",
+   "type": "write",
+   "xp": 140,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: aPI komponen mengekspos varian, bukan style mentah",
+     "Menjelaskan: content projection menjaga komposisi tetap fleksibel",
+     "Menjelaskan: aksesibilitas adalah bagian dari kontrak API"
+    ],
+    "en": [
+     "Explain: a component API exposes variants, not raw styles",
+     "Explain: content projection keeps composition flexible",
+     "Explain: accessibility is part of the API contract"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata design system yang gagal adalah setiap halaman membuat tombolnya sendiri. Satu tombol biru besar, satu tombol biru kecil, satu tombol yang tidak bisa difokus keyboard, dan satu tombol yang terlihat seperti tautan. Pengguna harus belajar ulang di setiap layar, sedangkan tim desain tidak dapat memperbaiki accessibility di satu tempat. Komponen bersama yang baik bukan sekadar menyalin gaya, melainkan menawarkan API komponen yang jelas: variant untuk maksud visual, size untuk skala, disabled untuk keadaan tidak aktif, dan konten yang diproyeksikan untuk label atau ikon.",
+     "Istilah component API adalah kontrak antara komponen dan pemakainya: input, output, konten proyeksi, perilaku keyboard, dan janji accessibility. Variant seperti primary, secondary, dan danger menyampaikan maksud, bukan warna mentah seperti blue atau red. Content projection dengan ng-content memungkinkan pemakai mengisi label dan ikon tanpa komponen harus tahu semua kemungkinan isi. Output pressed memberi tahu parent bahwa aksi terjadi. Kontrak accessibility mencakup elemen semantik yang benar, fokus terlihat, nama yang dapat dibaca screen reader, dan keadaan disabled yang tidak membingungkan.",
+     "Cara merancangnya langkah demi langkah: mulai dari kebutuhan nyata yang berulang, bukan semua kemungkinan masa depan. Tentukan variant dan size yang benar-benar dipakai, batasi nilainya dengan union type agar kesalahan ketik tertangkap compiler. Gunakan elemen button asli agar keyboard, fokus, dan aktivasi Enter atau Space bekerja secara bawaan. Proyeksikan konten label, tampilkan ikon dekoratif dengan aria-hidden bila perlu, dan pancarkan output hanya untuk kejadian yang bermakna. Terakhir, uji komponen dengan keyboard, screen reader, zoom besar, dan mode kontras tinggi.",
+     "Contoh profesional berikut membuat tombol design system yang sempit tetapi lengkap. Perhatikan bahwa pemakai tidak mengirim class warna bebas; mereka memilih variant. Komponen juga tidak menelan event secara diam-diam. Jika tombol dipakai untuk toggle, kontraknya harus diperluas dengan aria-pressed dan keadaan terpilih, bukan hanya output bernama pressed. Nama output dan perilaku semantik harus jujur agar pemakai tidak salah mengira tombol biasa sebagai toggle.",
+     "```ts\nimport { ChangeDetectionStrategy, Component, input, output } from '@angular/core';\n\ntype ButtonVariant = 'primary' | 'secondary' | 'danger';\ntype ButtonSize = 'sm' | 'md' | 'lg';\n\n@Component({\n  selector: 'ds-button', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    <button type=\"button\"\n      [class]=\"'btn btn-' + variant() + ' btn-' + size()\"\n      [disabled]=\"disabled()\"\n      (click)=\"pressed.emit()\">\n      <ng-content />\n    </button>`,\n  styles: [`\n    .btn { font: inherit; border-radius: .5rem; }\n    .btn:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }\n    .btn[disabled] { opacity: .55; cursor: not-allowed; }\n  `]\n})\nexport class DsButton {\n  readonly variant = input<ButtonVariant>('primary');\n  readonly size = input<ButtonSize>('md');\n  readonly disabled = input(false);\n  readonly pressed = output<void>();\n}\n```",
+     "API berbasis variant cocok ketika konsistensi merek dan accessibility lebih penting daripada kebebasan setiap halaman. Content projection cocok untuk label, ikon, dan susunan kecil yang bervariasi. API ini tidak cocok bila setiap pemakai membutuhkan struktur yang sangat berbeda; memaksa semuanya ke satu tombol raksasa dengan puluhan boolean akan menghasilkan komponen yang sulit diuji. Dalam keadaan itu, buat komponen terpisah yang berbagi token desain, misalnya IconButton dan SplitButton, daripada menambah flag tanpa akhir.",
+     "Kesalahan umum pertama adalah memakai div dengan click handler sehingga keyboard dan screen reader kehilangan semantik tombol. Kesalahan kedua adalah input seperti color, padding, dan fontSize yang membuat design system bocor menjadi gaya bebas. Kesalahan ketiga adalah disabled yang hanya terlihat pudar tetapi tetap dapat diklik. Kesalahan keempat adalah ikon tanpa label pada tombol ikon, sehingga nama aksesibelnya kosong. Kesalahan kelima adalah mengubah API bersama tanpa versi, catatan migrasi, dan pengujian visual, lalu memecahkan banyak aplikasi sekaligus.",
+     "Hubungan design system dengan library Nx dan i18n sangat dekat. Komponen ui bersama tinggal di library type:ui, tidak boleh bergantung pada feature bisnis, dan harus tahan terhadap teks bahasa yang lebih panjang serta arah RTL. Token warna, jarak, dan tipografi menjaga konsistensi tanpa menyalin nilai mentah. Dari sisi performa, komponen kecil yang OnPush dan tidak membawa dependensi berat dapat dipakai di mana-mana tanpa membebani bundle. Kontrak yang baik membuat perbaikan accessibility menyebar ke semua pemakai secara terkendali.",
+     "Oh ternyata, design system bukan kumpulan komponen cantik, melainkan kontrak perilaku dan tampilan yang dapat dipercaya banyak tim. Jembatan ke latihannya: buat tombol dengan variant, size, disabled, konten proyeksi, dan output pressed yang aksesibel. Setelah menulisnya, uji hanya dengan keyboard dan bayangkan label bahasa yang dua kali lebih panjang. Jika tombol tetap jelas dan dapat dipakai, API-nya mulai layak disebut design system."
+    ],
+    "en": [
+     "The real failure of a design system is every page inventing its own button. One is large and blue, one is small and blue, one cannot receive keyboard focus, and one looks like a link. Users relearn each screen, while the design team cannot fix accessibility in one place. A good shared component does not merely copy styles; it offers a clear component API: variant for visual intent, size for scale, disabled for inactive state, and projected content for label or icon.",
+     "A component API is the contract between component and consumer: inputs, outputs, projected content, keyboard behavior, and accessibility promises. Variants such as primary, secondary, and danger express intent rather than raw colors such as blue or red. Content projection with ng-content lets consumers supply labels and icons without the component knowing every possible content. A pressed output tells the parent an action occurred. The accessibility contract includes correct semantics, visible focus, a screen-reader name, and an understandable disabled state.",
+     "Design it step by step from repeated real needs, not every future possibility. Define variants and sizes actually used, and constrain them with union types so typos are caught by the compiler. Use a native button element so keyboard focus and Enter or Space activation work by default. Project label content, mark decorative icons aria-hidden when appropriate, and emit only meaningful events. Finally, test with keyboard, screen reader, large zoom, and high-contrast mode.",
+     "The professional example creates a narrow but complete design-system button. Consumers do not send free-form color classes; they choose a variant. The component does not silently swallow events. If the button is a toggle, the contract must expand with aria-pressed and selected state, not merely an output named pressed. Output names and semantics must be honest so consumers do not mistake an ordinary button for a toggle.",
+     "```ts\nimport { ChangeDetectionStrategy, Component, input, output } from '@angular/core';\n\ntype ButtonVariant = 'primary' | 'secondary' | 'danger';\ntype ButtonSize = 'sm' | 'md' | 'lg';\n\n@Component({\n  selector: 'ds-button', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `<button type=\"button\"\n      [class]=\"'btn btn-' + variant() + ' btn-' + size()\"\n      [disabled]=\"disabled()\" (click)=\"pressed.emit()\">\n      <ng-content /></button>`,\n  styles: [`.btn { font: inherit; border-radius: .5rem; }\n    .btn:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }\n    .btn[disabled] { opacity: .55; cursor: not-allowed; }`]\n})\nexport class DsButton {\n  readonly variant = input<ButtonVariant>('primary');\n  readonly size = input<ButtonSize>('md');\n  readonly disabled = input(false);\n  readonly pressed = output<void>();\n}\n```",
+     "A variant-based API fits when brand consistency and accessibility matter more than each page's freedom. Content projection fits labels, icons, and small varying arrangements. This API does not fit consumers needing radically different structures; forcing everything into one giant button with dozens of booleans creates an untestable component. In that case, create separate components sharing design tokens, such as IconButton and SplitButton, instead of endless flags.",
+     "The first common mistake is a div with a click handler, losing button semantics for keyboard and screen readers. The second is inputs such as color, padding, and fontSize that leak the design system into free-form styling. The third is disabled styling that looks faded but remains clickable. The fourth is an icon button without a label, leaving an empty accessible name. The fifth is changing a shared API without versioning, migration notes, and visual tests, breaking many applications at once.",
+     "Design systems connect closely to Nx libraries and i18n. Shared ui components live in a type:ui library, must not depend on business features, and must survive longer translated text and RTL direction. Color, spacing, and typography tokens preserve consistency without copying raw values. For performance, small OnPush components without heavy dependencies can be used everywhere without burdening the bundle. A good contract lets accessibility fixes reach every consumer in a controlled way.",
+     "Oh, it turns out a design system is not a collection of pretty components; it is a behavior and appearance contract many teams can trust. For the exercise, build a button with variant, size, disabled, projected content, and an accessible pressed output. Then test by keyboard alone and imagine a label twice as long in another language. If it remains clear and usable, the API is beginning to deserve the design-system name."
+    ]
+   },
+   "example": {
+    "title": "Shared UI Design System Component API — example",
+    "code": "<app-button variant=\"primary\" (pressed)=\"save()\">Save</app-button>",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: api komponen mengekspos varian, bukan style mentah. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: a component api exposes variants, not raw styles. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari signal inputs sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of signal inputs so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Tulis tombol design-system dengan input variant dan size, status disabled, konten terproyeksi, dan output pressed yang aksesibel.",
+    "en": "Write a design-system button with variant and size inputs, a disabled state, projected content, and an accessible pressed output."
+   },
+   "starter": "<div class=\"btn\" (click)=\"save()\" style=\"background:red\">Save</div>",
+   "solution": "import {Component,input,output} from '@angular/core';\ntype Variant='primary'|'secondary'|'danger';\ntype Size='sm'|'md'|'lg';\n@Component({selector:'app-button',standalone:true,\n template:`<button type=\"button\" [class]=\"'btn btn-'+variant()+' btn-'+size()\"`\n +` [disabled]=\"disabled()\" [attr.aria-disabled]=\"disabled()\" (click)=\"pressed.emit()\">`\n +`<ng-content/></button>`,\n styles:[`.btn{border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);}`]})\nexport class ButtonComponent{\n variant=input<Variant>('primary');\n size=input<Size>('md');\n disabled=input(false);\n pressed=output<void>();}",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat input<Variant>",
+      "en": "Solution includes input<Variant>"
+     },
+     "kind": "contains",
+     "pattern": "input<Variant>"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat output<void>()",
+      "en": "Solution includes output<void>()"
+     },
+     "kind": "contains",
+     "pattern": "output<void>()"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat <ng-content/>",
+      "en": "Solution includes <ng-content/>"
+     },
+     "kind": "contains",
+     "pattern": "<ng-content/>"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat aria-disabled",
+      "en": "Solution includes aria-disabled"
+     },
+     "kind": "contains",
+     "pattern": "aria-disabled"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat var(--radius-md)",
+      "en": "Solution includes var(--radius-md)"
+     },
+     "kind": "contains",
+     "pattern": "var(--radius-md)"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: signal inputs.",
+     "Ingat detail kunci: Konsumen harus memilih variant='danger' alih-alih mengirim warna sembarang, agar design system tetap konsisten.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: signal inputs.",
+     "Remember the key detail: Consumers should choose variant='danger' instead of passing arbitrary colors, so the design system stays consistent.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 18 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 18 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 94,
+   "title": {
+    "id": "Arsitektur State: Service vs NgRx vs Signals",
+    "en": "State Architecture: Service vs NgRx vs Signals"
+   },
+   "minVersion": "17",
+   "type": "write",
+   "xp": 150,
+   "minutes": 60,
+   "objectives": {
+    "id": [
+     "Menjelaskan: state lokal milik komponen atau service signal",
+     "Menjelaskan: state global kompleks dapat membenarkan NgRx",
+     "Menjelaskan: kriteria keputusan lebih penting daripada tren"
+    ],
+    "en": [
+     "Explain: local state belongs in components or signal services",
+     "Explain: global complex state may justify NgRx",
+     "Explain: decision criteria matter more than fashion"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata state management adalah tim sering memilih alat sebelum memahami bentuk masalahnya. Keranjang belanja kecil dipaksa memakai NgRx lengkap sampai menambah satu item memerlukan action, reducer, selector, dan effect. Sebaliknya, aplikasi kolaborasi besar menyimpan state global di service mutable yang diubah dari mana-mana, lalu tidak ada yang tahu urutan perubahan. Pertanyaan yang benar bukan alat apa yang sedang populer, melainkan siapa pemilik state, berapa lama hidupnya, siapa yang mengubahnya, dan seberapa penting riwayat perubahan itu.",
+     "Istilah state adalah data yang menentukan tampilan pada suatu saat. Local state hanya dibutuhkan satu komponen atau satu fitur kecil, misalnya tab terbuka dan kata pencarian. Shared state dipakai beberapa bagian aplikasi, misalnya pengguna masuk dan keranjang. Server state berasal dari API dan mempunyai kesegaran, cache, serta kegagalan jaringan. Signal adalah nilai reaktif Angular yang memberi tahu pembacanya saat berubah. NgRx adalah pola store berbasis action dan reducer yang membuat perubahan eksplisit dan dapat ditelusuri. Computed adalah nilai turunan yang dihitung dari state lain.",
+     "Cara memilihnya langkah demi langkah: mulai dari state paling lokal yang masuk akal. Jika hanya satu komponen yang peduli, simpan di komponen. Jika beberapa komponen dalam fitur berbagi, buat signal service dengan state privat dan API perubahan yang jelas. Jika state global kompleks, banyak sumber perubahan, perlu audit, undo, atau koordinasi effect yang rumit, NgRx mulai masuk akal. Untuk server state, pertimbangkan cache dan invalidasi secara terpisah; jangan menyalin semua respons API ke store global tanpa alasan.",
+     "Contoh profesional berikut adalah cart store berbasis signal. State asli privat, pemakai hanya menerima readonly signal dan computed total. Perubahan dilakukan lewat method bernama bisnis, bukan dengan mengutak-atik array dari luar. Pola ini memberi batas yang jelas tanpa upacara berlebihan, dan mudah diuji karena method perubahan adalah fungsi yang dapat dipanggil langsung.",
+     "```ts\nimport { Injectable, computed, signal } from '@angular/core';\n\ninterface CartItem { id: string; name: string; price: number; qty: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class CartStore {\n  private readonly itemsState = signal<readonly CartItem[]>([]);\n  readonly items = this.itemsState.asReadonly();\n  readonly total = computed(() =>\n    this.itemsState().reduce((sum, item) => sum + item.price * item.qty, 0));\n  readonly count = computed(() =>\n    this.itemsState().reduce((sum, item) => sum + item.qty, 0));\n\n  add(product: Omit<CartItem, 'qty'>) {\n    this.itemsState.update(items => {\n      const existing = items.find(item => item.id === product.id);\n      return existing\n        ? items.map(item => item.id === product.id\n            ? { ...item, qty: item.qty + 1 } : item)\n        : [...items, { ...product, qty: 1 }];\n    });\n  }\n\n  clear() { this.itemsState.set([]); }\n}\n```",
+     "Signal service cocok untuk state fitur dan global yang alurnya relatif lurus, terutama bila tim ingin kode ringkas dan integrasi Angular modern. NgRx cocok bila perubahan harus diaudit, banyak effect saling berkoordinasi, state sangat kompleks, atau tim besar membutuhkan konvensi ketat dan devtools riwayat action. NgRx tidak cocok hanya karena aplikasi disebut enterprise. Sebaliknya, signal service tidak cocok bila semua orang dapat mengubah state tanpa batas atau bila riwayat perubahan adalah kebutuhan bisnis dan hukum.",
+     "Kesalahan umum pertama adalah menyimpan data turunan sebagai state terpisah lalu keduanya tidak sinkron; gunakan computed. Kesalahan kedua adalah mengekspos signal yang dapat ditulis ke semua pemakai. Kesalahan ketiga adalah menaruh form sementara, data server, dan preferensi pengguna dalam satu store raksasa. Kesalahan keempat adalah effect yang mengubah state lain secara berantai tanpa batas jelas. Kesalahan kelima adalah memilih NgRx atau signals berdasarkan mode, bukan kriteria tertulis yang dapat ditinjau ulang ketika aplikasi tumbuh.",
+     "Hubungan state dengan OnPush dan accessibility cukup langsung. Signal yang berubah memberi tahu komponen OnPush untuk memeriksa bagian yang relevan, dan computed menjaga total tetap konsisten. Pengumuman perubahan keranjang untuk screen reader harus dirancang terpisah, misalnya aria-live yang sopan, karena state yang benar belum tentu terkomunikasikan. Dari sisi keamanan, state klien tidak pernah menjadi bukti otorisasi; harga dan izin tetap divalidasi server. Arsitektur state yang baik membuat aliran data dapat dijelaskan dalam satu napas.",
+     "Oh ternyata, state management yang matang bukan soal memilih kubu, melainkan menempatkan state pada pemilik terkecil yang cukup dan menaikkan kompleksitas hanya saat bukti memintanya. Jembatan ke latihannya: buat cart store signal dengan state readonly dan computed total, lalu tulis catatan kapan NgRx akan menggantikannya. Catatan keputusan itu sama pentingnya dengan kode, karena engineer enterprise harus dapat menjelaskan mengapa alat dipilih dan kapan pilihan itu ditinjau lagi."
+    ],
+    "en": [
+     "The real state-management problem is choosing a tool before understanding the problem shape. A small cart is forced into full NgRx until adding one item requires an action, reducer, selector, and effect. Conversely, a large collaborative app keeps global state in a mutable service changed from everywhere, and nobody knows the order of changes. The right question is not which tool is fashionable, but who owns the state, how long it lives, who changes it, and how important change history is.",
+     "State is data determining what the UI shows at a moment. Local state belongs to one component or small feature, such as an open tab or search text. Shared state is used by several areas, such as the signed-in user and cart. Server state comes from an API and has freshness, caching, and network failure concerns. A signal is an Angular reactive value that notifies readers when it changes. NgRx is an action-and-reducer store pattern making changes explicit and traceable. Computed values derive from other state.",
+     "Choose step by step from the most local state that makes sense. If one component cares, keep it there. If several components in a feature share it, create a signal service with private state and a clear mutation API. If global state is complex, has many change sources, needs audit or undo, or coordinates intricate effects, NgRx begins to make sense. Treat server state cache and invalidation separately; do not copy every API response into a global store without reason.",
+     "The professional example is a signal-based cart store. Original state is private, consumers receive a readonly signal and computed totals, and changes happen through business-named methods rather than outside array manipulation. This gives clear boundaries without excessive ceremony and is easy to test because mutation methods can be called directly.",
+     "```ts\nimport { Injectable, computed, signal } from '@angular/core';\n\ninterface CartItem { id: string; name: string; price: number; qty: number; }\n\n@Injectable({ providedIn: 'root' })\nexport class CartStore {\n  private readonly itemsState = signal<readonly CartItem[]>([]);\n  readonly items = this.itemsState.asReadonly();\n  readonly total = computed(() =>\n    this.itemsState().reduce((sum, item) => sum + item.price * item.qty, 0));\n  readonly count = computed(() =>\n    this.itemsState().reduce((sum, item) => sum + item.qty, 0));\n\n  add(product: Omit<CartItem, 'qty'>) {\n    this.itemsState.update(items => {\n      const existing = items.find(item => item.id === product.id);\n      return existing\n        ? items.map(item => item.id === product.id\n            ? { ...item, qty: item.qty + 1 } : item)\n        : [...items, { ...product, qty: 1 }];\n    });\n  }\n\n  clear() { this.itemsState.set([]); }\n}\n```",
+     "A signal service fits feature and global state with relatively straight flow, especially when the team wants concise modern Angular. NgRx fits when changes must be audited, many effects coordinate, state is highly complex, or a large team needs strict conventions and action-history devtools. NgRx is not justified merely because an app is called enterprise. Conversely, a signal service fails if everyone can mutate state without boundaries or change history is a business or legal requirement.",
+     "The first common mistake is storing derived data as separate state until the two disagree; use computed. The second is exposing a writable signal to every consumer. The third is placing temporary form data, server data, and user preferences in one giant store. The fourth is effects chaining state changes without clear limits. The fifth is choosing NgRx or signals by fashion rather than written criteria that can be revisited as the application grows.",
+     "State connects directly to OnPush and accessibility. Changing signals notify OnPush components to check relevant parts, and computed keeps totals consistent. Screen-reader announcements for cart changes need separate design, such as a polite aria-live region, because correct state is not automatically communicated. For security, client state never proves authorization; prices and permissions are validated on the server. Good state architecture lets data flow be explained in one breath.",
+     "Oh, it turns out mature state management is not choosing a camp; it is placing state with the smallest sufficient owner and raising complexity only when evidence demands it. For the exercise, build a signal cart store with readonly state and computed totals, then write when NgRx would replace it. That decision note matters as much as code, because enterprise engineers must explain why a tool was chosen and when to revisit it."
+    ]
+   },
+   "example": {
+    "title": "State Architecture: Service vs NgRx vs Signals — example",
+    "code": "private state = signal<CartItem[]>([]);\nreadonly items = this.state.asReadonly();\nreadonly total = computed(() => this.state().length);",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: state lokal milik komponen atau service signal. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: local state belongs in components or signal services. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari signals store sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of signals store so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Tulis store keranjang berbasis signals dengan state readonly dan total computed, plus catatan keputusan kapan NgRx menggantikannya.",
+    "en": "Write a signals-based cart store with readonly state and computed totals, plus a decision note for when NgRx would replace it."
+   },
+   "starter": "export class CartService{items:any[]=[];add(i:any){this.items.push(i);}}",
+   "solution": "import {Injectable,signal,computed} from '@angular/core';\n@Injectable({providedIn:'root'})\nexport class CartStore{\n private state=signal<CartItem[]>([]);\n readonly items=this.state.asReadonly();\n readonly total=computed(()=>this.state().reduce((s,i)=>s+i.price*i.qty,0));\n readonly count=computed(()=>this.state().length);\n add(item:CartItem){this.state.update(list=>[...list,item]);}\n remove(id:string){this.state.update(list=>list.filter(i=>i.id!==id));}}\n// Decision: signals service for feature-local state; choose NgRx when many\n// features mutate shared state, effects orchestrate workflows, or audit/\n// time-travel debugging is a hard requirement.\nexport const stateDecision = 'choose NgRx when many features mutate shared state with effects and devtools time-travel needs';",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat signal<CartItem[]>",
+      "en": "Solution includes signal<CartItem[]>"
+     },
+     "kind": "contains",
+     "pattern": "signal<CartItem[]>"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat computed(",
+      "en": "Solution includes computed("
+     },
+     "kind": "contains",
+     "pattern": "computed("
+    },
+    {
+     "label": {
+      "id": "Solusi memuat asReadonly()",
+      "en": "Solution includes asReadonly()"
+     },
+     "kind": "contains",
+     "pattern": "asReadonly()"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat choose NgRx when",
+      "en": "Solution includes choose NgRx when"
+     },
+     "kind": "contains",
+     "pattern": "choose NgRx when"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat this.items.push",
+      "en": "Solution must not contain this.items.push"
+     },
+     "kind": "notContains",
+     "pattern": "this.items.push"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: signals store.",
+     "Ingat detail kunci: NgRx bermanfaat dengan banyak aktor, audit trail, dan debugging time-travel, tetapi berat untuk state filter satu fitur.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: signals store.",
+     "Remember the key detail: NgRx pays off with many actors, audit trails and time-travel debugging, but is heavy for a single feature's filter state.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 95,
+   "title": {
+    "id": "Lapisan API: Mapping DTO dan Versioning",
+    "en": "API Layer: DTO Mapping and Versioning"
+   },
+   "minVersion": "15",
+   "type": "complete",
+   "xp": 140,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: dTO mencerminkan format wire, model domain melayani UI",
+     "Menjelaskan: mapper mengisolasi aplikasi dari perubahan backend",
+     "Menjelaskan: header versi membuat client lama dan baru hidup berdampingan"
+    ],
+    "en": [
+     "Explain: dTOs mirror the wire format, domain models serve the UI",
+     "Explain: mappers isolate the app from backend changes",
+     "Explain: version headers let old and new clients coexist"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata integrasi API adalah backend mengubah nama field, lalu puluhan komponen ikut rusak. Satu API mengembalikan full_name dan total_cents, komponen lain mengira name dan total rupiah, dan tidak ada tempat tunggal untuk menerjemahkan perbedaan itu. Lapisan API yang baik memisahkan bentuk data di kabel dari model yang nyaman dipakai UI. Dengan begitu perubahan backend ditangani di perbatasan, bukan menyebar ke template, store, dan pengujian di seluruh aplikasi.",
+     "Istilah DTO atau Data Transfer Object adalah bentuk data persis seperti yang dikirim atau diterima API. Domain model adalah bentuk yang bermakna bagi aplikasi, misalnya User dengan displayName dan Order dengan total dalam satuan mata uang utama. Mapper adalah fungsi yang mengubah DTO menjadi domain model dan sebaliknya bila perlu. Versioning adalah cara klien dan server menyepakati kontrak, misalnya header Accept dengan versi media type. Interceptor adalah titik tengah HTTP untuk menambahkan header, menangani autentikasi, atau mencatat request secara konsisten.",
+     "Cara kerjanya langkah demi langkah: service data-access memanggil API dan menerima DTO yang tipenya jujur terhadap respons server. Mapper memvalidasi atau menormalkan nilai penting, mengubah snake_case menjadi camelCase, mengubah sen menjadi satuan utama, dan membuat tanggal menjadi objek atau string ISO yang disepakati. Komponen dan store hanya menerima domain model. Interceptor menambahkan header versi hanya ke API perusahaan yang membutuhkannya, bukan ke semua request pihak ketiga. Jika backend merilis versi baru, tim dapat membuat mapper baru dan bermigrasi bertahap.",
+     "Contoh profesional berikut memetakan pengguna dan menambahkan header versi lewat interceptor fungsional. Perhatikan mapper adalah fungsi murni yang mudah diuji tanpa HTTP. Ia juga tidak mengarang data: bila field wajib hilang, kegagalan harus terlihat sebagai error kontrak, bukan nama kosong yang membingungkan pengguna dan menyembunyikan bug backend.",
+     "```ts\ninterface UserDto {\n  id: number;\n  full_name: string;\n  email_address: string;\n  created_at: string;\n}\n\nexport interface User {\n  id: string;\n  displayName: string;\n  email: string;\n  createdAt: Date;\n}\n\nexport function mapUserDto(dto: UserDto): User {\n  return {\n    id: String(dto.id),\n    displayName: dto.full_name.trim(),\n    email: dto.email_address.toLowerCase(),\n    createdAt: new Date(dto.created_at)\n  };\n}\n```\n\n```ts\nimport { HttpInterceptorFn } from '@angular/common/http';\n\nexport const apiVersionInterceptor: HttpInterceptorFn = (req, next) => {\n  if (!req.url.startsWith('/api/')) return next(req);\n  return next(req.clone({\n    setHeaders: { Accept: 'application/vnd.company.v2+json' }\n  }));\n};\n```",
+     "DTO mapping cocok ketika API dipakai banyak fitur, bentuk backend tidak ramah UI, atau kontrak berubah lebih cepat daripada aplikasi. Ia juga cocok untuk uang, tanggal, enum, dan identifier yang membutuhkan normalisasi. Mapping berlebihan tidak cocok untuk prototipe kecil dengan satu endpoint stabil; lapisan tambahan hanya menambah tempat bug. Version header cocok bila server benar-benar mendukung beberapa versi dan klien lama harus hidup berdampingan. Ia tidak berguna bila hanya ditulis di klien tetapi server mengabaikannya.",
+     "Kesalahan umum pertama adalah memakai tipe any untuk respons lalu menyebar ketidakpastian ke seluruh aplikasi. Kesalahan kedua adalah mapper yang diam-diam mengubah data bisnis, misalnya membulatkan uang tanpa aturan produk. Kesalahan ketiga adalah komponen mengimpor DTO langsung sehingga batas data-access bocor. Kesalahan keempat adalah interceptor menambahkan token dan header versi ke URL pihak ketiga, membocorkan kredensial atau merusak request. Kesalahan kelima adalah mengira TypeScript memvalidasi respons runtime; tipe hanya janji saat compile, server tetap dapat mengirim bentuk lain.",
+     "Hubungan lapisan API dengan batas fitur dan keamanan sangat erat. DTO tinggal di data-access, domain model dapat dibagikan lewat public API, dan komponen tidak tahu detail kabel. Mapper adalah tempat yang baik untuk membuang field sensitif yang tidak dibutuhkan UI, walaupun server tetap tidak boleh mengirim data yang tidak berhak diterima pengguna. Dari sisi performa, mapping ribuan baris harus efisien dan tidak membuat objek berulang tanpa perlu. Dari sisi accessibility, nama dan tanggal domain yang bersih membantu format locale yang benar.",
+     "Untuk kontrak yang kritis, tambahkan validasi runtime pada titik masuk API. Skema dapat memeriksa field wajib, tipe, dan enum yang dikenal sebelum mapper bekerja, sehingga respons rusak gagal dengan pesan kontrak yang jelas. Contract test antara klien dan server juga membantu menemukan perubahan sebelum rilis, terutama bila beberapa aplikasi memakai API yang sama. Validasi tidak perlu dilakukan pada setiap objek kecil tanpa risiko, tetapi uang, izin, status transaksi, dan identitas adalah tempat kegagalan diam-diam jauh lebih mahal daripada biaya pemeriksaan.",
+     "Oh ternyata, API layer bukan birokrasi tambahan, melainkan perbatasan tempat perubahan backend berhenti sebelum mengacaukan UI. Jembatan ke latihannya: petakan DTO pengguna ke domain model dan kirim header Accept berversi dari interceptor. Setelah menulisnya, periksa apakah komponen masih menyentuh nama field backend. Jika tidak, kamu sudah membangun isolasi yang membuat migrasi API jauh lebih tenang."
+    ],
+    "en": [
+     "The real API integration problem is a backend renaming a field and dozens of components breaking. One API returns full_name and total_cents, components assume name and total in major currency units, and there is no single place to translate the difference. A good API layer separates wire shape from the model the UI wants. Backend change is handled at the border instead of spreading through templates, stores, and tests across the application.",
+     "A DTO, or Data Transfer Object, is the exact shape sent to or received from an API. A domain model is the shape meaningful to the application, such as User with displayName or Order with total in major currency units. A mapper converts DTOs to domain models and back when needed. Versioning is how client and server agree on a contract, such as an Accept header with a media-type version. An interceptor is an HTTP midpoint for headers, authentication, or consistent request handling.",
+     "Step by step, a data-access service calls the API and receives a DTO honestly typed against the server response. The mapper validates or normalizes important values, converts snake_case to camelCase, turns cents into major units, and creates agreed date values. Components and stores receive only domain models. An interceptor adds the version header only to company APIs that need it, not every third-party request. When the backend releases a new version, the team can add a mapper and migrate gradually.",
+     "The professional example maps a user and adds a version header through a functional interceptor. The mapper is a pure function easily tested without HTTP. It also does not invent data: if a required field is missing, failure should appear as a contract error rather than an empty name confusing users and hiding a backend bug.",
+     "```ts\ninterface UserDto {\n  id: number; full_name: string;\n  email_address: string; created_at: string;\n}\n\nexport interface User {\n  id: string; displayName: string;\n  email: string; createdAt: Date;\n}\n\nexport function mapUserDto(dto: UserDto): User {\n  return {\n    id: String(dto.id),\n    displayName: dto.full_name.trim(),\n    email: dto.email_address.toLowerCase(),\n    createdAt: new Date(dto.created_at)\n  };\n}\n```\n\n```ts\nimport { HttpInterceptorFn } from '@angular/common/http';\n\nexport const apiVersionInterceptor: HttpInterceptorFn = (req, next) => {\n  if (!req.url.startsWith('/api/')) return next(req);\n  return next(req.clone({\n    setHeaders: { Accept: 'application/vnd.company.v2+json' }\n  }));\n};\n```",
+     "DTO mapping fits APIs used by many features, backend shapes unfriendly to UI, or contracts changing faster than the application. It also fits money, dates, enums, and identifiers needing normalization. Excessive mapping does not fit a small prototype with one stable endpoint; extra layers only add bug locations. A version header fits when the server truly supports multiple versions and old clients must coexist. It is useless if only the client writes it and the server ignores it.",
+     "The first common mistake is typing responses as any and spreading uncertainty everywhere. The second is a mapper silently changing business data, such as rounding money without product rules. The third is components importing DTOs directly and leaking the data-access boundary. The fourth is an interceptor adding tokens and version headers to third-party URLs, leaking credentials or breaking requests. The fifth is believing TypeScript validates runtime responses; types are compile-time promises, and servers can still send another shape.",
+     "The API layer connects closely to feature boundaries and security. DTOs live in data-access, domain models may be shared through public APIs, and components do not know wire details. A mapper is a good place to drop sensitive fields the UI does not need, although the server must still never send data the user is not entitled to receive. For performance, mapping thousands of rows should be efficient without needless object churn. For accessibility, clean domain names and dates support correct locale formatting.",
+     "Oh, it turns out the API layer is not extra bureaucracy; it is the border where backend change stops before disturbing the UI. For the exercise, map the user DTO to a domain model and send a versioned Accept header from an interceptor. Then check whether components still touch backend field names. If they do not, you have built isolation that makes API migration far calmer."
+    ]
+   },
+   "example": {
+    "title": "API Layer: DTO Mapping and Versioning — example",
+    "code": "return this.http.get<UserDto[]>('/api/users').pipe(\n  map(dtos => dtos.map(mapUserDto))\n);",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: dto mencerminkan format wire, model domain melayani ui. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: dtos mirror the wire format, domain models serve the ui. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari DTO sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of DTO so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Lengkapi lapisan API: petakan DTO pengguna ke model domain dan kirim header Accept berversi dari interceptor.",
+    "en": "Complete the API layer: map the user DTO to a domain model and send a versioned Accept header from an interceptor."
+   },
+   "starter": "getUser(){return this.http.get<any>('/api/user');}",
+   "solution": "export interface UserDto{id:number;full_name:string;created_at:string;}\nexport interface User{id:string;name:string;createdAt:Date;}\nexport function mapUserDto(dto:UserDto):User{\n return {id:String(dto.id),name:dto.full_name,createdAt:new Date(dto.created_at)};}\nexport const API_VERSION='2';\nexport const versionInterceptor:HttpInterceptorFn=(req,next)=>next(req.clone({\n setHeaders:{Accept:`application/vnd.acme.v${API_VERSION}+json`}}));\n@Injectable({providedIn:'root'})\nexport class UserApi{private http=inject(HttpClient);\n getUser(id:string){return this.http.get<UserDto>(`/api/users/${id}`).pipe(map(mapUserDto));}}",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat mapUserDto",
+      "en": "Solution includes mapUserDto"
+     },
+     "kind": "contains",
+     "pattern": "mapUserDto"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat UserDto",
+      "en": "Solution includes UserDto"
+     },
+     "kind": "contains",
+     "pattern": "UserDto"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat application/vnd.acme.v",
+      "en": "Solution includes application/vnd.acme.v"
+     },
+     "kind": "contains",
+     "pattern": "application/vnd.acme.v"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat HttpInterceptorFn",
+      "en": "Solution includes HttpInterceptorFn"
+     },
+     "kind": "contains",
+     "pattern": "HttpInterceptorFn"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat get<any>",
+      "en": "Solution must not contain get<any>"
+     },
+     "kind": "notContains",
+     "pattern": "get<any>"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: DTO.",
+     "Ingat detail kunci: Saat backend mengganti full_name menjadi displayName, hanya mapper yang berubah alih-alih setiap template.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: DTO.",
+     "Remember the key detail: When the backend renames full_name to displayName, only the mapper changes instead of every template.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 15 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 15 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 96,
+   "title": {
+    "id": "Penanganan Error, Telemetri, dan Logging",
+    "en": "Error Handling, Telemetry and Logging"
+   },
+   "minVersion": "15",
+   "type": "write",
+   "xp": 150,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: handler global menangkap yang dilupakan fitur",
+     "Menjelaskan: correlation id menghubungkan error client ke log server",
+     "Menjelaskan: telemetri tidak boleh membocorkan rahasia atau data pribadi",
+     "Menyanitasi error dan log dari token, password, query string, dan data pribadi"
+    ],
+    "en": [
+     "Explain: global handlers catch what features forget",
+     "Explain: correlation ids connect client errors to server logs",
+     "Explain: telemetry must never leak secrets or personal data",
+     "Sanitize errors and logs of tokens, passwords, query strings, and personal data"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata error di produksi adalah pengguna hanya berkata aplikasi rusak, sedangkan tim tidak tahu halaman apa, versi apa, request mana, dan apakah error yang sama menimpa seribu orang. Di sisi lain, mengirim semua data ke layanan telemetri dapat membocorkan token, email, alamat, atau isi formulir. Penanganan error enterprise harus menyeimbangkan dua kebutuhan: pengguna mendapat pesan yang manusiawi dan jalan keluar, tim mendapat bukti teknis yang cukup tanpa melanggar privasi.",
+     "Istilah global error handler adalah penangkap terakhir untuk error yang tidak ditangani fitur. Telemetry adalah data pengamatan yang dikirim ke sistem pemantauan, misalnya error, durasi, dan versi aplikasi. Correlation id adalah penanda unik yang menghubungkan error klien dengan log server untuk request terkait. Redaction adalah penghapusan atau penyamaran data sensitif sebelum dicatat. Fallback message adalah pesan aman untuk pengguna, bukan stack trace. Logging yang baik terstruktur, mempunyai tingkat keparahan, dan dapat dicari tanpa membaca ribuan baris teks bebas.",
+     "Cara kerjanya langkah demi langkah: fitur menangani error yang memang dapat dipulihkan, misalnya validasi formulir atau kegagalan memuat daftar dengan tombol coba lagi. Error tak terduga naik ke global handler. Handler membuat correlation id, membersihkan pesan dan konteks, mengirim laporan ke telemetri, lalu menampilkan pesan ramah yang tidak membocorkan detail internal. Jika error berasal dari HTTP, correlation id yang sama dikirim atau diterima dari server agar log kedua sisi dapat disambungkan. Laporan tidak boleh membuat aplikasi ikut gagal bila layanan telemetri sedang down.",
+     "Contoh profesional berikut menunjukkan handler global yang melaporkan error tersanitasi dan memberi pesan fallback. Perhatikan bahwa token, password, header Authorization, dan data pribadi tidak pernah dimasukkan. Dalam aplikasi nyata, layanan notifikasi harus aksesibel, tidak mencuri fokus secara kasar, dan memberi tindakan yang jelas seperti mencoba lagi atau kembali ke beranda.",
+     "```ts\nimport { ErrorHandler, Injectable, inject } from '@angular/core';\n\n@Injectable()\nexport class GlobalErrorHandler implements ErrorHandler {\n  private readonly telemetry = inject(TelemetryService);\n  private readonly notifications = inject(NotificationService);\n\n  handleError(error: unknown): void {\n    const correlationId = crypto.randomUUID();\n    const safe = sanitizeError(error);\n\n    this.telemetry.report({\n      type: 'client-error',\n      correlationId,\n      message: safe.message,\n      stack: safe.stack,\n      route: location.pathname,\n      appVersion: APP_VERSION\n    });\n\n    this.notifications.error(\n      `Terjadi masalah. Coba lagi. Kode bantuan: ${correlationId}`);\n    console.error('Unhandled error', { correlationId, error });\n  }\n}\n\nexport const appConfig = {\n  providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }]\n};\n```",
+     "Global handler cocok sebagai jaring pengaman terakhir dan untuk konsistensi laporan. Ia tidak cocok menggantikan penanganan lokal yang tahu cara memulihkan keadaan, misalnya mempertahankan isi formulir saat simpan gagal. Telemetri cocok untuk error, performa, dan versi rilis yang membantu keputusan. Ia tidak cocok untuk merekam setiap ketikan, isi pesan pribadi, atau token. Correlation id cocok bila server juga mencatatnya; tanpa dukungan server, id hanya membantu pengguna menyebut laporan, bukan menelusuri request.",
+     "Kesalahan umum pertama adalah menampilkan stack trace atau pesan backend mentah kepada pengguna. Kesalahan kedua adalah mencatat seluruh objek error dan request tanpa redaction sehingga rahasia ikut terkirim. Kesalahan ketiga adalah menelan error dengan catch kosong, membuat kegagalan tidak terlihat. Kesalahan keempat adalah handler global yang melempar error baru saat telemetri gagal. Kesalahan kelima adalah pesan generik tanpa jalan keluar, sehingga pengguna mengulang aksi yang sama dan mungkin membuat transaksi ganda. Error pembayaran dan pengiriman data memerlukan status yang sangat jelas.",
+     "Hubungan error handling dengan keamanan, performa, dan accessibility sangat nyata. Laporan yang bocor dapat menjadi sumber kebocoran data, sedangkan laporan yang terlalu banyak dapat membebani jaringan dan biaya pemantauan. Pesan fallback harus dapat dibaca screen reader, tidak hanya muncul sebagai toast visual sesaat. Correlation id membantu tim dukungan tanpa meminta pengguna mengirim tangkapan layar berisi data pribadi. Ukur tingkat error per rilis dan route, lalu jadikan kenaikan tajam sebagai sinyal rollback atau perbaikan cepat.",
+     "Sampling dan ambang peringatan perlu dirancang agar tim tidak tenggelam dalam kebisingan. Error langka yang kritis harus terlihat, sedangkan error jaringan sesaat yang berhasil dipulihkan mungkin cukup dihitung sebagai metrik. Alert yang berbunyi untuk semua hal akan diabaikan, sama berbahayanya dengan tidak ada alert. Pisahkan tingkat keparahan, pemilik route, dan tren per rilis. Dengan begitu telemetri menjadi alat keputusan: rollback, hotfix, atau perbaikan terjadwal, bukan gudang log yang hanya dibuka setelah pengguna marah.",
+     "Error dan telemetry dapat menjadi jalur kebocoran. Pesan error, stack trace, URL, header, isi form, dan respons API mungkin mengandung password, token, email, nomor identitas, atau data kesehatan. Handler global harus mengirim hanya field yang disetujui: nama/jenis error, pesan yang sudah diredaksi, correlation ID, route pathname tanpa query string, versi aplikasi, dan konteks teknis non-sensitif. Jangan mengirim Authorization header, cookie, password, token, atau seluruh objek error mentah ke layanan telemetry. Redaksi harus terjadi sebelum data meninggalkan browser, dan server penerima log tetap perlu kontrol akses, retensi terbatas, serta audit siapa yang dapat membaca log.",
+     "Oh ternyata, error yang ditangani dengan baik bukan error yang disembunyikan, melainkan error yang memberi pengguna jalan keluar dan tim bukti yang aman. Jembatan ke latihannya: buat global handler yang melaporkan error tersanitasi dengan correlation id ke telemetri dan menampilkan fallback ramah. Setelah menulisnya, periksa data apa saja yang ikut terkirim. Jika token atau data pribadi bisa ikut, handler itu belum siap produksi."
+    ],
+    "en": [
+     "The real production error problem is a user saying only that the app broke, while the team does not know the page, version, request, or whether a thousand people hit the same failure. Sending everything to telemetry can leak tokens, email, addresses, or form contents. Enterprise error handling balances two needs: users receive a humane message and a way out, while the team receives enough technical evidence without violating privacy.",
+     "A global error handler is the last catcher for errors features do not handle. Telemetry is observation data sent to monitoring, such as errors, duration, and app version. A correlation id uniquely connects a client error to server logs for related requests. Redaction removes or masks sensitive data before recording. A fallback message is safe user-facing text, not a stack trace. Good logging is structured, has severity, and can be searched without reading thousands of free-text lines.",
+     "Step by step, features handle recoverable errors, such as form validation or a failed list with retry. Unexpected errors rise to the global handler. It creates a correlation id, cleans message and context, reports to telemetry, and shows a friendly message without internal details. For HTTP errors, the same correlation id is sent to or received from the server so both logs connect. Reporting must not crash the application when telemetry itself is down.",
+     "The professional example reports a sanitized error and provides a fallback message. Tokens, passwords, Authorization headers, and personal data are never included. In a real application, notifications must be accessible, must not steal focus rudely, and should offer a clear action such as retry or returning home.",
+     "```ts\nimport { ErrorHandler, Injectable, inject } from '@angular/core';\n\n@Injectable()\nexport class GlobalErrorHandler implements ErrorHandler {\n  private readonly telemetry = inject(TelemetryService);\n  private readonly notifications = inject(NotificationService);\n\n  handleError(error: unknown): void {\n    const correlationId = crypto.randomUUID();\n    const safe = sanitizeError(error);\n\n    this.telemetry.report({\n      type: 'client-error', correlationId,\n      message: safe.message, stack: safe.stack,\n      route: location.pathname, appVersion: APP_VERSION\n    });\n\n    this.notifications.error(\n      `Something went wrong. Try again. Support code: ${correlationId}`);\n    console.error('Unhandled error', { correlationId, error });\n  }\n}\n\nexport const appConfig = {\n  providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }]\n};\n```",
+     "A global handler fits as a final safety net and for consistent reporting. It does not replace local handling that knows how to recover, such as preserving form contents after a failed save. Telemetry fits errors, performance, and release versions that support decisions. It does not fit recording every keystroke, private message contents, or tokens. A correlation id fits when the server records it too; without server support, it only helps users reference a report rather than trace a request.",
+     "The first common mistake is showing users a stack trace or raw backend message. The second is logging whole error and request objects without redaction, sending secrets along. The third is swallowing errors in an empty catch so failures become invisible. The fourth is a global handler throwing a new error when telemetry fails. The fifth is a generic message with no way out, causing users to repeat an action and possibly create duplicate transactions. Payment and submission errors need especially clear status.",
+     "Error handling connects to security, performance, and accessibility. Leaky reports become a data-breach source, while excessive reports burden networks and monitoring cost. Fallback messages must be readable by screen readers, not only brief visual toasts. Correlation ids help support without asking users for screenshots containing personal data. Measure error rate by release and route, and treat a sharp rise as a rollback or rapid-fix signal.",
+     "Errors and telemetry can become a leak path. Error messages, stack traces, URLs, headers, form values, and API responses may contain passwords, tokens, email addresses, identity numbers, or health data. A global handler should send only approved fields: error name/type, a redacted message, correlation ID, route pathname without the query string, application version, and non-sensitive technical context. Never send Authorization headers, cookies, passwords, tokens, or the whole raw error object to a telemetry service. Redaction must happen before data leaves the browser, and the log-receiving server still needs access control, limited retention, and auditing of who can read logs.",
+     "Oh, it turns out a well-handled error is not a hidden error; it gives users a way out and the team safe evidence. For the exercise, build a global handler reporting sanitized errors with a correlation id to telemetry and showing a friendly fallback. Then inspect exactly what data is sent. If tokens or personal data can ride along, the handler is not production-ready."
+    ]
+   },
+   "example": {
+    "title": "Error Handling, Telemetry and Logging — example",
+    "code": "this.telemetry.captureException(error,{correlationId});",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: handler global menangkap yang dilupakan fitur. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: global handlers catch what features forget. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengirim objek error mentah yang mungkin berisi token atau data form.",
+     "Mencatat URL lengkap termasuk query string berisi token reset.",
+     "Mengira telemetry pihak ketiga otomatis aman untuk data pribadi."
+    ],
+    "en": [
+     "Sending the raw error object that may contain tokens or form data.",
+     "Logging full URLs including query strings with reset tokens.",
+     "Assuming third-party telemetry is automatically safe for personal data."
+    ]
+   },
+   "task": {
+    "id": "Tulis handler error global yang melaporkan error tersanitasi dengan correlation id ke telemetri dan menampilkan pesan fallback yang ramah.",
+    "en": "Write a global error handler that reports sanitized errors with a correlation id to telemetry and shows a friendly fallback message."
+   },
+   "starter": "try{save();}catch(e){console.log(e);}",
+   "solution": "import {ErrorHandler,Injectable,inject} from '@angular/core';\n@Injectable()\nexport class GlobalErrorHandler implements ErrorHandler{\n private telemetry=inject(TelemetryService);\n private toast=inject(ToastService);\n handleError(error:unknown){\n  const correlationId=crypto.randomUUID();\n  const raw=error instanceof Error ? error.message : 'Unknown error';\n  const safeMessage=raw\n   .replace(/Bearer\\s+[^\\s]+/gi,'Bearer [REDACTED]')\n   .replace(/(password|token|secret)=[^&\\s]+/gi,'$1=[REDACTED]');\n  this.telemetry.captureException(\n   {name:error instanceof Error ? error.name : 'UnknownError',message:safeMessage},\n   {correlationId,route:location.pathname});\n  this.toast.error(`Something went wrong. Reference: ${correlationId}`);}}\nexport const appConfig={providers:[{provide:ErrorHandler,useClass:GlobalErrorHandler}]};\n",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat implements ErrorHandler",
+      "en": "Solution includes implements ErrorHandler"
+     },
+     "kind": "contains",
+     "pattern": "implements ErrorHandler"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat correlationId",
+      "en": "Solution includes correlationId"
+     },
+     "kind": "contains",
+     "pattern": "correlationId"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat captureException",
+      "en": "Solution includes captureException"
+     },
+     "kind": "contains",
+     "pattern": "captureException"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat provide:ErrorHandler",
+      "en": "Solution includes provide:ErrorHandler"
+     },
+     "kind": "contains",
+     "pattern": "provide:ErrorHandler"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat console.log(e)",
+      "en": "Solution must not contain console.log(e)"
+     },
+     "kind": "notContains",
+     "pattern": "console.log(e)"
+    },
+    {
+     "label": {
+      "id": "pesan error diredaksi sebelum telemetry",
+      "en": "error message is redacted before telemetry"
+     },
+     "kind": "contains",
+     "pattern": "[REDACTED]"
+    },
+    {
+     "label": {
+      "id": "route dicatat tanpa query string",
+      "en": "route is logged without the query string"
+     },
+     "kind": "contains",
+     "pattern": "route:location.pathname"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: ErrorHandler.",
+     "Ingat detail kunci: Stack trace tanpa correlation id tidak dapat dicocokkan ke request server yang gagal, sehingga support tetap buta.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: ErrorHandler.",
+     "Remember the key detail: A stack trace without a correlation id cannot be matched to the failing server request, so support stays blind.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 15 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 15 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 97,
+   "title": {
+    "id": "i18n dengan Localize dan RTL",
+    "en": "i18n with Localize and RTL"
+   },
+   "minVersion": "14",
+   "type": "complete",
+   "xp": 130,
+   "minutes": 50,
+   "objectives": {
+    "id": [
+     "Menjelaskan: $localize menandai string untuk ekstraksi terjemahan",
+     "Menjelaskan: properti CSS logis berbalik otomatis untuk RTL",
+     "Menjelaskan: arah diatur per locale, bukan hard-code"
+    ],
+    "en": [
+     "Explain: $localize marks strings for translation extraction",
+     "Explain: logical CSS properties flip automatically for RTL",
+     "Explain: direction is set per locale, not hard-coded"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata internasionalisasi bukan sekadar mengganti kata Halo menjadi Hello. Teks Jerman dapat jauh lebih panjang, bahasa Arab dan Ibrani dibaca kanan ke kiri, tanggal dan mata uang berubah format, dan bentuk jamak berbeda antar bahasa. Jika aplikasi hanya menerjemahkan string tetapi layout mengasumsikan kiri selalu awal, antarmuka akan rusak. i18n yang matang memperlakukan bahasa, locale, arah teks, dan format data sebagai bagian dari desain sejak awal, bukan pekerjaan tempelan menjelang rilis.",
+     "Istilah i18n adalah singkatan internationalization, yaitu menyiapkan aplikasi untuk banyak bahasa dan budaya. l10n atau localization adalah proses menerjemahkan dan menyesuaikan untuk locale tertentu. Locale adalah kombinasi bahasa dan wilayah, misalnya id-ID, en-US, atau ar-EG. $localize adalah fungsi Angular untuk menandai string yang dapat diterjemahkan. RTL berarti right-to-left, arah baca kanan ke kiri. Logical CSS properties seperti margin-inline-start dan inset-inline-end mengikuti arah teks, berbeda dari margin-left yang selalu fisik kiri.",
+     "Cara kerjanya langkah demi langkah: tulis string sumber yang jelas, tandai dengan $localize dan beri makna atau id yang stabil bila perlu. Ekstrak string untuk penerjemah, terima terjemahan, lalu build atau muat locale sesuai strategi aplikasi. Tetapkan atribut lang dan dir pada dokumen berdasarkan locale aktif, bukan menebak dari bahasa browser saja. Gunakan CSS logical properties agar padding, margin, border, dan posisi mengikuti arah. Terakhir, format tanggal, angka, dan mata uang dengan API locale, bukan menyusun string manual.",
+     "Contoh profesional berikut melokalkan sapaan, mengikat arah dokumen dari locale, dan memakai logical properties. Perhatikan bahwa nama pengguna tidak diterjemahkan dan tidak disusun dengan asumsi urutan nama. Pesan dengan placeholder harus memberi konteks kepada penerjemah, karena potongan kalimat yang diterjemahkan terpisah sering menghasilkan tata bahasa yang salah.",
+     "```ts\nimport { Component, LOCALE_ID, inject, input } from '@angular/core';\n\n@Component({\n  selector: 'app-profile-card', standalone: true,\n  template: `\n    <article class=\"card\">\n      <h2>{{ greeting() }}</h2>\n      <p>{{ memberSince() }}</p>\n    </article>`,\n  styles: [`\n    .card {\n      padding-inline: 1rem;\n      margin-inline-start: auto;\n      border-inline-start: 4px solid currentColor;\n      text-align: start;\n    }\n  `]\n})\nexport class ProfileCard {\n  private readonly locale = inject(LOCALE_ID);\n  readonly name = input.required<string>();\n  readonly joined = input.required<Date>();\n\n  greeting() {\n    return $localize`:@@profile.greeting:Halo, ${this.name()}:name:`;\n  }\n\n  memberSince() {\n    return new Intl.DateTimeFormat(this.locale, {\n      dateStyle: 'medium'\n    }).format(this.joined());\n  }\n}\n```\n\n```ts\n// At application start, after choosing the active locale:\ndocument.documentElement.lang = activeLocale;\ndocument.documentElement.dir = isRtlLocale(activeLocale) ? 'rtl' : 'ltr';\n```",
+     "$localize cocok untuk aplikasi Angular yang membangun bundle per locale atau mempunyai proses ekstraksi terjemahan yang jelas. Logical properties cocok hampir selalu, bahkan sebelum RTL dirilis, karena membuat maksud layout lebih jelas. Pendekatan ini kurang cocok bila tim mengharapkan ganti bahasa seketika tanpa reload tetapi arsitektur build per locale tidak mendukungnya; kebutuhan itu harus diputuskan sejak awal. Menerjemahkan teks yang berasal dari database pengguna juga berbeda dari menerjemahkan string antarmuka dan memerlukan kebijakan konten sendiri.",
+     "Kesalahan umum pertama adalah menyusun kalimat dari potongan kata yang diterjemahkan terpisah. Kesalahan kedua adalah memakai margin-left, left, dan text-align: right di semua tempat sehingga RTL berantakan. Kesalahan ketiga adalah ikon panah yang tidak dibalik padahal maknanya arah maju atau kembali. Kesalahan keempat adalah mengasumsikan teks terjemahan sama panjang, lalu tombol memotong label penting. Kesalahan kelima adalah lupa atribut lang, sehingga screen reader membaca teks dengan pelafalan bahasa yang salah.",
+     "Hubungan i18n dengan design system dan accessibility sangat kuat. Komponen bersama harus tahan teks panjang, arah RTL, dan format locale tanpa mengandalkan lebar tetap. Token jarak dan layout fleksibel membantu. Dari sisi performa, bundle per locale dapat lebih kecil daripada mengirim semua bahasa ke semua pengguna, tetapi strategi pemuatan harus jelas. Dari sisi keamanan, string terjemahan tetap tidak boleh diperlakukan sebagai HTML tepercaya bila mengandung data pengguna; interpolation dan sanitization tetap berlaku.",
+     "Bentuk jamak dan pilihan kalimat memerlukan ICU message format, bukan logika if berdasarkan bahasa Inggris. Bahasa yang berbeda dapat mempunyai beberapa kategori jamak, dan urutan kata dapat berubah ketika angka atau nama masuk ke kalimat. Pseudo-localization adalah teknik pengujian dengan teks buatan yang diperpanjang dan diberi aksen untuk menemukan string yang belum diekstrak dan layout yang sempit sebelum terjemahan asli tiba. Teknik sederhana ini sering menemukan masalah lebih cepat daripada menunggu bahasa pertama selesai diterjemahkan.",
+     "Oh ternyata, i18n bukan kamus kata, melainkan cara aplikasi menghormati bahasa, arah, dan format budaya pengguna. Jembatan ke latihannya: lokalkan sapaan dengan $localize, ikat arah dokumen dari locale, dan gunakan logical CSS properties. Setelah menulisnya, bayangkan kartu yang sama dalam bahasa Arab dan teks dua kali lebih panjang. Jika layout tetap masuk akal, fondasi i18n kamu jauh lebih kuat daripada sekadar mengganti string."
+    ],
+    "en": [
+     "The real internationalization problem is not merely changing Halo to Hello. German text can be much longer, Arabic and Hebrew read right to left, dates and currency change format, and plural forms differ by language. If an application translates strings while layout assumes left is always the start, the interface breaks. Mature i18n treats language, locale, text direction, and data formatting as design concerns from the beginning, not a patch before release.",
+     "i18n abbreviates internationalization: preparing an application for many languages and cultures. l10n, or localization, is translating and adapting for a specific locale. A locale combines language and region, such as id-ID, en-US, or ar-EG. $localize is Angular's function for marking translatable strings. RTL means right-to-left reading direction. Logical CSS properties such as margin-inline-start and inset-inline-end follow text direction, unlike margin-left, which is always physical left.",
+     "Step by step, write clear source strings, mark them with $localize, and provide stable meaning or ids when needed. Extract strings for translators, receive translations, then build or load locales according to the application strategy. Set document lang and dir from the active locale rather than guessing only from browser language. Use logical CSS properties so padding, margin, borders, and position follow direction. Finally, format dates, numbers, and currency with locale APIs instead of manual string assembly.",
+     "The professional example localizes a greeting, binds document direction from locale, and uses logical properties. The user name is not translated or assembled with assumed name order. Messages with placeholders must give translators context, because separately translated sentence fragments often produce incorrect grammar.",
+     "```ts\nimport { Component, LOCALE_ID, inject, input } from '@angular/core';\n\n@Component({\n  selector: 'app-profile-card', standalone: true,\n  template: `<article class=\"card\">\n      <h2>{{ greeting() }}</h2><p>{{ memberSince() }}</p>\n    </article>`,\n  styles: [`.card {\n      padding-inline: 1rem;\n      margin-inline-start: auto;\n      border-inline-start: 4px solid currentColor;\n      text-align: start;\n    }`]\n})\nexport class ProfileCard {\n  private readonly locale = inject(LOCALE_ID);\n  readonly name = input.required<string>();\n  readonly joined = input.required<Date>();\n\n  greeting() {\n    return $localize`:@@profile.greeting:Hello, ${this.name()}:name:`;\n  }\n\n  memberSince() {\n    return new Intl.DateTimeFormat(this.locale, {\n      dateStyle: 'medium'\n    }).format(this.joined());\n  }\n}\n```\n\n```ts\n// At application start, after choosing the active locale:\ndocument.documentElement.lang = activeLocale;\ndocument.documentElement.dir = isRtlLocale(activeLocale) ? 'rtl' : 'ltr';\n```",
+     "$localize fits Angular applications building per-locale bundles or having a clear translation extraction process. Logical properties fit almost always, even before RTL ships, because layout intent becomes clearer. This approach is less suitable when the team expects instant language switching without reload but per-locale build architecture does not support it; decide that requirement early. Translating user database content differs from interface strings and needs its own content policy.",
+     "The first common mistake is assembling sentences from separately translated fragments. The second is using margin-left, left, and text-align: right everywhere so RTL collapses. The third is direction icons that do not flip when they mean forward or back. The fourth is assuming translations have the same length until buttons truncate important labels. The fifth is forgetting the lang attribute, causing screen readers to pronounce text with the wrong language rules.",
+     "i18n connects strongly to design systems and accessibility. Shared components must survive long text, RTL direction, and locale formats without fixed widths. Spacing tokens and flexible layout help. For performance, per-locale bundles can be smaller than sending every language to every user, but loading strategy must be clear. For security, translated strings containing user data still must not be treated as trusted HTML; interpolation and sanitization still apply.",
+     "Oh, it turns out i18n is not a word dictionary; it is how an application respects users' language, direction, and cultural formats. For the exercise, localize the greeting with $localize, bind document direction from locale, and use logical CSS properties. Then imagine the same card in Arabic with text twice as long. If layout remains sensible, your i18n foundation is far stronger than string replacement."
+    ]
+   },
+   "example": {
+    "title": "i18n with Localize and RTL — example",
+    "code": "<h1 i18n=\"@@profileTitle\">Profile</h1>\n<p i18n=\"@@profileHint\">Update your public profile</p>",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: $localize menandai string untuk ekstraksi terjemahan. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: $localize marks strings for translation extraction. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari $localize sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of $localize so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Lengkapi kartu profil untuk i18n: lokalisasi sapaan, ikat arah dokumen dari locale, dan gunakan properti CSS logis.",
+    "en": "Complete the profile card for i18n: localize the greeting, bind document direction from the locale, and use logical CSS properties."
+   },
+   "starter": "<div style=\"margin-left:16px;text-align:left\">Hello, user</div>",
+   "solution": "import {Component,inject,LOCALE_ID} from '@angular/core';\n@Component({selector:'app-profile-card',standalone:true,\n template:`<section [dir]=\"direction()\">`\n +`<h1 i18n=\"@@profileGreeting\">Hello, {{name()}}</h1>`\n +`<p>{{welcomeMessage}}</p></section>`,\n styles:[`.card{margin-inline-start:1rem;padding-inline:1rem;text-align:start;}`]})\nexport class ProfileCardComponent{\n private locale=inject(LOCALE_ID);\n name=input.required<string>();\n welcomeMessage=$localize`:@@welcome:Welcome back to your dashboard`;\n direction(){return ['ar','he','fa','ur'].some(l=>this.locale.startsWith(l))?'rtl':'ltr';}}",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat $localize",
+      "en": "Solution includes $localize"
+     },
+     "kind": "contains",
+     "pattern": "$localize"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat i18n=\"@@profileGreeting\"",
+      "en": "Solution includes i18n=\"@@profileGreeting\""
+     },
+     "kind": "contains",
+     "pattern": "i18n=\"@@profileGreeting\""
+    },
+    {
+     "label": {
+      "id": "Solusi memuat [dir]",
+      "en": "Solution includes [dir]"
+     },
+     "kind": "contains",
+     "pattern": "[dir]"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat margin-inline-start",
+      "en": "Solution includes margin-inline-start"
+     },
+     "kind": "contains",
+     "pattern": "margin-inline-start"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat margin-left",
+      "en": "Solution must not contain margin-left"
+     },
+     "kind": "notContains",
+     "pattern": "margin-left"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: $localize.",
+     "Ingat detail kunci: margin-left rusak pada layout Arab, sedangkan margin-inline-start mengikuti arah baca secara otomatis.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: $localize.",
+     "Remember the key detail: margin-left breaks in Arabic layouts, while margin-inline-start follows the reading direction automatically.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 14 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 14 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 98,
+   "title": {
+    "id": "Feature Flag dan Remote Config",
+    "en": "Feature Flags and Remote Config"
+   },
+   "minVersion": "17",
+   "type": "write",
+   "xp": 140,
+   "minutes": 55,
+   "objectives": {
+    "id": [
+     "Menjelaskan: flag memisahkan deployment dari release",
+     "Menjelaskan: remote config mengubah perilaku tanpa redeploy",
+     "Menjelaskan: setiap flag membutuhkan fallback dan pemilik"
+    ],
+    "en": [
+     "Explain: flags decouple deployment from release",
+     "Explain: remote config changes behavior without a redeploy",
+     "Explain: every flag needs a fallback and an owner"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata rilis fitur adalah kode selesai belum berarti fitur siap untuk semua pengguna. Checkout baru mungkin perlu diuji ke 5 persen pengguna, dimatikan cepat saat error naik, atau hanya dibuka untuk perusahaan tertentu. Tanpa feature flag, setiap perubahan keputusan memerlukan deploy baru yang lambat dan berisiko. Feature flag memisahkan deployment, yaitu kode sampai ke produksi, dari release, yaitu pengguna benar-benar melihat fitur. Remote config memungkinkan nilai perilaku diubah dari server tanpa membangun ulang aplikasi.",
+     "Istilah feature flag adalah saklar bernama yang menentukan apakah jalur kode aktif. Remote config adalah konfigurasi yang diambil dari layanan jauh, misalnya persentase rollout, teks batas, atau daftar tenant. Fallback adalah nilai aman bila config gagal dimuat. Owner adalah orang atau tim yang bertanggung jawab menghapus flag setelah keputusan selesai. Kill switch adalah flag darurat untuk mematikan fitur bermasalah. Flag bukan izin keamanan: menyembunyikan tombol tidak berarti server boleh menerima request dari pengguna yang tidak berhak.",
+     "Cara kerjanya langkah demi langkah: definisikan flag dengan nama jelas, nilai bawaan aman, pemilik, dan tanggal peninjauan. Aplikasi memuat remote config dengan batas waktu, memakai fallback bila jaringan gagal, dan menyimpan hasil dalam signal atau store yang dapat dibaca komponen dan guard. Route checkout baru hanya dapat dimasuki bila flag aktif; bila tidak, pengguna diarahkan ke checkout lama atau halaman penjelasan. Telemetri mencatat versi flag dan hasil error agar rollout dapat dinilai, tanpa mencatat data pribadi yang tidak perlu.",
+     "Contoh profesional berikut membuat layanan flag dengan fallback aman dan guard route. Perhatikan bahwa kegagalan config tidak membuka fitur baru secara tidak sengaja. Untuk fitur yang menyangkut uang atau keamanan, bawaan mati biasanya lebih aman. Untuk fitur yang menggantikan jalur lama yang sudah dihapus, keputusan fallback harus dibahas lebih hati-hati karena mematikan flag dapat membuat pengguna tidak mempunyai jalan sama sekali.",
+     "```ts\nimport { Injectable, inject, signal } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\nimport { catchError, of, tap } from 'rxjs';\n\ntype Flags = { newCheckout: boolean };\nconst FALLBACK: Flags = { newCheckout: false };\n\n@Injectable({ providedIn: 'root' })\nexport class FeatureFlags {\n  private readonly http = inject(HttpClient);\n  private readonly state = signal<Flags>(FALLBACK);\n\n  load() {\n    return this.http.get<Flags>('/api/remote-config').pipe(\n      tap(flags => this.state.set({ ...FALLBACK, ...flags })),\n      catchError(() => of(FALLBACK)));\n  }\n\n  isEnabled(name: keyof Flags): boolean {\n    return this.state()[name] === true;\n  }\n}\n```\n\n```ts\nimport { inject } from '@angular/core';\nimport { CanActivateFn, Router } from '@angular/router';\n\nexport const newCheckoutGuard: CanActivateFn = () => {\n  const flags = inject(FeatureFlags);\n  const router = inject(Router);\n  return flags.isEnabled('newCheckout')\n    ? true\n    : router.createUrlTree(['/checkout']);\n};\n```",
+     "Feature flag cocok untuk rollout bertahap, eksperimen, kill switch, dan fitur tenant tertentu. Remote config cocok untuk nilai yang berubah lebih cepat daripada rilis aplikasi. Keduanya tidak cocok untuk rahasia, aturan otorisasi, atau logika yang harus tidak dapat dilihat pengguna, karena kode dan config klien dapat diperiksa. Flag permanen untuk perbedaan paket berbayar mungkin lebih tepat disebut entitlement dan harus ditegakkan server. Terlalu banyak flag yang saling bergantung juga membuat pengujian kombinatorial meledak.",
+     "Kesalahan umum pertama adalah flag tanpa pemilik dan tanggal hapus, sehingga kode lama hidup bertahun-tahun. Kesalahan kedua adalah fallback yang membuka fitur berbahaya saat config gagal. Kesalahan ketiga adalah hanya menyembunyikan menu tetapi route dan API tetap dapat diakses. Kesalahan keempat adalah mengubah flag di tengah transaksi sehingga pengguna berpindah alur secara membingungkan. Kesalahan kelima adalah tidak mencatat flag mana yang aktif saat error terjadi, sehingga tim tidak tahu apakah masalah berasal dari fitur baru atau lama.",
+     "Hubungan flag dengan telemetri, lazy route, dan accessibility sangat dekat. Route fitur baru dapat dimuat lazy hanya untuk pengguna yang memenuhi flag, menghemat bundle bagi yang lain. Telemetri membandingkan error dan konversi antar kelompok rollout. Pengguna keyboard dan screen reader harus mendapat alur yang konsisten; jangan mengganti halaman secara tiba-tiba setelah fokus berada di tengah formulir. Dari sisi keamanan, server tetap memeriksa hak akses dan entitlement pada setiap request penting.",
+     "Oh ternyata, feature flag bukan saklar ajaib, melainkan alat mengelola risiko rilis yang harus mempunyai fallback, pemilik, dan rencana penghapusan. Jembatan ke latihannya: buat layanan flag berbasis remote config dengan fallback aman dan jaga route checkout baru dengan flag. Setelah menulisnya, tanyakan apa yang terjadi bila config gagal, flag dimatikan di tengah jalan, dan pengguna membuka URL langsung. Jawaban atas tiga hal itu menentukan kematangan desainmu."
+    ],
+    "en": [
+     "The real feature-release problem is finished code not meaning a feature is ready for every user. A new checkout may need testing with five percent of users, rapid shutdown when errors rise, or access only for certain companies. Without feature flags, every decision change requires a slow, risky redeploy. Flags separate deployment, code reaching production, from release, users actually seeing the feature. Remote config changes behavior values from the server without rebuilding the application.",
+     "A feature flag is a named switch deciding whether a code path is active. Remote config is configuration fetched from a remote service, such as rollout percentage, limits, or tenant lists. A fallback is the safe value when config fails to load. An owner is the person or team responsible for removing the flag after the decision ends. A kill switch is an emergency flag disabling a harmful feature. A flag is not security permission: hiding a button does not authorize server requests.",
+     "Step by step, define a flag with a clear name, safe default, owner, and review date. The application loads remote config with a timeout, uses fallback on network failure, and stores results in a signal or store readable by components and guards. The new checkout route opens only when the flag is active; otherwise users go to the old checkout or an explanation page. Telemetry records flag version and error outcomes for rollout evaluation without unnecessary personal data.",
+     "The professional example builds a flag service with safe fallback and a route guard. Config failure does not accidentally open the new feature. For money or security features, default-off is usually safer. When a feature replaces a removed old path, fallback needs careful discussion because disabling the flag may leave users with no path at all.",
+     "```ts\nimport { Injectable, inject, signal } from '@angular/core';\nimport { HttpClient } from '@angular/common/http';\nimport { catchError, of, tap } from 'rxjs';\n\ntype Flags = { newCheckout: boolean };\nconst FALLBACK: Flags = { newCheckout: false };\n\n@Injectable({ providedIn: 'root' })\nexport class FeatureFlags {\n  private readonly http = inject(HttpClient);\n  private readonly state = signal<Flags>(FALLBACK);\n\n  load() {\n    return this.http.get<Flags>('/api/remote-config').pipe(\n      tap(flags => this.state.set({ ...FALLBACK, ...flags })),\n      catchError(() => of(FALLBACK)));\n  }\n\n  isEnabled(name: keyof Flags): boolean {\n    return this.state()[name] === true;\n  }\n}\n```\n\n```ts\nimport { inject } from '@angular/core';\nimport { CanActivateFn, Router } from '@angular/router';\n\nexport const newCheckoutGuard: CanActivateFn = () => {\n  const flags = inject(FeatureFlags);\n  const router = inject(Router);\n  return flags.isEnabled('newCheckout')\n    ? true\n    : router.createUrlTree(['/checkout']);\n};\n```",
+     "Feature flags fit gradual rollout, experiments, kill switches, and tenant-specific features. Remote config fits values changing faster than application releases. Neither fits secrets, authorization rules, or logic users must not inspect, because client code and config are visible. A permanent flag for paid-plan differences is better called an entitlement and must be enforced by the server. Too many interdependent flags also make combinatorial testing explode.",
+     "The first common mistake is a flag without owner or removal date, keeping old code alive for years. The second is fallback opening a dangerous feature when config fails. The third is hiding only the menu while route and API remain accessible. The fourth is changing a flag mid-transaction so users switch flows confusingly. The fifth is not recording which flag was active during an error, leaving the team unsure whether new or old code caused it.",
+     "Flags connect closely to telemetry, lazy routes, and accessibility. A new feature route can lazy-load only for eligible users, saving bundle for others. Telemetry compares errors and conversion across rollout groups. Keyboard and screen-reader users need a consistent flow; do not replace the page suddenly while focus sits inside a form. For security, the server still checks permission and entitlement on every important request.",
+     "Oh, it turns out a feature flag is not a magic switch; it is release-risk management requiring fallback, ownership, and a removal plan. For the exercise, build a remote-config flag service with safe fallbacks and guard the new checkout route. Then ask what happens when config fails, the flag turns off midway, and a user opens the URL directly. Those answers determine design maturity."
+    ]
+   },
+   "example": {
+    "title": "Feature Flags and Remote Config — example",
+    "code": "@if(flags.isEnabled('newCheckout')){<app-new-checkout/>}",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: flag memisahkan deployment dari release. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: flags decouple deployment from release. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari feature flag sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of feature flag so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Tulis service feature-flag berbasis remote config dengan fallback aman, dan jaga route checkout baru dengan flag.",
+    "en": "Write a feature-flag service backed by remote config with safe fallbacks, and guard the new checkout route with a flag."
+   },
+   "starter": "export const NEW_CHECKOUT=true; // change requires a redeploy",
+   "solution": "import {Injectable,signal,inject} from '@angular/core';\nimport {CanMatchFn,Router} from '@angular/router';\n@Injectable({providedIn:'root'})\nexport class FeatureFlags{\n private remoteConfig=inject(RemoteConfigService);\n private flags=signal<Record<string,boolean>>({newCheckout:false});\n async init(){try{this.flags.set(await this.remoteConfig.fetchFlags());}\n  catch{ const fallback = { newCheckout: false }; this.flags.set(fallback); }}\n isEnabled(flag:string){return this.flags()[flag]??false;}}\nexport const newCheckoutGuard:CanMatchFn=()=>\n inject(FeatureFlags).isEnabled('newCheckout')||inject(Router).parseUrl('/checkout');",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat FeatureFlags",
+      "en": "Solution includes FeatureFlags"
+     },
+     "kind": "contains",
+     "pattern": "FeatureFlags"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat remoteConfig.fetchFlags",
+      "en": "Solution includes remoteConfig.fetchFlags"
+     },
+     "kind": "contains",
+     "pattern": "remoteConfig.fetchFlags"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat CanMatchFn",
+      "en": "Solution includes CanMatchFn"
+     },
+     "kind": "contains",
+     "pattern": "CanMatchFn"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat fallback",
+      "en": "Solution includes fallback"
+     },
+     "kind": "contains",
+     "pattern": "fallback"
+    },
+    {
+     "label": {
+      "id": "Solusi tidak boleh memuat NEW_CHECKOUT=true",
+      "en": "Solution must not contain NEW_CHECKOUT=true"
+     },
+     "kind": "notContains",
+     "pattern": "NEW_CHECKOUT=true"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: feature flag.",
+     "Ingat detail kunci: Kill switch membuat operasi menonaktifkan checkout rusak dalam hitungan detik alih-alih menunggu deployment hotfix.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: feature flag.",
+     "Remember the key detail: A kill switch lets operations disable a broken checkout in seconds instead of waiting for a hotfix deployment.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 17 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 17 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 99,
+   "title": {
+    "id": "Micro-Frontend Module Federation",
+    "en": "Module Federation Micro-Frontends"
+   },
+   "minVersion": "14",
+   "type": "complete",
+   "xp": 160,
+   "minutes": 65,
+   "objectives": {
+    "id": [
+     "Menjelaskan: host memuat remote saat runtime, bukan build time",
+     "Menjelaskan: singleton bersama mencegah salinan Angular ganda",
+     "Menjelaskan: kegagalan remote membutuhkan route fallback yang anggun"
+    ],
+    "en": [
+     "Explain: hosts load remotes at runtime, not build time",
+     "Explain: shared singletons prevent duplicate Angular copies",
+     "Explain: remote failures need a graceful fallback route"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Masalah nyata organisasi besar adalah beberapa tim ingin merilis bagian aplikasi secara mandiri, tetapi semuanya terikat dalam satu build Angular raksasa. Perubahan billing menunggu rilis shell, dan kegagalan satu fitur dapat menahan semua tim. Micro-frontend membagi antarmuka menjadi bagian yang dimiliki dan dirilis lebih mandiri. Module Federation adalah teknik memuat kode remote saat runtime, bukan menggabungkan semuanya saat build. Kekuatan ini datang dengan biaya koordinasi yang nyata, jadi ia bukan langkah pertama untuk setiap aplikasi.",
+     "Istilah host atau shell adalah aplikasi utama yang menyediakan kerangka, navigasi, dan autentikasi bersama. Remote adalah aplikasi atau modul fitur yang diekspos untuk dimuat host. Exposes menentukan bagian remote yang boleh dipakai, misalnya routes billing. Shared dependencies adalah library bersama seperti Angular dan RxJS. Singleton berarti hanya satu salinan library bersama yang dipakai, penting agar Angular tidak berjalan dalam dua instans yang tidak saling mengenal. Fallback route adalah halaman aman bila remote gagal dimuat.",
+     "Cara kerjanya langkah demi langkah: remote billing membangun entry file yang mengekspos route-nya. Host mengetahui alamat remote dari konfigurasi lingkungan. Saat pengguna membuka billing, host memuat entry remote saat runtime, menegosiasikan dependensi bersama, lalu memasang route billing ke router shell. Jika versi Angular bersama tidak cocok atau remote tidak tersedia, host menampilkan fallback dan mencatat error, bukan layar putih. Pengguna tetap dapat memakai bagian aplikasi lain yang tidak bergantung pada billing.",
+     "Contoh profesional berikut menunjukkan ekspos route, shared singleton, dan lazy load remote dengan fallback. Nama dan alamat remote harus berasal dari konfigurasi deployment yang tepercaya, bukan input pengguna. Memuat JavaScript remote berarti mempercayai kode itu seperti kode sendiri; asal remote, integritas deployment, dan proses rilisnya adalah masalah keamanan, bukan hanya kenyamanan tim.",
+     "```ts\n// Remote: federation configuration\nexposes: {\n  './Routes': './src/app/billing/billing.routes.ts'\n},\nshared: {\n  '@angular/core': { singleton: true, strictVersion: true },\n  '@angular/common': { singleton: true, strictVersion: true },\n  '@angular/router': { singleton: true, strictVersion: true },\n  rxjs: { singleton: true, strictVersion: true }\n}\n```\n\n```ts\n// Host routes\nimport { loadRemoteModule } from '@angular-architects/module-federation';\n\nexport const routes = [\n  {\n    path: 'billing',\n    loadChildren: () => loadRemoteModule({\n      type: 'module',\n      remoteEntry: environment.billingRemoteEntry,\n      exposedModule: './Routes'\n    }).then(m => m.BILLING_ROUTES)\n      .catch(() => import('./billing-unavailable.routes')\n        .then(m => m.FALLBACK_ROUTES))\n  }\n];\n```",
+     "Module Federation cocok ketika tim benar-benar mandiri, domain besar, dan rilis terpisah memberi nilai yang lebih besar daripada biaya integrasi. Ia juga cocok untuk menggabungkan aplikasi lama dan baru secara bertahap. Ia tidak cocok untuk aplikasi kecil satu tim; library Nx dan lazy route biasanya memberi batas yang cukup tanpa kompleksitas runtime. Ia juga tidak cocok bila semua bagian harus selalu konsisten secara visual dan versi, tetapi organisasi tidak sanggup mengelola kontrak bersama dan pengujian integrasi.",
+     "Kesalahan umum pertama adalah membagi micro-frontend berdasarkan komponen kecil, sehingga jaringan dan koordinasi meledak. Kesalahan kedua adalah dua salinan Angular karena shared singleton tidak diatur. Kesalahan ketiga adalah remote dan host memakai versi library tidak cocok tanpa strict version dan uji kontrak. Kesalahan keempat adalah tidak ada fallback saat remote down. Kesalahan kelima adalah setiap remote membuat navigasi, autentikasi, dan design system sendiri, sehingga pengguna merasakan beberapa aplikasi yang ditempel paksa, bukan satu produk.",
+     "Hubungan micro-frontend dengan batas fitur sangat langsung: remote sebaiknya mengikuti domain bisnis, bukan potongan teknis acak. Design system bersama menjaga konsistensi dan accessibility, sedangkan shell menjaga fokus, judul halaman, dan navigasi tetap masuk akal saat remote berganti. Dari sisi performa, shared singleton mencegah unduhan Angular berulang, tetapi setiap remote tetap membawa kode dan permintaan jaringan. Dari sisi keamanan, CSP harus mengizinkan asal remote secara sempit dan server tetap mengotorisasi API billing.",
+     "Version skew adalah risiko yang harus diuji secara khusus: host baru dapat bertemu remote lama, atau remote baru berjalan di shell lama selama deployment bertahap. Kontrak route, event, dan dependensi bersama harus mempunyai masa kompatibilitas yang jelas. Contract test dan smoke test integrasi perlu dijalankan terhadap kombinasi versi yang benar-benar mungkin terjadi, bukan hanya versi terbaru semuanya. Tanpa disiplin itu, kemandirian rilis berubah menjadi kejutan integrasi yang baru terlihat pengguna.",
+     "Oh ternyata, micro-frontend bukan cara membuat aplikasi terasa modern, melainkan pertukaran antara kemandirian tim dan kompleksitas integrasi. Jembatan ke latihannya: ekspos route billing dari remote, bagikan Angular sebagai singleton, dan lazy-load remote di host dengan fallback. Setelah menulisnya, tanyakan apakah batas tim benar-benar membutuhkan runtime terpisah. Jika tidak, library dan lazy route mungkin pilihan enterprise yang lebih bijak."
+    ],
+    "en": [
+     "The real large-organization problem is several teams wanting independent releases while everything is tied into one giant Angular build. Billing changes wait for the shell release, and one feature failure can block every team. Micro-frontends split the interface into parts owned and released more independently. Module Federation loads remote code at runtime instead of combining everything at build time. That power carries real coordination cost, so it is not the first step for every application.",
+     "The host or shell is the main application providing frame, navigation, and shared authentication. A remote is a feature application or module exposed for the host to load. Exposes defines which remote parts may be used, such as billing routes. Shared dependencies are common libraries such as Angular and RxJS. Singleton means only one copy of a shared library is used, preventing two Angular instances that do not recognize each other. A fallback route is a safe page when the remote fails to load.",
+     "Step by step, the billing remote builds an entry file exposing its routes. The host knows the remote address from environment configuration. When a user opens billing, the host loads the remote entry at runtime, negotiates shared dependencies, and mounts billing routes into the shell router. If shared Angular versions conflict or the remote is unavailable, the host shows a fallback and records the error rather than a blank screen. Other application areas remain usable.",
+     "The professional example exposes routes, shares singletons, and lazy-loads the remote with fallback. Remote names and addresses must come from trusted deployment configuration, not user input. Loading remote JavaScript means trusting that code like your own; remote origin, deployment integrity, and release process are security concerns, not only team convenience.",
+     "```ts\n// Remote: federation configuration\nexposes: {\n  './Routes': './src/app/billing/billing.routes.ts'\n},\nshared: {\n  '@angular/core': { singleton: true, strictVersion: true },\n  '@angular/common': { singleton: true, strictVersion: true },\n  '@angular/router': { singleton: true, strictVersion: true },\n  rxjs: { singleton: true, strictVersion: true }\n}\n```\n\n```ts\n// Host routes\nimport { loadRemoteModule } from '@angular-architects/module-federation';\n\nexport const routes = [\n  {\n    path: 'billing',\n    loadChildren: () => loadRemoteModule({\n      type: 'module',\n      remoteEntry: environment.billingRemoteEntry,\n      exposedModule: './Routes'\n    }).then(m => m.BILLING_ROUTES)\n      .catch(() => import('./billing-unavailable.routes')\n        .then(m => m.FALLBACK_ROUTES))\n  }\n];\n```",
+     "Module Federation fits truly independent teams, large domains, and separate releases whose value exceeds integration cost. It also fits gradually combining old and new applications. It does not fit a small one-team application; Nx libraries and lazy routes usually provide enough boundary without runtime complexity. It also fails when every part must remain visually and version consistent but the organization cannot manage shared contracts and integration testing.",
+     "The first common mistake is splitting micro-frontends by tiny components, exploding network and coordination. The second is two Angular copies because shared singletons were not configured. The third is incompatible remote and host library versions without strict versions and contract tests. The fourth is no fallback when a remote is down. The fifth is every remote inventing navigation, authentication, and design system, making users feel several forced-together apps rather than one product.",
+     "Micro-frontends connect directly to feature boundaries: remotes should follow business domains, not random technical slices. A shared design system preserves consistency and accessibility, while the shell keeps focus, page titles, and navigation sensible as remotes change. For performance, shared singletons prevent repeated Angular downloads, but every remote still brings code and network requests. For security, CSP should narrowly allow remote origins and the server still authorizes billing APIs.",
+     "Oh, it turns out micro-frontends are not a way to feel modern; they trade team independence against integration complexity. For the exercise, expose billing routes from the remote, share Angular as a singleton, and lazy-load the remote in the host with fallback. Then ask whether team boundaries truly need separate runtime. If not, libraries and lazy routes may be the wiser enterprise choice."
+    ]
+   },
+   "example": {
+    "title": "Module Federation Micro-Frontends — example",
+    "code": "loadRemoteModule({type:'module',remoteEntry:'http://localhost:4201/remoteEntry.js',exposedModule:'./Routes'})",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: host memuat remote saat runtime, bukan build time. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: hosts load remotes at runtime, not build time. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari ModuleFederationPlugin sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of ModuleFederationPlugin so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Lengkapi setup federation: ekspos route billing dari remote, bagikan Angular sebagai singleton, dan lazy-load remote di host dengan fallback.",
+    "en": "Complete the federation setup: expose the billing routes from the remote, share Angular as a singleton, and lazy-load the remote in the host with a fallback."
+   },
+   "starter": "import {BillingComponent} from '../../billing-app/src/app/billing.component';",
+   "solution": "// Remote webpack config:\nexport const federation=new ModuleFederationPlugin({\n name:'billing',filename:'remoteEntry.js',\n exposes:{'./Routes':'./src/app/billing/billing.routes.ts'},\n shared:{'@angular/core':{singleton:true,strictVersion:true},\n  '@angular/common':{singleton:true,strictVersion:true},\n  '@angular/router':{singleton:true,strictVersion:true}}});\n// Host route:\nexport const routes:Routes=[{path:'billing',\n loadChildren:()=>loadRemoteModule({type:'module',\n  remoteEntry:'https://billing.acme.com/remoteEntry.js',exposedModule:'./Routes'})\n  .then(m=>m.BILLING_ROUTES)\n  .catch(()=>import('./fallback.routes').then(m=>m.FALLBACK_ROUTES))}];",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat ModuleFederationPlugin",
+      "en": "Solution includes ModuleFederationPlugin"
+     },
+     "kind": "contains",
+     "pattern": "ModuleFederationPlugin"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat exposes:",
+      "en": "Solution includes exposes:"
+     },
+     "kind": "contains",
+     "pattern": "exposes:"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat loadRemoteModule",
+      "en": "Solution includes loadRemoteModule"
+     },
+     "kind": "contains",
+     "pattern": "loadRemoteModule"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat singleton:true",
+      "en": "Solution includes singleton:true"
+     },
+     "kind": "contains",
+     "pattern": "singleton:true"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat remoteEntry",
+      "en": "Solution includes remoteEntry"
+     },
+     "kind": "contains",
+     "pattern": "remoteEntry"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: ModuleFederationPlugin.",
+     "Ingat detail kunci: Jika host dan remote sama-sama membundel Angular, dua framework berebut DOM yang sama dan dependency injection rusak.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: ModuleFederationPlugin.",
+     "Remember the key detail: If host and remote each bundle Angular, two frameworks fight over the same DOM and dependency injection breaks.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 14 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 14 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  },
+  {
+   "id": 100,
+   "title": {
+    "id": "FINAL BOSS: Capstone Enterprise",
+    "en": "FINAL BOSS: Enterprise Capstone"
+   },
+   "minVersion": "19",
+   "type": "boss",
+   "xp": 400,
+   "minutes": 120,
+   "objectives": {
+    "id": [
+     "Menjelaskan: keputusan arsitektur menyusun satu sistem yang koheren",
+     "Menjelaskan: fitur lazy, flag, telemetri, dan mapping DTO bergabung",
+     "Menjelaskan: capstone membuktikan kesiapan produksi ujung ke ujung"
+    ],
+    "en": [
+     "Explain: architecture decisions compose into one coherent system",
+     "Explain: lazy features, flags, telemetry and DTO mapping combine",
+     "Explain: the capstone proves production readiness end to end"
+    ]
+   },
+   "lesson": {
+    "id": [
+     "Final boss ini meniru keadaan produksi yang sebenarnya: tidak ada satu konsep pun yang bekerja sendirian. Route orders harus lazy agar shell ringan, feature flag menentukan siapa melihat versi baru, API mengembalikan DTO yang tidak sama dengan model UI, state harus reaktif tanpa kekacauan, error harus tercatat dengan aman, dan halaman fitur harus OnPush. Masalah enterprise bukan mengetahui nama semua alat, melainkan menyusunnya menjadi sistem yang batas, aliran data, dan kegagalannya dapat dijelaskan.",
+     "Istilah capstone adalah proyek puncak yang membuktikan konsep-konsep sebelumnya dapat digabungkan. Shell adalah kerangka aplikasi yang memuat navigasi dan route. Feature route adalah pintu masuk lazy ke domain orders. DTO mapping menjaga bentuk backend tetap di data-access. Signal store menyimpan state fitur dengan perubahan terkendali. Global telemetry handler menangkap error tak terduga. OnPush membatasi pemeriksaan render. Feature flag mengatur rilis. Setiap istilah mempunyai tanggung jawab sempit; kekacauan mulai ketika satu bagian mengambil alih tugas bagian lain.",
+     "Cara menyusunnya langkah demi langkah: shell mendaftarkan route orders secara lazy dan guard flag memeriksa apakah pengguna berhak melihat versi baru. Saat route dibuka, halaman OnPush membaca signal store. Store meminta data lewat API service, service menerima DTO, mapper mengubahnya menjadi Order domain, lalu store menyimpan array baru. Computed revenue menghitung total dari state. Jika API atau kode tak terduga gagal, handler global mencatat error tersanitasi dengan correlation id dan pengguna melihat fallback yang jelas.",
+     "Contoh profesional berikut adalah kerangka ringkas, bukan seluruh aplikasi. Perhatikan arah ketergantungannya: komponen tidak tahu DTO, store tidak menggambar UI, guard tidak mengambil data bisnis, dan handler error tidak memutuskan logika orders. Arah yang bersih inilah yang membuat sistem dapat diuji per bagian dan diubah tanpa membongkar semuanya.",
+     "```ts\ninterface OrderDto { id: number; total_cents: number; }\nexport interface Order { id: string; total: number; }\n\nexport const mapOrderDto = (dto: OrderDto): Order => ({\n  id: String(dto.id),\n  total: dto.total_cents / 100\n});\n\n@Injectable({ providedIn: 'root' })\nexport class OrdersStore {\n  private readonly state = signal<Order[]>([]);\n  readonly orders = this.state.asReadonly();\n  readonly revenue = computed(() =>\n    this.state().reduce((sum, order) => sum + order.total, 0));\n\n  replace(orders: readonly Order[]) {\n    this.state.set([...orders]);\n  }\n}\n\n@Component({\n  selector: 'app-orders-page', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `@for (order of store.orders(); track order.id) {\n    <li>{{ order.id }}: {{ order.total }}</li> }`\n})\nexport class OrdersPage {\n  readonly store = inject(OrdersStore);\n}\n\nexport const routes = [{\n  path: 'orders',\n  canActivate: [() => inject(FeatureFlags).isEnabled('ordersV2')],\n  loadComponent: () => import('./orders/orders-page')\n    .then(m => m.OrdersPage)\n}];\n\nexport const appConfig = {\n  providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }]\n};\n```",
+     "Susunan ini cocok untuk fitur enterprise yang berkembang, dipakai banyak pengguna, dan dirilis bertahap. Ia tidak cocok dipaksakan utuh pada halaman statis kecil; setiap lapisan harus membayar kompleksitasnya. Lazy route membayar dengan bundle awal lebih kecil. Flag membayar dengan rollout aman. DTO mapping membayar dengan isolasi backend. Signal store membayar dengan state terkendali. Telemetri membayar dengan bukti produksi. Jika satu lapisan tidak memberi nilai, hapus atau sederhanakan sebelum ia menjadi beban pemeliharaan.",
+     "Kesalahan umum capstone adalah mencampur semua tanggung jawab dalam komponen halaman: fetch API, mapping DTO, menyimpan state global, memeriksa flag, dan menangani semua error. Kesalahan lain adalah flag yang hanya menyembunyikan menu, store yang dapat dimutasi siapa saja, dan telemetri yang mencatat data sensitif. Ada juga tim yang mengklaim siap produksi hanya karena build berhasil, padahal belum menguji route langsung, fallback flag mati, error API, keyboard, screen reader, dan bundle budget.",
+     "Hubungan seluruh kurikulum terlihat di sini. Batas fitur dan library menjaga kepemilikan. Design system menjaga konsistensi dan accessibility. State architecture menjaga aliran perubahan. API layer menjaga kontrak backend. Error handling dan telemetri menjaga bukti saat gagal. i18n menjaga bahasa dan arah. Feature flag menjaga risiko rilis. Performa dan keamanan dari world sebelumnya tetap berlaku: OnPush, track, lazy loading, sanitization, CSP, dan token yang aman bukan hiasan tambahan, melainkan syarat sistem yang dapat dipercaya.",
+     "Oh ternyata, kesiapan enterprise bukan jumlah teknologi yang dipakai, melainkan kejelasan batas, bukti verifikasi, dan perilaku aman saat sesuatu gagal. Jembatan ke latihannya: bangun shell capstone dengan route fitur lazy berflag, signal store, API termapping DTO, handler telemetri global, dan halaman OnPush. Setelah selesai, telusuri satu request dari klik sampai tampilan dan satu error dari kegagalan sampai laporan. Jika kedua perjalanan itu dapat kamu jelaskan, kamu benar-benar menguasai sistemnya."
+    ],
+    "en": [
+     "This final boss mirrors real production: no concept works alone. The orders route must be lazy so the shell stays light, a feature flag decides who sees the new version, the API returns DTOs unlike the UI model, state must be reactive without chaos, errors must be recorded safely, and the feature page must use OnPush. The enterprise problem is not naming every tool; it is composing them into a system whose boundaries, data flow, and failures can be explained.",
+     "A capstone is a culminating project proving earlier concepts combine. The shell is the application frame containing navigation and routes. A feature route is the lazy entrance to the orders domain. DTO mapping keeps backend shape inside data-access. A signal store holds feature state with controlled changes. A global telemetry handler catches unexpected errors. OnPush limits render checking. A feature flag controls release. Each term has a narrow responsibility; chaos begins when one part takes over another's job.",
+     "Compose it step by step: the shell registers the orders route lazily and a flag guard checks whether the user may see the new version. When the route opens, the OnPush page reads the signal store. The store requests data through an API service, the service receives DTOs, a mapper converts them to domain Orders, and the store saves a new array. Computed revenue totals the state. If the API or unexpected code fails, the global handler records a sanitized error with correlation id and the user sees a clear fallback.",
+     "The professional example is a compact skeleton, not the whole application. Notice dependency direction: the component does not know DTOs, the store does not draw UI, the guard does not fetch business data, and the error handler does not decide orders logic. That clean direction lets the system be tested in parts and changed without dismantling everything.",
+     "```ts\ninterface OrderDto { id: number; total_cents: number; }\nexport interface Order { id: string; total: number; }\n\nexport const mapOrderDto = (dto: OrderDto): Order => ({\n  id: String(dto.id), total: dto.total_cents / 100\n});\n\n@Injectable({ providedIn: 'root' })\nexport class OrdersStore {\n  private readonly state = signal<Order[]>([]);\n  readonly orders = this.state.asReadonly();\n  readonly revenue = computed(() =>\n    this.state().reduce((sum, order) => sum + order.total, 0));\n\n  replace(orders: readonly Order[]) { this.state.set([...orders]); }\n}\n\n@Component({\n  selector: 'app-orders-page', standalone: true,\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `@for (order of store.orders(); track order.id) {\n    <li>{{ order.id }}: {{ order.total }}</li> }`\n})\nexport class OrdersPage { readonly store = inject(OrdersStore); }\n\nexport const routes = [{\n  path: 'orders',\n  canActivate: [() => inject(FeatureFlags).isEnabled('ordersV2')],\n  loadComponent: () => import('./orders/orders-page')\n    .then(m => m.OrdersPage)\n}];\n\nexport const appConfig = {\n  providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }]\n};\n```",
+     "This composition fits an evolving enterprise feature used by many people and released gradually. It should not be forced whole onto a small static page; every layer must pay for its complexity. Lazy routes pay with a smaller initial bundle. Flags pay with safer rollout. DTO mapping pays with backend isolation. Signal stores pay with controlled state. Telemetry pays with production evidence. If a layer gives no value, remove or simplify it before it becomes maintenance burden.",
+     "A common capstone mistake is mixing every responsibility in the page component: fetching APIs, mapping DTOs, storing global state, checking flags, and handling all errors. Others are flags that only hide menus, stores anyone can mutate, and telemetry recording sensitive data. Teams also claim production readiness because the build succeeds, without testing direct routes, flag-off fallback, API errors, keyboard, screen readers, and bundle budgets.",
+     "The whole curriculum connects here. Feature boundaries and libraries protect ownership. Design systems protect consistency and accessibility. State architecture protects change flow. The API layer protects backend contracts. Error handling and telemetry protect evidence during failure. i18n protects language and direction. Feature flags protect release risk. Previous performance and security still apply: OnPush, track, lazy loading, sanitization, CSP, and safe tokens are not decoration but requirements for a trustworthy system.",
+     "Oh, it turns out enterprise readiness is not the number of technologies used; it is clear boundaries, verification evidence, and safe behavior when something fails. For the exercise, build the capstone shell with a lazy flagged feature route, signal store, DTO-mapped API, global telemetry handler, and OnPush page. Then trace one request from click to display and one error from failure to report. If you can explain both journeys, you truly understand the system."
+    ]
+   },
+   "example": {
+    "title": "FINAL BOSS: Enterprise Capstone — example",
+    "code": "loadComponent:()=>import('./feature').then(m=>m.FeatureComponent)",
+    "explain": {
+     "id": "Contoh ini menunjukkan inti topik secara ringkas: keputusan arsitektur menyusun satu sistem yang koheren. Perhatikan bagaimana kode tetap eksplisit dan mudah di-review.",
+     "en": "This example shows the core idea compactly: architecture decisions compose into one coherent system. Notice how the code stays explicit and easy to review."
+    }
+   },
+   "pitfalls": {
+    "id": [
+     "Mengabaikan trade-off dari feature boundaries sehingga perbaikan menimbulkan masalah baru.",
+     "Mengoptimalkan atau mengamankan tanpa mengukur dan membuktikan hasilnya terlebih dahulu.",
+     "Menyalin pola dari tutorial tanpa menyesuaikannya dengan batas fitur dan kebutuhan tim."
+    ],
+    "en": [
+     "Ignoring the trade-off of feature boundaries so the fix creates a new problem.",
+     "Optimizing or securing without measuring and proving the result first.",
+     "Copying a tutorial pattern without adapting it to feature boundaries and team needs."
+    ]
+   },
+   "task": {
+    "id": "Boss terakhir: bangun shell capstone enterprise — route fitur lazy berflag, store signals, API termapping DTO, handler telemetri global, dan halaman fitur OnPush.",
+    "en": "Final boss: build the enterprise capstone shell — lazy flagged feature route, signals store, DTO-mapped API, global telemetry handler, and an OnPush feature page."
+   },
+   "starter": "@Component({template:`<app-everything/>`})\nexport class AppComponent{data:any;ngOnInit(){fetch('/api').then(r=>r.json()).then(d=>this.data=d);}}",
+   "solution": "import {ChangeDetectionStrategy,Component,ErrorHandler,inject,signal,computed} from '@angular/core';\nimport {CanMatchFn,Routes} from '@angular/router';\n// Architecture: features/orders/{ui,data,public-api.ts}, shared/ui, core/{auth,telemetry}\nexport const ordersGuard:CanMatchFn=()=>inject(FeatureFlags).isEnabled('ordersV2');\nexport const routes:Routes=[{path:'orders',canMatch:[ordersGuard],\n loadComponent:()=>import('./features/orders/ui/orders-page.component')\n  .then(m=>m.OrdersPageComponent)}];\nexport interface OrderDto{id:number;total_cents:number;}\nexport interface Order{id:string;total:number;}\nexport const mapOrderDto=(d:OrderDto):Order=>({id:String(d.id),total:d.total_cents/100});\n@Injectable({providedIn:'root'})\nexport class OrdersStore{private state=signal<Order[]>([]);\n readonly orders=this.state.asReadonly();\n readonly revenue=computed(()=>this.state().reduce((s,o)=>s+o.total,0));}\n@Component({selector:'app-orders-page',standalone:true,\n changeDetection:ChangeDetectionStrategy.OnPush,\n template:`@for(o of store.orders();track o.id){<li>{{o.id}}: {{o.total}}</li>}`})\nexport class OrdersPageComponent{store=inject(OrdersStore);}\nexport const appConfig={providers:[\n {provide:ErrorHandler,useClass:GlobalErrorHandler}]}; // telemetry + correlationId inside",
+   "checks": [
+    {
+     "label": {
+      "id": "Solusi memuat loadComponent",
+      "en": "Solution includes loadComponent"
+     },
+     "kind": "contains",
+     "pattern": "loadComponent"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat signal<Order[]>",
+      "en": "Solution includes signal<Order[]>"
+     },
+     "kind": "contains",
+     "pattern": "signal<Order[]>"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat mapOrderDto",
+      "en": "Solution includes mapOrderDto"
+     },
+     "kind": "contains",
+     "pattern": "mapOrderDto"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat ChangeDetectionStrategy.OnPush",
+      "en": "Solution includes ChangeDetectionStrategy.OnPush"
+     },
+     "kind": "contains",
+     "pattern": "ChangeDetectionStrategy.OnPush"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat isEnabled('ordersV2')",
+      "en": "Solution includes isEnabled('ordersV2')"
+     },
+     "kind": "contains",
+     "pattern": "isEnabled('ordersV2')"
+    },
+    {
+     "label": {
+      "id": "Solusi memuat provide:ErrorHandler",
+      "en": "Solution includes provide:ErrorHandler"
+     },
+     "kind": "contains",
+     "pattern": "provide:ErrorHandler"
+    }
+   ],
+   "hints": {
+    "id": [
+     "Mulai dari konsep utama: feature boundaries.",
+     "Ingat detail kunci: Tidak ada satu trik yang lolos capstone; desain harus menunjukkan batas, performa, keamanan, dan observabilitas bersama.",
+     "Bandingkan starter dengan tujuan tugas, lalu ubah satu hal dalam satu waktu dan verifikasi."
+    ],
+    "en": [
+     "Start from the core concept: feature boundaries.",
+     "Remember the key detail: No single trick passes the capstone; the design must show boundaries, performance, safety and observability together.",
+     "Compare the starter with the task goal, then change one thing at a time and verify."
+    ]
+   },
+   "versionNote": {
+    "id": "Membutuhkan Angular 19 atau lebih baru untuk sintaks dan API yang dipakai pada stage ini; periksa catatan rilis sebelum memakai polyfill atau alternatif lama.",
+    "en": "Requires Angular 19 or newer for the syntax and APIs used in this stage; check the release notes before reaching for polyfills or legacy alternatives."
+   }
+  }
+ ]
+}
