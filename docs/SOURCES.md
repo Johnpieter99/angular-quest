@@ -45,16 +45,15 @@ These are learning-design decisions, not claims made by the sources above:
 
 1. **No forward dependency.** A stage may require only concepts taught in
    earlier stages or explained fully in the same stage before practice.
-2. **Absolute beginners start before Angular syntax.** Browser roles,
+2. **Beginners start before Angular syntax.** Browser roles,
    TypeScript basics, component anatomy, data direction, conditions, lists,
    child communication, service, routing, forms, HTTP, errors, and two mini
    projects come before the 107 main stages.
-3. **Refresh is faster, not skip-prone.** Learners who already know Angular
-   may start at the main stages, but prerequisite order still applies.
-4. **Target version changes emphasis.** Legacy tracks learn old patterns
-   before migration previews; transition tracks introduce standalone/control
-   flow earlier; modern tracks introduce standalone/control flow and signal
-   basics before larger application features.
+3. **One order for everyone.** Foundation steps come first, then the
+   107 main stages in prerequisite order; there is no second path.
+4. **Target version changes syntax, not order.** The Angular 7–22
+   dropdown rewrites material, starter, hints, and checker criteria to
+   the selected era; the learning order stays the same.
 5. **Dense topics are split into sub-steps.** Property/event/two-way binding,
    condition/list/track, built-in/custom pipe, safe navigation/async pipe,
    service/DI, HTTP request/response, routing, forms, and Observable basics

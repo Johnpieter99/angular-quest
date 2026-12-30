@@ -3,11 +3,11 @@
 Audited by `tests/audit.test.mjs` (coverage test) against the full curriculum corpus.
 Each area has learn-first material then a professional practice stage, unless noted as reference/capstone depth.
 
-Absolute beginners start with 24 foundation micro-stages (F1–F24, IDs 1001–1024): browser roles, SPA, TypeScript basics, project map, component anatomy, binding directions, condition/list, child communication, service, routing, forms, HTTP, loading/error, debugging, and two mini projects. Refresh learners enter the 107 main stages directly. Both paths follow prerequisite order; main IDs remain stable, while navigation position follows the dependency staircase for legacy, transition, or modern target era.
+Everyone follows one learning order: 24 foundation steps (F1–F24, IDs 1001–1024) — browser roles, SPA, TypeScript basics, project map, component anatomy, binding directions, condition/list, child communication, service, routing, forms, HTTP, loading/error, debugging, and two mini projects — then the 107 main stages in prerequisite order. Main IDs remain stable; the selected Angular version changes syntax, never the order.
 
 | Area | Where |
 |---|---|
-| Absolute-beginner foundation | F1–F24 before main stages |
+| Foundation steps | F1–F24 before main stages |
 | TypeScript foundations (types, interfaces, generics, unions) | F3–F5, World 1 (8–9), typed forms 39, strict TS 77 |
 | Component, template, binding, directives, pipes | World 1–2 |
 | Lifecycle, @Input/@Output, content projection, ViewChild | World 2 (11–16) |
